@@ -1,10 +1,11 @@
 using ErrorOr;
 using LanPlanner.Application.Interfaces;
+using LanPlanner.Domain.SharedKernel;
 using LanPlanner.Domain.Users;
 
 namespace LanPlanner.Application.Features.Users.RegisterUser;
 
-public class RegisterUserHandler(IUserRepository userRepository) : ICommandHandler<RegisterUserCommand, RegisterUserCommandResult>
+public class RegisterUserHandler(IUserRepository userRepository, IUnitOfWork unitOfWork) : ICommandHandler<RegisterUserCommand, RegisterUserCommandResult>
 {
     public async Task<ErrorOr<RegisterUserCommandResult>> Handle(RegisterUserCommand command, CancellationToken ct = default)
     {
@@ -30,6 +31,10 @@ public class RegisterUserHandler(IUserRepository userRepository) : ICommandHandl
         var createdDbResult = await userRepository.Create(user, ct);
         if (createdDbResult.IsError)
             return createdDbResult.Errors;
+
+        var saveResult = await unitOfWork.SaveChanges(ct);
+        if (saveResult.IsError)
+            return saveResult.Errors;
 
         return new RegisterUserCommandResult(UserDtoMapper.UserToUserDto(user));
 

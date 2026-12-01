@@ -17,7 +17,6 @@ internal abstract class BaseRepository<TAggregate, TId>(ILogger<BaseRepository<T
         try
         {
             await DbContext.Set<TAggregate>().AddAsync(entity, cancellationToken);
-            await DbContext.SaveChangesAsync(cancellationToken);
             return Result.Success;
         }
         catch (OperationCanceledException)

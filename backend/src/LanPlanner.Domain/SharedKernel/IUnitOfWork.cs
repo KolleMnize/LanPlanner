@@ -1,6 +1,6 @@
 using ErrorOr;
 
-namespace LanPlanner.Application.Interfaces;
+namespace LanPlanner.Domain.SharedKernel;
 
 public interface IUnitOfWork
 {
