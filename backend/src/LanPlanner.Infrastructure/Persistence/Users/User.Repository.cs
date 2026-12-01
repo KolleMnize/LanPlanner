@@ -15,7 +15,7 @@ internal class UserRepository(ILogger<UserRepository> logger, LanPlannerDbContex
             var user = await DbContext.Set<User>().FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
 
             if (user is null)
-                return Error.NotFound("User.NotFound", "User with the specified email was not found.");
+                return UserErrors.NotFound;
 
             return user;
         }

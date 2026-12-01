@@ -25,4 +25,12 @@ public static class UserErrors
     public static readonly Error EmailAlreadyRegistered = Error.Conflict(
         code: "User.EmailAlreadyRegistered",
         description: "Email is already registered.");
+
+    public static readonly Error NameAlreadyTaken = Error.Conflict(
+        code: "User.NameAlreadyTaken",
+        description: "Name is already taken.");
+
+    public static readonly Error NotFound = Error.NotFound(
+        code: "User.NotFound",
+        description: "User not found.");
 }
