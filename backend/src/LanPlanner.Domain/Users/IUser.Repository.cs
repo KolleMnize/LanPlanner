@@ -16,5 +16,16 @@ public interface IUserRepository : IBaseRepository<User, UserId>
     /// </returns>
     /// <exception cref="OperationCanceledException">Thrown if the operation is canceled.</exception>
     Task<ErrorOr<User>> GetByEmail(string email, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Checks if a user name is already taken.
+    /// </summary>
+    /// <param name="name">The name to check.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>
+    /// True if the name is taken, otherwise false, wrapped in an ErrorOr result.
+    /// Possible error types: <see cref="ErrorType.Unexpected"/>.
+    /// </returns>
+    Task<ErrorOr<bool>> IsNameTaken(string name, CancellationToken cancellationToken);
 }
 
