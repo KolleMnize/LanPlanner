@@ -16,5 +16,10 @@ namespace LanPlanner.Domain.Users
 
             return new UserId(value);
         }
+
+        public static UserId New()
+        {
+            return Create(Guid.NewGuid()).Value;
+        }
     }
 }
