@@ -8,10 +8,24 @@ public class InMemoryUserRepository : IUserRepository
     private readonly List<User> users = new List<User>();
     public IReadOnlyList<User> Users => users;
 
+    public string DefaultEmail { get; } = "default@email.com";
+    public string DefaultName { get; } = "Default User";
+
     public Error? CreateError { get; set; }
     public Error? GetByEmailError { get; set; }
     public Error? GetByIdError { get; set; }
     public Error? IsNameTakenError { get; set; }
+
+    public InMemoryUserRepository()
+    {
+        // Add a default user for testing purposes
+        UserId userId = UserId.Create(Guid.NewGuid()).Value;
+        users.Add(User.Create(
+            userId,
+            DefaultEmail,
+            DefaultName
+        ).Value);
+    }
 
     public async Task<ErrorOr<Success>> Create(User aggregate, CancellationToken cancellationToken)
     {
