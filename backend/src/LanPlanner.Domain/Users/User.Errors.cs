@@ -33,4 +33,8 @@ public static class UserErrors
     public static readonly Error NotFound = Error.NotFound(
         code: "User.NotFound",
         description: "User not found.");
+
+    public static readonly Error UserUnauthorized = Error.Unauthorized(
+        code: "User.Unauthorized",
+        description: "User is not authorized.");
 }
