@@ -32,6 +32,9 @@ namespace LanPlanner.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("citext");
 
+                    b.Property<bool>("IsAdmin")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("citext");

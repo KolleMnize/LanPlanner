@@ -1,0 +1,63 @@
+services:
+  # Postgres, nur für den LanPlanner
+  db:
+    image: docker.io/library/postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - lanplanner-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+    # Läuft einmal, bringt die Datenbank auf den neuen Stand, beendet sich
+  migrate:
+    build:
+      context: ./backend
+      target: migrator
+    environment:
+      ConnectionStrings__LanPlanner: Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  # Die ASP.NET-API
+  api:
+    build:
+      context: ./backend
+      target: runtime
+    environment:
+      ConnectionStrings__LanPlanner: Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      AccessJwt__Issuer: ${ACCESSJWT_ISSUER}
+      AccessJwt__Audience: ${ACCESSJWT_AUDIENCE}
+      AccessJwt__SigningKey: ${ACCESSJWT_SIGNINGKEY:-}
+      AccessJwt__JwksUrl: ${ACCESSJWT_JWKSURL:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Angular-Frontend mit nginx, leitet /api an die API weiter
+  frontend:
+    build:
+      context: ./frontend/LanPlanner
+    networks:
+      default:
+      proxy:
+        aliases:
+          - lanplanner-web
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  lanplanner-db:
+
+networks:
+  proxy:
+    name: homelab-proxy # das Netz, das die Caddy-Compose anlegt
+    external: true # nicht selbst anlegen, nur mitbenutzen
