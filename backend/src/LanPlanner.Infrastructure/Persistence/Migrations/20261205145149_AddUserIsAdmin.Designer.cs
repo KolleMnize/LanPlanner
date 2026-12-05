@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace LanPlanner.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(LanPlannerDbContext))]
-    [Migration("20261205121235_DeinName")]
-    partial class DeinName
+    [Migration("20261205145149_AddUserIsAdmin")]
+    partial class AddUserIsAdmin
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
