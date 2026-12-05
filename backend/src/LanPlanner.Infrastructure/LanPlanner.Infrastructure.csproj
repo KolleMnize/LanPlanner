@@ -15,4 +15,8 @@
     <ProjectReference Include="..\LanPlanner.Domain\LanPlanner.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+  <InternalsVisibleTo Include="LanPlanner.Infrastructure.Tests" />
+  </ItemGroup>
+
 </Project>

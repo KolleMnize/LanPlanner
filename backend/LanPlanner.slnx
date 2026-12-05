@@ -8,5 +8,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/LanPlanner.Application.Tests/LanPlanner.Application.Tests.csproj" />
     <Project Path="tests/LanPlanner.Domain.Tests/LanPlanner.Domain.Tests.csproj" />
+    <Project Path="tests/LanPlanner.Infrastructure.Tests/LanPlanner.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>
