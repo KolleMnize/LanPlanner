@@ -1,6 +1,9 @@
 using ErrorOr;
 using LanPlanner.Domain.SharedKernel;
 using Microsoft.Extensions.Logging;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using LanPlanner.Infrastructure.Persistence.Errors;
 
 namespace LanPlanner.Infrastructure.Persistence;
 
@@ -17,6 +20,13 @@ internal sealed class EfUnitOfWork(ILogger<EfUnitOfWork> logger, LanPlannerDbCon
         {
             logger.LogDebug("Operation was canceled while attempting to save changes.");
             throw;
+        }
+        catch (DbUpdateException ex)
+        when (ex.InnerException is PostgresException pg
+          && UniqueConstraintErrors.Translate(pg.SqlState, pg.ConstraintName) is { } error)
+        {
+            logger.LogInformation("Unique-Index {Constraint} verletzt.", pg.ConstraintName);
+            return error;
         }
         catch (Exception ex)
         {
