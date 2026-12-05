@@ -48,7 +48,7 @@ public partial class GameNameValueObjectTests
     [TestMethod]
     public void Create_NameIsNull_ReturnsError()
     {
-        var result = GameName.Create(null);
+        var result = GameName.Create(null!);
 
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.NameRequired, result.FirstError);
