@@ -5,7 +5,7 @@
 namespace LanPlanner.Infrastructure.Persistence.Migrations
 {
     /// <inheritdoc />
-    public partial class DeinName : Migration
+    public partial class AddUserIsAdmin : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
