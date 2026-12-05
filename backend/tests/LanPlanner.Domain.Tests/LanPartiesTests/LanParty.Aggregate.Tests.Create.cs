@@ -19,7 +19,7 @@ public partial class LanPartyAggregateTests
         var result = LanParty.Create(
             LanPartyId.Create(Guid.NewGuid()).Value,
             UserId.Create(Guid.NewGuid()).Value,
-            null,
+            null!,
             DateOnly.FromDateTime(DateTime.Now),
             DateOnly.FromDateTime(DateTime.Now.AddDays(1))
         );

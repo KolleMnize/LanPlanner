@@ -1,37 +1,48 @@
 using ErrorOr;
 using LanPlanner.Application.Interfaces;
+using LanPlanner.Domain.SharedKernel;
 using LanPlanner.Domain.Users;
 
 namespace LanPlanner.Application.Features.Users.RegisterUser;
 
-public class RegisterUserHandler(IUserRepository userRepository) : ICommandHandler<RegisterUserCommand, RegisterUserCommandResult>
+public class RegisterUserHandler(IUserRepository userRepository, IUnitOfWork unitOfWork) : ICommandHandler<RegisterUserCommand, RegisterUserCommandResult>
 {
     public async Task<ErrorOr<RegisterUserCommandResult>> Handle(RegisterUserCommand command, CancellationToken ct = default)
     {
-        var userId = UserId.Create(Guid.NewGuid());
-        if (userId.IsError)
-            return userId.Errors;
+        var userId = UserId.New();
 
-        var userCreateResult = User.Create(userId.Value, command.Email, command.Name);
+        var userCreateResult = User.Create(userId, command.Email, command.Name);
         if (userCreateResult.IsError)
             return userCreateResult.Errors;
         User user = userCreateResult.Value;
 
-        var existing = await userRepository.GetByEmail(user.Email, ct);
 
-        if (!existing.IsError && existing.Value is not null)
-            return Error.Conflict(
-                code: "User.AlreadyRegistered",
-                description: "Der Nutzer ist bereits registriert.");
+        var existingMail = await userRepository.GetByEmail(user.Email, ct);
 
-        if (existing.FirstError.Type != ErrorType.NotFound)
-            return existing.Errors;
+        if (!existingMail.IsError && existingMail.Value is not null)
+            return UserErrors.EmailAlreadyRegistered;
+
+        if (existingMail.FirstError.Type != ErrorType.NotFound)
+            return existingMail.Errors;
+
+
+        var existingName = await userRepository.IsNameTaken(user.Name, ct);
+
+        if (existingName.IsError)
+            return existingName.Errors;
+
+        if (existingName.Value)
+            return UserErrors.NameAlreadyTaken;
+
 
         var createdDbResult = await userRepository.Create(user, ct);
         if (createdDbResult.IsError)
             return createdDbResult.Errors;
 
-        return new RegisterUserCommandResult(UserDtoMapper.UserToUserDto(user));
+        var saveResult = await unitOfWork.SaveChanges(ct);
+        if (saveResult.IsError)
+            return saveResult.Errors;
 
+        return new RegisterUserCommandResult(UserDtoMapper.UserToUserDto(user));
     }
 }

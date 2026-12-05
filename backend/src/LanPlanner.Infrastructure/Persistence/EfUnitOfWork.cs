@@ -1,0 +1,27 @@
+using ErrorOr;
+using LanPlanner.Domain.SharedKernel;
+using Microsoft.Extensions.Logging;
+
+namespace LanPlanner.Infrastructure.Persistence;
+
+internal sealed class EfUnitOfWork(ILogger<EfUnitOfWork> logger, LanPlannerDbContext dbContext) : IUnitOfWork
+{
+    public async Task<ErrorOr<Success>> SaveChanges(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return Result.Success;
+        }
+        catch (OperationCanceledException)
+        {
+            logger.LogDebug("Operation was canceled while attempting to save changes.");
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "An error occurred while attempting to save changes.");
+            return Error.Unexpected("Repository.UnexpectedError", "An error occurred while attempting to save changes.");
+        }
+    }
+}

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace LanPlanner.Infrastructure.Persistence.Users;
 
-internal class UserRepository(ILogger<UserRepository> logger, LanPlannerDbContext dbContext) : BaseRepository<User, Guid>(logger, dbContext), IUserRepository
+internal class UserRepository(ILogger<UserRepository> logger, LanPlannerDbContext dbContext) : BaseRepository<User, UserId>(logger, dbContext), IUserRepository
 {
     public async Task<ErrorOr<User>> GetByEmail(string email, CancellationToken cancellationToken = default)
     {
@@ -15,7 +15,7 @@ internal class UserRepository(ILogger<UserRepository> logger, LanPlannerDbContex
             var user = await DbContext.Set<User>().FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
 
             if (user is null)
-                return Error.NotFound("User.NotFound", "User with the specified email was not found.");
+                return UserErrors.NotFound;
 
             return user;
         }
@@ -28,6 +28,24 @@ internal class UserRepository(ILogger<UserRepository> logger, LanPlannerDbContex
         {
             logger.LogError(ex, "An error occurred while attempting to retrieve a User by email.");
             return Error.Unexpected("Repository.UnexpectedError", "An error occurred while attempting to retrieve a User by email.");
+        }
+    }
+
+    public async Task<ErrorOr<bool>> IsNameTaken(string name, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await DbContext.Set<User>().AnyAsync(u => u.Name == name, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            logger.LogDebug("Operation was canceled while attempting to check if a User name is taken.");
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "An error occurred while attempting to check if a User name is taken.");
+            return Error.Unexpected("Repository.UnexpectedError", "An error occurred while attempting to check if a User name is taken.");
         }
     }
 }

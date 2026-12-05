@@ -47,7 +47,7 @@ public class GameModeNameValueObjectTests
     [TestMethod]
     public void Create_NameIsNull_ReturnsError()
     {
-        var result = GameModeName.Create(null);
+        var result = GameModeName.Create(null!);
 
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.GameModeNameRequired, result.FirstError);

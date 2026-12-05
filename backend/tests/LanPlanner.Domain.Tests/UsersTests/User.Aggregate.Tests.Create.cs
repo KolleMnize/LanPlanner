@@ -12,7 +12,7 @@ public partial class UserAggregateTests
         var result = User.Create(
             UserId.Create(Guid.NewGuid()).Value,
             "valid@email.com",
-            null
+            null!
         );
 
         Assert.IsTrue(result.IsError);
@@ -37,7 +37,7 @@ public partial class UserAggregateTests
     {
         var result = User.Create(
             UserId.Create(Guid.NewGuid()).Value,
-            null,
+            null!,
             "Valid Name"
         );
 

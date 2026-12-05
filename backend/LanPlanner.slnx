@@ -7,6 +7,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/LanPlanner.Api.Tests/LanPlanner.Api.Tests.csproj" />
+    <Project Path="tests/LanPlanner.Application.Tests/LanPlanner.Application.Tests.csproj" />
     <Project Path="tests/LanPlanner.Domain.Tests/LanPlanner.Domain.Tests.csproj" />
   </Folder>
 </Solution>
