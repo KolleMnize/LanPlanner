@@ -1,6 +1,6 @@
 ---
 name: review
-description: Pre-review a pull request with the read-only pr-reviewer subagent and summarize the result for Peter in German. Use when Peter types /review <pr-number>.
+description: Pre-review a pull request with the read-only pr-reviewer subagent and summarize the result for the admin in German. Use when an admin types /review <pr-number>.
 argument-hint: <pr-number>
 disable-model-invocation: true
 ---
@@ -14,7 +14,7 @@ Argument: `$ARGUMENTS` – the PR number. If it is missing, run `gh pr list --st
 ## Steps
 
 1. Start the subagent `pr-reviewer` with the PR number. Do not review the PR yourself; the point is a fresh context.
-2. Summarize its result for Peter in German, in exactly three sections. Every finding with file and line (`path:line`):
+2. Summarize its result for the admin in German, in exactly three sections. Every finding with file and line (`path:line`):
 
    ```markdown
    ## Muss vor dem Merge

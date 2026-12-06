@@ -1,11 +1,11 @@
 ---
 name: Arbeitspaket
-about: Ein Paket aus docs/plan/phase5.md, für Peter (selbst), einen Agenten oder Steve
+about: Ein Paket aus docs/plan/phase5.md, für einen Admin (selbst), einen Agenten oder einen Contributor
 title: "P5-S<nr>: <Titel>"
 labels: []
 ---
 
-**Branch:** `feature/…` · **Modus:** Selbst / Agent / Steve
+**Branch:** `feature/…` · **Modus:** Selbst / Agent / Contributor
 **Voraussetzung:** <Pakete, die gemergt sein müssen>
 
 ## Ziel
@@ -53,5 +53,5 @@ Nur diese Dateien anlegen oder ändern. Braucht es mehr, im PR begründen.
 1. …
 
 ## Verständnis-Check
-<Nur bei Modus „Selbst": Fragen, die Peter nach dem Paket beantworten kann.>
+<Nur bei Modus „Selbst": Fragen, die der Admin nach dem Paket beantworten kann.>
 - …

@@ -1,6 +1,6 @@
 # Claude Code lokal einrichten (Linux)
 
-Stand: 2026-12-06 · Für Peter und Steve
+Stand: 2026-12-06 · Für Admins und Contributors
 
 ## 1. Claude Code installieren
 
@@ -54,7 +54,7 @@ Mit `/install-github-app` (in Claude Code, im Repo ausgeführt) installierst du 
 
 Würde ich vorerst **nicht** einrichten:
 
-- Die App läuft mit einem Token deines Abos, das als Repo-Secret gespeichert wird. Jede `@claude`-Erwähnung, auch von Steve, verbraucht dann dein Kontingent.
+- Die App läuft mit einem Token deines Abos, das als Repo-Secret gespeichert wird. Jede `@claude`-Erwähnung, auch von Contributors, verbraucht dann dein Kontingent.
 - Für unseren Ablauf reicht es, wenn jeder lokal mit seinem eigenen Claude Code arbeitet.
 
 Wenn ihr es später wollt: Admin-Rechte am Repo nötig, Ablauf über `/install-github-app`, Token über `claude setup-token`.
@@ -98,7 +98,7 @@ Gilt für alle deine Projekte, liegt nur bei dir:
 
 ### Projekt-Einstellungen
 
-- `.claude/settings.json` im Repo: gemeinsame Erlaubnisse für dich und Steve (kommt mit dem Einrichtungs-Issue).
+- `.claude/settings.json` im Repo: gemeinsame Erlaubnisse für alle im Projekt (kommt mit dem Einrichtungs-Issue).
 - `.claude/settings.local.json`: nur für dich, wird nicht committet.
 
 ## 6. Arbeitsweise in Claude Code
@@ -106,7 +106,7 @@ Gilt für alle deine Projekte, liegt nur bei dir:
 | Was | Wie |
 |---|---|
 | Nächstes Paket starten | `/weiter` |
-| Paket für Steve schreiben | `/paket S16 steve` |
+| Paket für Contributors schreiben | `/paket S16 contributor` |
 | PR prüfen lassen | `/review 72` |
 | Erst planen, dann ändern | `Umschalt+Tab` wechselt in den Plan-Modus: Claude liest und schlägt vor, ändert aber nichts, bis du zustimmst |
 | Neues Paket, frischer Kontext | `/clear` zwischen zwei Paketen. Alter Gesprächsverlauf verwirrt sonst und kostet Kontingent |
@@ -121,10 +121,10 @@ Gilt für alle deine Projekte, liegt nur bei dir:
 4. **Ein Paket, eine Sitzung.** Nach dem Merge `/clear`, dann `/weiter`. Das Wissen steckt in den Dateien im Repo, nicht im Gesprächsverlauf.
 5. **Kontingent im Blick behalten.** Pro hat Nutzungsgrenzen. Große Agent-Umsetzungen lieber am Stück als verteilt über viele kurze Sitzungen mit jeweils neuem Einlesen.
 
-## Für Steve
+## Für Contributors
 
 Schritte 1–3 und 5 gelten genauso. Zusätzlich:
 
 - Repo klonen: `gh repo clone KolleMnize/LanPlanner`
-- Steve arbeitet nur an Issues mit Label `steve`. Start: „Setze Issue #<nr> um" in Claude Code, im Plan-Modus.
-- Steves PRs brauchen grüne CI und Peters Freigabe.
+- Contributors arbeiten nur an Issues mit Label `contributor`. Start: „Setze Issue #<nr> um" in Claude Code, im Plan-Modus.
+- PRs von Contributors brauchen grüne CI und die Freigabe eines Admins.

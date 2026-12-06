@@ -1,15 +1,15 @@
 ---
 name: paket
-description: Write an agent-ready work package issue (for Steve's Claude Code) for a given plan package, show the draft to Peter and create it only after his approval. Use when Peter types /paket S<nr> [steve].
-argument-hint: S<nr> [steve]
+description: Write an agent-ready work package issue (for a contributor's Claude Code) for a given plan package, show the draft to the admin and create it only after their approval. Use when an admin types /paket S<nr> [contributor].
+argument-hint: S<nr> [contributor]
 disable-model-invocation: true
 ---
 
-# /paket – package for Steve
+# /paket – package for a contributor
 
-Talk to the user in German (informal, du). Make no domain decisions: mark assumptions and let Peter confirm them.
+Talk to the user in German (informal, du). Make no domain decisions: mark assumptions and let the admin confirm them.
 
-Arguments: `$ARGUMENTS` – first the package number (e.g. `S13`), optionally `steve`. Without `steve` the issue gets label `agent` instead.
+Arguments: `$ARGUMENTS` – first the package number (e.g. `S13`), optionally `contributor`. Without `contributor` the issue gets label `agent` instead.
 
 ## 1. Check the package
 
@@ -20,7 +20,7 @@ Arguments: `$ARGUMENTS` – first the package number (e.g. `S13`), optionally `s
 
 ## 2. Write the issue
 
-The reader is a Claude Code agent without prior knowledge of the conversation. Write in German, following `.github/ISSUE_TEMPLATE/arbeitspaket.md`. It must contain:
+The reader is a contributor's Claude Code agent without prior knowledge of the conversation. Write in German, following `.github/ISSUE_TEMPLATE/arbeitspaket.md`. It must contain:
 
 - **Kontext**: what the package is for, links to the plan rows and decisions (F…, A…).
 - **Vorlage im Repo**: concrete files to copy the pattern from (e.g. "wie `backend/src/LanPlanner.Application/Features/Games/CreateGame/CreateGame.Handler.cs`").
@@ -34,7 +34,7 @@ The reader is a Claude Code agent without prior knowledge of the conversation. W
 
 ## 3. Draft, approval, creation
 
-- Show Peter the complete draft as copyable Markdown. **Do not create the issue yet.**
-- Apply his changes. Only after his explicit approval run:
-  `gh issue create --title "P5-S<nr>: <title>" --body-file <file> --label steve` (or `--label agent`), plus `--label migration` if applicable.
+- Show the admin the complete draft as copyable Markdown. **Do not create the issue yet.**
+- Apply their changes. Only after their explicit approval run:
+  `gh issue create --title "P5-S<nr>: <title>" --body-file <file> --label contributor` (or `--label agent`), plus `--label migration` if applicable.
 - Reply with the issue URL.
