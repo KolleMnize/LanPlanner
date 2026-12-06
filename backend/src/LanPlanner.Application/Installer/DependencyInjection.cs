@@ -3,7 +3,7 @@ using LanPlanner.Application.Actors;
 using LanPlanner.Application.Events;
 using LanPlanner.Application.Features.Users.GetCurrentUser;
 using LanPlanner.Application.Features.Users.RegisterUser;
-using LanPlanner.Application.Interfaces;
+using LanPlanner.Domain.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 

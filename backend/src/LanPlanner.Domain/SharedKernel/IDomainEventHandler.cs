@@ -1,6 +1,4 @@
-using LanPlanner.Domain.SharedKernel;
-
-namespace LanPlanner.Application.Interfaces;
+namespace LanPlanner.Domain.SharedKernel;
 
 public interface IDomainEventHandler<in TEvent> where TEvent : IDomainEvent
 {

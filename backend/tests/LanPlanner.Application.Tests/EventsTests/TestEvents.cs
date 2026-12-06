@@ -27,6 +27,7 @@ public class TestEvents
             return Task.CompletedTask;
         }
     }
+
     public sealed class RecordingHandlerB(EventLog eventLog) : IDomainEventHandler<TestEventB>
     {
         public Task Handle(TestEventB domainEvent, CancellationToken ct)
