@@ -1,0 +1,41 @@
+using ErrorOr;
+using LanPlanner.Domain.Games;
+
+namespace LanPlanner.Application.Tests.Fakes;
+
+public class InMemoryGameRepository(params Game[] initialGames) : IGameRepository
+{
+    private readonly List<Game> games = [.. initialGames];
+    public IReadOnlyList<Game> Games => games;
+
+    public Error? CreateError { get; set; }
+    public Error? GetByIdError { get; set; }
+    public Error? IsNameTakenError { get; set; }
+
+    public async Task<ErrorOr<Success>> Create(Game aggregate, CancellationToken cancellationToken)
+    {
+        if (CreateError is not null)
+            return CreateError.Value;
+
+        games.Add(aggregate);
+        return Result.Success;
+    }
+
+    public async Task<ErrorOr<Game>> GetById(GameId id, CancellationToken cancellationToken)
+    {
+        if (GetByIdError is not null)
+            return GetByIdError.Value;
+
+        var game = games.FirstOrDefault(g => g.Id == id);
+        return game is not null ? game : GameErrors.NotFound;
+    }
+
+    public async Task<ErrorOr<bool>> IsNameTaken(GameName name, CancellationToken cancellationToken)
+    {
+        if (IsNameTakenError is not null)
+            return IsNameTakenError.Value;
+
+        var isTaken = games.Any(g => g.Name.Normalized == name.Normalized);
+        return isTaken;
+    }
+}

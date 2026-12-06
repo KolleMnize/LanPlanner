@@ -1,0 +1,15 @@
+using ErrorOr;
+using LanPlanner.Domain.SharedKernel;
+
+namespace LanPlanner.Domain.Games;
+
+public interface IGameRepository : IBaseRepository<Game, GameId>
+{
+    /// <summary>
+    /// Checks if a game name is already taken.
+    /// </summary>
+    /// <param name="name">The name of the game to check.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A boolean indicating if the name is taken.</returns>
+    Task<ErrorOr<bool>> IsNameTaken(GameName name, CancellationToken cancellationToken);
+}

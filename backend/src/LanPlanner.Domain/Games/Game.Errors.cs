@@ -84,6 +84,11 @@ public static class GameErrors
         description: "The default game mode cannot be removed."
     );
 
+    public static readonly Error NotFound = Error.NotFound(
+        code: "Game.NotFound",
+        description: "Game not found."
+    );
+
 
 
     // Stars value object validation errors
