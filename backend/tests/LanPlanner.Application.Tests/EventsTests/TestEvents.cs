@@ -28,6 +28,16 @@ public class TestEvents
         }
     }
 
+    public sealed class AsyncRecordingHandlerA(EventLog eventLog) : IDomainEventHandler<TestEventA>
+    {
+        public async Task Handle(TestEventA domainEvent, CancellationToken ct)
+        {
+            //→ schreibt "A{Number}-async" ins EventLog
+            await Task.Delay(1, ct); // Simulate async work
+            eventLog.Entries.Add($"A{domainEvent.Number}-async");
+        }
+    }
+
     public sealed class RecordingHandlerB(EventLog eventLog) : IDomainEventHandler<TestEventB>
     {
         public Task Handle(TestEventB domainEvent, CancellationToken ct)

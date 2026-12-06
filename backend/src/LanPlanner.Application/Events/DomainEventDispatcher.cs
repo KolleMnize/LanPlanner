@@ -1,4 +1,5 @@
 using LanPlanner.Domain.SharedKernel;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using System.Collections.Concurrent;
 using System.Reflection;
@@ -11,52 +12,31 @@ public class DomainEventDispatcher(IServiceProvider serviceProvider, ILogger<Dom
 
     public async Task Dispatch(IReadOnlyList<IDomainEvent> domainEvents, CancellationToken ct)
     {
-        var dispatchTasks = domainEvents.Select(e => DispatchSingleEvent(e, ct)).ToList();
+        foreach (var domainEvent in domainEvents)
+        {
+            var eventType = domainEvent.GetType();
+            var handlerType = typeof(IDomainEventHandler<>).MakeGenericType(eventType);
+            var handleMethod = GetOrCacheMethod(handlerType);
+            if (handleMethod is null)
+                continue;
 
-        try
-        {
-            await Task.WhenAll(dispatchTasks);
-        }
-        catch (OperationCanceledException)
-        {
-            logger.LogDebug("Operation was canceled while dispatching domain events.");
-            throw;
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "One or more domain events failed to dispatch");
-            throw;
-        }
-    }
-
-    private async Task DispatchSingleEvent(IDomainEvent domainEvent, CancellationToken ct)
-    {
-        var eventType = domainEvent.GetType();
-        var handlerType = typeof(IDomainEventHandler<>).MakeGenericType(eventType);
-        var handler = serviceProvider.GetService(handlerType);
-
-        if (handler is null)
-            return;
-
-        var handleMethod = GetOrCacheMethod(handlerType);
-        if (handleMethod is null)
-            return;
-
-        try
-        {
-            var result = handleMethod.Invoke(handler, [domainEvent, ct]);
-            if (result is Task task)
-                await task;
-        }
-        catch (OperationCanceledException)
-        {
-            logger.LogDebug("Operation was canceled while dispatching domain events.");
-            throw;
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Error dispatching domain event {EventType}", eventType.Name);
-            return;
+            foreach (var singleHandler in serviceProvider.GetServices(handlerType))
+            {
+                try
+                {
+                    await (Task)handleMethod.Invoke(singleHandler, [domainEvent, ct])!;
+                }
+                catch (OperationCanceledException)
+                {
+                    logger.LogDebug("Operation was canceled while dispatching domain events.");
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Error dispatching domain event {EventType}", eventType.Name);
+                    continue;
+                }
+            }
         }
     }
 

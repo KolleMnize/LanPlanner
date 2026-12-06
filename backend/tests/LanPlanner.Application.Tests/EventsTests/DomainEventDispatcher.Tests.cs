@@ -37,11 +37,11 @@ public class DomainEventDispatcherTests
         var services = new ServiceCollection();
         services.AddSingleton<EventLog>();
         services.AddScoped<IDomainEventHandler<TestEventA>, RecordingHandlerA>();
-        services.AddScoped<IDomainEventHandler<TestEventB>, RecordingHandlerB>();
+        services.AddScoped<IDomainEventHandler<TestEventA>, SecondRecordingHandlerA>();
         var serviceProvider = services.BuildServiceProvider();
         var dispatcher = new DomainEventDispatcher(serviceProvider, NullLogger<DomainEventDispatcher>.Instance);
 
-        List<IDomainEvent> eventsToHandle = [new TestEventA(1), new TestEventB()];
+        List<IDomainEvent> eventsToHandle = [new TestEventA(1)];
 
         //Act
         await dispatcher.Dispatch(eventsToHandle, CancellationToken.None);
@@ -50,7 +50,7 @@ public class DomainEventDispatcherTests
         var eventLog = serviceProvider.GetRequiredService<EventLog>();
         Assert.HasCount(2, eventLog.Entries);
         Assert.AreEqual("A1", eventLog.Entries[0]);
-        Assert.AreEqual("B", eventLog.Entries[1]);
+        Assert.AreEqual("A1-second", eventLog.Entries[1]);
     }
 
     [TestMethod]
@@ -123,11 +123,11 @@ public class DomainEventDispatcherTests
         var services = new ServiceCollection();
         services.AddSingleton<EventLog>();
         services.AddScoped<IDomainEventHandler<TestEventA>, ThrowingHandlerA>();
-        services.AddScoped<IDomainEventHandler<TestEventB>, RecordingHandlerB>();
+        services.AddScoped<IDomainEventHandler<TestEventA>, RecordingHandlerA>();
         var serviceProvider = services.BuildServiceProvider();
         var dispatcher = new DomainEventDispatcher(serviceProvider, NullLogger<DomainEventDispatcher>.Instance);
 
-        List<IDomainEvent> eventsToHandle = [new TestEventA(1), new TestEventB()];
+        List<IDomainEvent> eventsToHandle = [new TestEventA(1)];
 
         //Act
         await dispatcher.Dispatch(eventsToHandle, CancellationToken.None);
@@ -135,7 +135,7 @@ public class DomainEventDispatcherTests
         //Assert
         var eventLog = serviceProvider.GetRequiredService<EventLog>();
         Assert.HasCount(1, eventLog.Entries);
-        Assert.AreEqual("B", eventLog.Entries[0]);
+        Assert.AreEqual("A1", eventLog.Entries[0]);
     }
 
     [TestMethod]
@@ -173,4 +173,26 @@ public class DomainEventDispatcherTests
         Assert.HasCount(0, eventLog.Entries);
     }
 
+    [TestMethod]
+    public async Task Dispatch_AsyncHandlers_RunSequentially()
+    {
+        //Arrange
+        var services = new ServiceCollection();
+        services.AddSingleton<EventLog>();
+        services.AddScoped<IDomainEventHandler<TestEventA>, AsyncRecordingHandlerA>();
+        services.AddScoped<IDomainEventHandler<TestEventB>, RecordingHandlerB>();
+        var serviceProvider = services.BuildServiceProvider();
+        var dispatcher = new DomainEventDispatcher(serviceProvider, NullLogger<DomainEventDispatcher>.Instance);
+
+        List<IDomainEvent> eventsToHandle = [new TestEventA(1), new TestEventB()];
+
+        //Act
+        await dispatcher.Dispatch(eventsToHandle, CancellationToken.None);
+
+        //Assert
+        var eventLog = serviceProvider.GetRequiredService<EventLog>();
+        Assert.HasCount(2, eventLog.Entries);
+        Assert.AreEqual("A1-async", eventLog.Entries[0]);
+        Assert.AreEqual("B", eventLog.Entries[1]);
+    }
 }

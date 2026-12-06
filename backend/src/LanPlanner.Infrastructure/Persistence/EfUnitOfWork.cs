@@ -20,9 +20,6 @@ internal sealed class EfUnitOfWork(ILogger<EfUnitOfWork> logger, LanPlannerDbCon
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
-            aggregates.ForEach(a => a.ClearDomainEvents());
-            await dispatcher.Dispatch(domainEvents, cancellationToken);
-            return Result.Success;
         }
         catch (OperationCanceledException)
         {
@@ -41,5 +38,9 @@ internal sealed class EfUnitOfWork(ILogger<EfUnitOfWork> logger, LanPlannerDbCon
             logger.LogError(ex, "An error occurred while attempting to save changes.");
             return Error.Unexpected("Repository.UnexpectedError", "An error occurred while attempting to save changes.");
         }
+
+        aggregates.ForEach(a => a.ClearDomainEvents());
+        await dispatcher.Dispatch(domainEvents, cancellationToken);
+        return Result.Success;
     }
 }
