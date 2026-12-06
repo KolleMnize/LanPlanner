@@ -1,0 +1,9 @@
+services:
+  frontend:
+    networks:
+      proxy:
+        aliases: [lanplanner-web]
+networks:
+  proxy:
+    external: true
+    name: homelab-proxy

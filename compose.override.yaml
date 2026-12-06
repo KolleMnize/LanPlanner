@@ -1,0 +1,12 @@
+# compose.override.yaml
+# Nur für die lokale Entwicklung. Compose lädt diese Datei automatisch bei `docker compose up`.
+# Auf dem Server wird sie nicht verwendet (dort: -f compose.yaml -f compose.homelab.yaml).
+
+services:
+  frontend:
+    ports:
+      - "127.0.0.1:8080:80"
+
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"
