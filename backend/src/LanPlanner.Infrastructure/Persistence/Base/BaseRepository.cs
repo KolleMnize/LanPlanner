@@ -24,12 +24,6 @@ internal abstract class BaseRepository<TAggregate, TId>(ILogger<BaseRepository<T
             logger.LogDebug("Operation was canceled while attempting to create an Aggregate.");
             throw;
         }
-        catch (DbUpdateException ex)
-        {
-            logger.LogWarning(ex, "Create blocked by a foreign key constraint (likely a race condition).");
-            return Error.Conflict("Repository.CreateConflict",
-                "The entity could not be created because it is still referenced by another Aggregate.");
-        }
         catch (Exception ex)
         {
             logger.LogError(ex, "An error occurred while attempting to create an Aggregate.");

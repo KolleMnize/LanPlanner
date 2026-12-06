@@ -15,4 +15,8 @@
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\LanPlanner.Infrastructure\LanPlanner.Infrastructure.csproj" />
+  </ItemGroup>
+
 </Project>
