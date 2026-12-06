@@ -3,9 +3,9 @@ using LanPlanner.Domain.Games;
 
 namespace LanPlanner.Application.Tests.Fakes;
 
-public class InMemoryGameRepository : IGameRepository
+public class InMemoryGameRepository(params Game[] initialGames) : IGameRepository
 {
-    private readonly List<Game> games = new();
+    private readonly List<Game> games = [.. initialGames];
     public IReadOnlyList<Game> Games => games;
 
     public Error? CreateError { get; set; }
