@@ -34,7 +34,11 @@ public static class UserErrors
         code: "User.NotFound",
         description: "User not found.");
 
-    public static readonly Error UserUnauthorized = Error.Unauthorized(
-        code: "User.Unauthorized",
-        description: "User is not authorized.");
+    public static readonly Error ActorNotAuthenticated = Error.Unauthorized(
+        code: "User.ActorNotAuthenticated",
+        description: "Actor is not authenticated.");
+
+    public static readonly Error ActorNotRegistered = Error.Forbidden(
+        code: "User.ActorNotRegistered",
+        description: "Actor is not registered.");
 }

@@ -13,8 +13,9 @@ public class GetCurrentUserHandlerTests
     {
         //arrange
         var userRepository = new InMemoryUserRepository();
-        var query = new GetCurrentUserQuery(userRepository.DefaultEmail);
-        var handler = new GetCurrentUserHandler(userRepository);
+        var currentUser = new FakeCurrentUser { Email = userRepository.DefaultEmail };
+        var query = new GetCurrentUserQuery();
+        var handler = new GetCurrentUserHandler(currentUser, userRepository);
 
         //act
         var result = await handler.Handle(query, CancellationToken.None);
@@ -31,8 +32,9 @@ public class GetCurrentUserHandlerTests
     {
         //arrange
         var userRepository = new InMemoryUserRepository();
-        var query = new GetCurrentUserQuery("notfound@example.com");
-        var handler = new GetCurrentUserHandler(userRepository);
+        var currentUser = new FakeCurrentUser { Email = "notfound@example.com" };
+        var query = new GetCurrentUserQuery();
+        var handler = new GetCurrentUserHandler(currentUser, userRepository);
 
         //act
         var result = await handler.Handle(query, CancellationToken.None);
@@ -43,18 +45,21 @@ public class GetCurrentUserHandlerTests
     }
 
     [TestMethod]
-    public async Task Handle_EmailEmpty_ReturnsUnauthorized()
+    [DataRow(null)]
+    [DataRow("")]
+    public async Task Handle_EmailMissing_ReturnsActorNotAuthenticated(string? email)
     {
         //arrange
         var userRepository = new InMemoryUserRepository();
-        var query = new GetCurrentUserQuery("");
-        var handler = new GetCurrentUserHandler(userRepository);
+        var currentUser = new FakeCurrentUser { Email = email };
+        var query = new GetCurrentUserQuery();
+        var handler = new GetCurrentUserHandler(currentUser, userRepository);
 
         //act
         var result = await handler.Handle(query, CancellationToken.None);
 
         //assert
         Assert.IsTrue(result.IsError);
-        Assert.AreEqual(UserErrors.UserUnauthorized, result.FirstError);
+        Assert.AreEqual(UserErrors.ActorNotAuthenticated, result.FirstError);
     }
 }

@@ -1,4 +1,3 @@
-using LanPlanner.Api.Authentication;
 using LanPlanner.Api.Extensions;
 using LanPlanner.Application.Features.Users.GetCurrentUser;
 using LanPlanner.Application.Features.Users.RegisterUser;
@@ -10,12 +9,12 @@ namespace LanPlanner.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/users")]
-public class UserManagementController(ICurrentUser currentUser, GetCurrentUserHandler getCurrentUserHandler, RegisterUserHandler registerUserHandler) : ControllerBase
+public class UserManagementController(GetCurrentUserHandler getCurrentUserHandler, RegisterUserHandler registerUserHandler) : ControllerBase
 {
     [HttpGet("me", Name = "GetCurrentUser")]
-    public async Task<IActionResult> GetCurrentUser()
+    public async Task<IActionResult> GetCurrentUser(CancellationToken ct)
     {
-        var result = await getCurrentUserHandler.Handle(new GetCurrentUserQuery(currentUser.Email ?? string.Empty));
+        var result = await getCurrentUserHandler.Handle(new GetCurrentUserQuery(), ct);
         return result.ToProblemDetails(this);
     }
 
@@ -23,7 +22,7 @@ public class UserManagementController(ICurrentUser currentUser, GetCurrentUserHa
     public async Task<IActionResult> Register([FromBody] RegisterUserRequest request, CancellationToken ct)
     {
         var result = await registerUserHandler.Handle(
-            new RegisterUserCommand(currentUser.Email ?? string.Empty, request.Name ?? string.Empty), ct);
+            new RegisterUserCommand(request.Name ?? string.Empty), ct);
         return result.ToProblemDetails(this);
     }
 }

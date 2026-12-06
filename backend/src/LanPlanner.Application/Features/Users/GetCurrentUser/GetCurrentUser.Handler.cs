@@ -5,14 +5,15 @@ using LanPlanner.Domain.Users;
 
 namespace LanPlanner.Application.Features.Users.GetCurrentUser;
 
-public class GetCurrentUserHandler(IUserRepository userRepository) : IQueryHandler<GetCurrentUserQuery, GetCurrentUserQueryResult>
+public class GetCurrentUserHandler(ICurrentUser currentUser, IUserRepository userRepository) : IQueryHandler<GetCurrentUserQuery, GetCurrentUserQueryResult>
 {
     public async Task<ErrorOr<GetCurrentUserQueryResult>> Handle(GetCurrentUserQuery query, CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(query.UserEmail))
-            return UserErrors.UserUnauthorized;
+        var email = currentUser.Email;
+        if (string.IsNullOrEmpty(email))
+            return UserErrors.ActorNotAuthenticated;
 
-        var existing = await userRepository.GetByEmail(query.UserEmail, ct);
+        var existing = await userRepository.GetByEmail(email, ct);
 
         if (existing.IsError)
             return existing.Errors;
