@@ -7,14 +7,19 @@ using LanPlanner.Infrastructure.Persistence.Errors;
 
 namespace LanPlanner.Infrastructure.Persistence;
 
-internal sealed class EfUnitOfWork(ILogger<EfUnitOfWork> logger, LanPlannerDbContext dbContext) : IUnitOfWork
+internal sealed class EfUnitOfWork(ILogger<EfUnitOfWork> logger, LanPlannerDbContext dbContext, IDomainEventDispatcher dispatcher) : IUnitOfWork
 {
     public async Task<ErrorOr<Success>> SaveChanges(CancellationToken cancellationToken)
     {
+        var aggregates = dbContext.ChangeTracker.Entries<IAggregate>()
+            .Select(entry => entry.Entity)
+            .Where(aggregate => aggregate.DomainEvents.Count > 0)
+            .ToList();
+        var domainEvents = aggregates.SelectMany(a => a.DomainEvents).ToList();
+
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
-            return Result.Success;
         }
         catch (OperationCanceledException)
         {
@@ -33,5 +38,9 @@ internal sealed class EfUnitOfWork(ILogger<EfUnitOfWork> logger, LanPlannerDbCon
             logger.LogError(ex, "An error occurred while attempting to save changes.");
             return Error.Unexpected("Repository.UnexpectedError", "An error occurred while attempting to save changes.");
         }
+
+        aggregates.ForEach(a => a.ClearDomainEvents());
+        await dispatcher.Dispatch(domainEvents, cancellationToken);
+        return Result.Success;
     }
 }
