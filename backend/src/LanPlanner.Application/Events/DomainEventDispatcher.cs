@@ -21,7 +21,15 @@ public class DomainEventDispatcher(IServiceProvider serviceProvider, ILogger<Dom
 
             var handleMethod = handlerType.GetMethod(nameof(IDomainEventHandler<IDomainEvent>.Handle))
             ?? throw new InvalidOperationException($"Handler method not found for {handlerType}.");
-            handleMethod.Invoke(handler, [domainEvent, ct]);
+
+            try
+            {
+                handleMethod.Invoke(handler, [domainEvent, ct]);
+            }
+            catch
+            {
+                continue;
+            }
         }
 
         return Task.CompletedTask;
