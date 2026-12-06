@@ -1,9 +1,11 @@
 
 using LanPlanner.Application.Actors;
 using LanPlanner.Application.Events;
+using LanPlanner.Application.Features.Users;
 using LanPlanner.Application.Features.Users.GetCurrentUser;
 using LanPlanner.Application.Features.Users.RegisterUser;
 using LanPlanner.Domain.SharedKernel;
+using LanPlanner.Domain.Users.Events;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -15,6 +17,7 @@ public class DependencyInjection
     {
         services.AddScoped<IActorProvider, ActorProvider>();
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
+        services.AddScoped<IDomainEventHandler<UserCreated>, LogUserCreatedHandler>();
         services.AddScoped<GetCurrentUserHandler>();
         services.AddScoped<RegisterUserHandler>();
     }
