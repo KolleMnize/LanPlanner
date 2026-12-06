@@ -1,0 +1,47 @@
+---
+name: weiter
+description: Pick Peter's next work package from docs/plan/phase5.md, ask him clarifying and comprehension questions, propose the mode ("Selbst" or "Agent") and create the issue after his answers. Use when Peter types /weiter.
+disable-model-invocation: true
+---
+
+# /weiter – next package for Peter
+
+Talk to the user in German (informal, du). Explain new concepts briefly before using them. Make no domain decisions: mark assumptions and let Peter confirm them.
+
+## 1. Read the current state
+
+- Read `docs/plan/phase5.md` (sections 1 "Entscheidungen", 2 "Annahmen", 4 "Reihenfolge") and `AGENTS.md`.
+- Run `gh issue list --state open`, `gh pr list --state open` and `gh pr list --state merged --limit 30`.
+- A package is done when its PR is merged (match by branch name from the plan or by `Closes #…`). If a done package is not marked in the plan, propose marking it `**Erledigt <date> (#<pr>).**` in `docs/plan/phase5.md`. Only edit the plan after Peter agrees, and only that marker.
+
+## 2. Choose the next package
+
+- Take the first package in plan order whose dependencies ("Hängt ab von") are all done and that has no open issue or PR yet.
+- If the package needs a migration and another PR with label `migration` is open, skip it and say why.
+- Tell Peter which package you picked and why, in two or three sentences.
+
+## 3. Ask Peter 2–4 questions
+
+- Open decisions of the package: things the plan or `AGENTS.md` do not settle.
+- Comprehension of the concept behind it (e.g. "Was passiert mit den Events, wenn `SaveChanges` scheitert?").
+- Ask, then **stop and wait**. Do not create an issue before Peter has answered.
+
+## 4. Propose the mode
+
+Rule:
+- First occurrence of a concept in the repo → "Selbst".
+- Repetition of a pattern Peter has already built himself **and** he answered the comprehension questions confidently → "Agent".
+
+Give your proposal with one sentence of reasoning. Peter decides.
+
+## 5. Create the issue
+
+- Write the issue in German following `.github/ISSUE_TEMPLATE/arbeitspaket.md`. Fill in every section; write "–" where a section does not apply.
+- Include Peter's answers as decisions and anything still open as "Annahmen".
+- Show Peter the title and labels, then run:
+  `gh issue create --title "P5-S<nr>: <title>" --body-file <file> --label <selbst|agent> [--label migration]`
+
+## 6. Next step
+
+- "Selbst": write a card for Peter (as reply, copyable Markdown) with sections "Hintergrund" and "Verständnis-Check". Code only as signatures and short snippets for new APIs (plan rule R2). Do not implement.
+- "Agent": offer to start the implementation in plan mode on a fresh branch from `main`.
