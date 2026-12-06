@@ -1,3 +1,4 @@
+using ErrorOr;
 using LanPlanner.Domain.SharedKernel;
 
 namespace LanPlanner.Application.Interfaces;
