@@ -1,6 +1,6 @@
 # LanPlanner – Phase 5: Umsetzungsplan
 
-Stand: 2026-11-11 · Basis: `main` nach Merge #53 (`feature/delete-game`) · Änderung 2026-12-05: A8 und S25 auf Migration-Bundle umgestellt, Deployment lokal erfolgreich getestet · Änderung 2026-12-05 (2): S1 umgesetzt, A1/F3 an die Umsetzung angepasst (ErrorOr im Repository), S2 neu zugeschnitten
+Stand: 2026-11-11 · Basis: `main` nach Merge #53 (`feature/delete-game`) · Änderung 2026-12-05: A8 und S25 auf Migration-Bundle umgestellt, Deployment lokal erfolgreich getestet · Änderung 2026-12-05 (2): S1 umgesetzt, A1/F3 an die Umsetzung angepasst (ErrorOr im Repository), S2 neu zugeschnitten · Änderung 2026-12-06: Compose ohne Homelab (lokal `compose.override.yaml`, Server `compose.homelab.yaml`)
 
 ## 1. Entscheidungen (bestätigt)
 
@@ -64,7 +64,7 @@ Controller ──► Handler ──► IActorProvider        (wer ruft?)
 
 Ablauf im Handler, immer gleich: Akteur holen → Aggregate laden → übergreifende Prüfungen (Name frei? Modus vorhanden? Admin?) → Aggregate-Methode → speichern.
 
-Betrieb (Stand 2026-12-05):
+Betrieb (Stand 2026-12-06). Server-Start: `podman compose -f compose.yaml -f compose.homelab.yaml up -d --build`. Lokal: `podman compose up -d --build`, Browser auf `localhost:8080` direkt ins Frontend, ohne Caddy und ohne Token (Arbeiten mit Anmeldung: API per `dotnet run`, Frontend per `yarn start` mit Proxy und Test-Token).
 
 ```text
 Cloudflare Tunnel → homelab-caddy → (Netz homelab-proxy) → lanplanner-web (nginx, /api → api:8080) → api → db
@@ -133,7 +133,7 @@ Jede Zeile ist eine Session (1–2 h), endet mit grünen Tests und Commit. Ab Bl
 
 | S | Branch | Inhalt | Hängt ab von |
 |---|---|---|---|
-| S25 | `feature/migration-bundle` | **Lokal erledigt 2026-12-05 (auf dem S1-Branch):** Tool-Manifest `dotnet-ef`, Docker-Stufe `migrator` (Bundle), `compose.yaml` im LanPlanner-Repo (db, migrate, api, frontend; Frontend im Netz `homelab-proxy` als `lanplanner-web`), nginx leitet `/api` an die API, Caddy schickt alles an `lanplanner-web`. **Offen:** Deploy auf dem Server (lokalen Caddy-Block entfernen, `.env` mit Cloudflare-Werten), Backup vor Deploy, Durchlauf mit Daten aus dem Betrieb | S24 |
+| S25 | `feature/migration-bundle` | **Lokal erledigt 2026-12-05 (auf dem S1-Branch):** Tool-Manifest `dotnet-ef`, Docker-Stufe `migrator` (Bundle), `compose.yaml` im LanPlanner-Repo (db, migrate, api, frontend; Frontend im Netz `homelab-proxy` als `lanplanner-web`), nginx leitet `/api` an die API, Caddy schickt alles an `lanplanner-web`. **Offen:** Deploy auf dem Server mit `podman compose -f compose.yaml -f compose.homelab.yaml up -d --build` (lokalen Caddy-Block in HomeLabInfrastructure entfernen, `.env` mit Cloudflare-Werten), Backup vor Deploy, Durchlauf mit Daten aus dem Betrieb | S24 |
 | optional | `feature/persistence-integration-tests` | Testcontainers: Roundtrip Game/LanParty, Unique-Index, Kaskade | S14 |
 
 ## 5. Abhaken gegen die Startliste

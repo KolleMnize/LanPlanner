@@ -16,3 +16,9 @@
 /.github/ @KolleMnize
 /AGENTS.md @KolleMnize
 /CLAUDE.md @KolleMnize
+
+# Betrieb: Server-Setup, Images und Entwicklerwerte
+
+/compose.homelab.yaml @KolleMnize
+Dockerfile @KolleMnize
+/.env.example @KolleMnize
