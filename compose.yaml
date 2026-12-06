@@ -45,19 +45,9 @@ services:
   frontend:
     build:
       context: ./frontend/LanPlanner
-    networks:
-      default:
-      proxy:
-        aliases:
-          - lanplanner-web
     depends_on:
       - api
     restart: unless-stopped
 
 volumes:
   lanplanner-db:
-
-networks:
-  proxy:
-    name: homelab-proxy # das Netz, das die Caddy-Compose anlegt
-    external: true # nicht selbst anlegen, nur mitbenutzen

@@ -38,7 +38,7 @@ dotnet ef migrations add <Name> --project src/LanPlanner.Infrastructure --startu
 dotnet ef migrations has-pending-model-changes --project src/LanPlanner.Infrastructure --startup-project src/LanPlanner.Api
 
 # local database (repo root): starts db and runs the migrator once
-podman compose -f compose.yaml -f compose.dev.yaml up -d migrate
+podman compose up -d migrate   # compose.override.yaml is loaded automatically
 
 # frontend: run inside frontend/LanPlanner/
 yarn install && yarn build && yarn test --watch=false --browsers=ChromeHeadless
@@ -124,6 +124,8 @@ Glossary (German → code):
 - Change `backend/src/LanPlanner.Domain/**` and migrations only in packages that explicitly allow it.
 - Make no domain decisions. Open points become a question to the user or a marked assumption in the PR.
 - Change only the files the issue allows. If you need more, justify it in the PR.
+- Caddy, the network `homelab-proxy` and the repo HomeLabInfrastructure are off-limits for development. Local runs never need them.
+- Change `compose.homelab.yaml` only after agreeing with the repo owner. It is the server setup.
 
 ## 9. Known pitfalls
 

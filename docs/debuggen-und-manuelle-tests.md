@@ -11,7 +11,7 @@ VS Code Debugger ── API (localhost:5275) ── localhost:5432 ── Podman
 Swagger / curl ─────┘                                        psql ──┘
 ```
 
-Frontend, Caddy und der API-Container werden dafür nicht gebraucht.
+Frontend und API-Container werden dafür nicht gebraucht.
 
 ## Einmalig: VS Code einrichten
 
@@ -100,9 +100,9 @@ Baut die API vor jedem Debug-Start.
 
 Alle Befehle im Wurzelordner.
 
-1. **Datenbank und Migrator starten.** `compose.dev.yaml` öffnet den Datenbank-Port `127.0.0.1:5432`, damit die API außerhalb des Containers drankommt. `up -d migrate` startet `db` mit, bringt das Schema auf Stand und beendet sich.
+1. **Datenbank und Migrator starten.** `compose.override.yaml` öffnet den Datenbank-Port `127.0.0.1:5432` (Compose lädt sie automatisch), damit die API außerhalb des Containers drankommt. `up -d migrate` startet `db` mit, bringt das Schema auf Stand und beendet sich.
    ```bash
-   podman compose -f compose.yaml -f compose.dev.yaml up -d migrate
+   podman compose up -d migrate
    podman compose ps -a      # db: healthy, migrate: Exited (0)
    ```
 2. **API- und Frontend-Container anhalten**, falls sie laufen. Sonst testest du versehentlich den Container ohne Debugger.
@@ -121,7 +121,7 @@ Alle Befehle im Wurzelordner.
    ```
 6. **Swagger öffnen:** `http://localhost:5275/swagger` → „Authorize" → Token in `Cf-Access-Jwt-Assertion` einfügen (ohne `Bearer`).
 
-Voraussetzung: Das Passwort im Connection String der lokalen `appsettings.Development.json` stimmt mit `POSTGRES_PASSWORD` in der `.env` überein.
+Voraussetzung: Das Passwort im Connection String der lokalen `appsettings.Development.json` stimmt mit `POSTGRES_PASSWORD` in der `.env` überein. Mit einer frischen Kopie von `.env.example` ist das der Fall.
 
 ## Breakpoints
 

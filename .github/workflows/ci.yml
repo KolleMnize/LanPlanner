@@ -66,3 +66,57 @@ jobs:
 
       - name: Test
         run: yarn test --watch=false --browsers=ChromeHeadless
+
+  # Startet den ganzen Stack wie ein frischer Klon (mit compose.override.yaml,
+  # ohne homelab-proxy) und prüft, ob Frontend und API antworten.
+  compose-smoke:
+    name: Compose-Smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: .env aus Vorlage
+        run: cp .env.example .env
+
+      - name: Stack bauen und starten
+        run: docker compose up -d --build
+
+      # up -d wartet schon auf migrate (api hängt per service_completed_successfully daran).
+      # Hier nur der Exit-Code des beendeten Containers; "docker compose wait" sieht
+      # auf älteren Compose-Versionen keine beendeten Container.
+      - name: Migrator endete mit 0
+        run: |
+          code=$(docker compose ps -a --format '{{.ExitCode}}' migrate)
+          echo "migrate Exit-Code: $code"
+          [ "$code" = "0" ]
+
+      - name: Frontend liefert 200
+        run: |
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/ || true)
+            [ "$code" = "200" ] && exit 0
+            sleep 2
+          done
+          echo "Frontend antwortet mit $code statt 200"
+          exit 1
+
+      # Ohne Token muss die API 401 liefern: nginx leitet weiter, API und Auth laufen.
+      - name: API ohne Token liefert 401
+        run: |
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/users/me || true)
+            [ "$code" = "401" ] && exit 0
+            sleep 2
+          done
+          echo "API antwortet mit $code statt 401"
+          exit 1
+
+      - name: Logs bei Fehler
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs
+
+      - name: Aufräumen
+        if: always()
+        run: docker compose down -v
