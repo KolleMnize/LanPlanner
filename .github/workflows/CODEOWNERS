@@ -1,0 +1,18 @@
+# Wer muss Änderungen freigeben?
+
+# Regel: Die LETZTE passende Zeile gewinnt. Also allgemein oben, speziell unten.
+
+# Standard: alles geht über dich
+
+-                                   @KolleMnize
+
+# Domäne: bleibt bei dir, auch wenn du oben später etwas lockerst
+
+/backend/src/LanPlanner.Domain/ @KolleMnize
+/backend/tests/LanPlanner.Domain.Tests/ @KolleMnize
+
+# Spielregeln des Repos: CI, CODEOWNERS selbst, Agenten-Anweisungen
+
+/.github/ @KolleMnize
+/AGENTS.md @KolleMnize
+/CLAUDE.md @KolleMnize
