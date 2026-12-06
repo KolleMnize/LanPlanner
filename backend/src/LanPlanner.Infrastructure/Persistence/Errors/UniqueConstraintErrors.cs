@@ -1,5 +1,6 @@
 using ErrorOr;
 using LanPlanner.Domain.Users;
+using Npgsql;
 
 namespace LanPlanner.Infrastructure.Persistence.Errors;
 
@@ -9,8 +10,8 @@ internal static class UniqueConstraintErrors
     {
         return sqlState switch
         {
-            "23505" when constraintName == "EmailIndex" => UserErrors.EmailAlreadyRegistered,
-            "23505" when constraintName == "NameIndex" => UserErrors.NameAlreadyTaken,
+            PostgresErrorCodes.UniqueViolation when constraintName == "EmailIndex" => UserErrors.EmailAlreadyRegistered,
+            PostgresErrorCodes.UniqueViolation when constraintName == "NameIndex" => UserErrors.NameAlreadyTaken,
             _ => null
         };
     }
