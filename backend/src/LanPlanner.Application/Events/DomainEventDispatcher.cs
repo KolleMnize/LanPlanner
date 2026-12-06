@@ -59,7 +59,7 @@ public class DomainEventDispatcher(IServiceProvider serviceProvider, ILogger<Dom
         catch (Exception ex)
         {
             logger.LogError(ex, "Error dispatching domain event {EventType}", eventType.Name);
-            throw;
+            return;
         }
     }
 

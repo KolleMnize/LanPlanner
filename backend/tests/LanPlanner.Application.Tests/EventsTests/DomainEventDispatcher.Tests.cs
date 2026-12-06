@@ -12,7 +12,7 @@ namespace LanPlanner.Application.Tests.EventsTests;
 public class DomainEventDispatcherTests
 {
     [TestMethod]
-    public void Dispatch_EventWithOneHandler_CallsHandler()
+    public async Task Dispatch_EventWithOneHandler_CallsHandler()
     {
         //Arrange
         var services = new ServiceCollection();
@@ -24,7 +24,7 @@ public class DomainEventDispatcherTests
         List<IDomainEvent> eventsToHandle = [new TestEventA(1)];
 
         //Act
-        dispatcher.Dispatch(eventsToHandle, CancellationToken.None);
+        await dispatcher.Dispatch(eventsToHandle, CancellationToken.None);
 
         //Assert
         var eventLog = serviceProvider.GetRequiredService<EventLog>();
@@ -33,7 +33,7 @@ public class DomainEventDispatcherTests
     }
 
     [TestMethod]
-    public void Dispatch_EventWithTwoHandlers_CallsBoth()
+    public async Task Dispatch_EventWithTwoHandlers_CallsBoth()
     {
         //Arrange
         var services = new ServiceCollection();
@@ -46,7 +46,7 @@ public class DomainEventDispatcherTests
         List<IDomainEvent> eventsToHandle = [new TestEventA(1), new TestEventB()];
 
         //Act
-        dispatcher.Dispatch(eventsToHandle, CancellationToken.None);
+        await dispatcher.Dispatch(eventsToHandle, CancellationToken.None);
 
         //Assert
         var eventLog = serviceProvider.GetRequiredService<EventLog>();
@@ -56,7 +56,7 @@ public class DomainEventDispatcherTests
     }
 
     [TestMethod]
-    public void Dispatch_EventWithoutHandler_DoesNothing()
+    public async Task Dispatch_EventWithoutHandler_DoesNothing()
     {
         //Arrange
         var services = new ServiceCollection();
@@ -67,7 +67,7 @@ public class DomainEventDispatcherTests
         List<IDomainEvent> eventsToHandle = [new TestEventA(1)];
 
         //Act
-        dispatcher.Dispatch(eventsToHandle, CancellationToken.None);
+        await dispatcher.Dispatch(eventsToHandle, CancellationToken.None);
 
         //Assert
         var eventLog = serviceProvider.GetRequiredService<EventLog>();
@@ -75,7 +75,7 @@ public class DomainEventDispatcherTests
     }
 
     [TestMethod]
-    public void Dispatch_HandlerForOtherEvent_IsNotCalled()
+    public async Task Dispatch_HandlerForOtherEvent_IsNotCalled()
     {
         //Arrange
         var services = new ServiceCollection();
@@ -87,7 +87,7 @@ public class DomainEventDispatcherTests
         List<IDomainEvent> eventsToHandle = [new TestEventA(1)];
 
         //Act
-        dispatcher.Dispatch(eventsToHandle, CancellationToken.None);
+        await dispatcher.Dispatch(eventsToHandle, CancellationToken.None);
 
         //Assert
         var eventLog = serviceProvider.GetRequiredService<EventLog>();
@@ -95,7 +95,7 @@ public class DomainEventDispatcherTests
     }
 
     [TestMethod]
-    public void Dispatch_MultipleEvents_KeepsOrder()
+    public async Task Dispatch_MultipleEvents_KeepsOrder()
     {
         //Arrange
         var services = new ServiceCollection();
@@ -108,7 +108,7 @@ public class DomainEventDispatcherTests
         List<IDomainEvent> eventsToHandle = [new TestEventA(1), new TestEventB(), new TestEventA(2)];
 
         //Act
-        dispatcher.Dispatch(eventsToHandle, CancellationToken.None);
+        await dispatcher.Dispatch(eventsToHandle, CancellationToken.None);
 
         //Assert
         var eventLog = serviceProvider.GetRequiredService<EventLog>();
@@ -119,7 +119,7 @@ public class DomainEventDispatcherTests
     }
 
     [TestMethod]
-    public void Dispatch_HandlerThrows_ContinuesWithNextHandler()
+    public async Task Dispatch_HandlerThrows_ContinuesWithNextHandler()
     {
         //Arrange
         var services = new ServiceCollection();
@@ -132,7 +132,7 @@ public class DomainEventDispatcherTests
         List<IDomainEvent> eventsToHandle = [new TestEventA(1), new TestEventB()];
 
         //Act
-        dispatcher.Dispatch(eventsToHandle, CancellationToken.None);
+        await dispatcher.Dispatch(eventsToHandle, CancellationToken.None);
 
         //Assert
         var eventLog = serviceProvider.GetRequiredService<EventLog>();
@@ -141,7 +141,7 @@ public class DomainEventDispatcherTests
     }
 
     [TestMethod]
-    public void Dispatch_HandlerThrows_DoesNotThrow()
+    public async Task Dispatch_HandlerThrows_DoesNotThrow()
     {
         //Arrange
         var services = new ServiceCollection();
@@ -153,11 +153,11 @@ public class DomainEventDispatcherTests
         List<IDomainEvent> eventsToHandle = [new TestEventA(1)];
 
         //Act & Assert
-        dispatcher.Dispatch(eventsToHandle, CancellationToken.None);
+        await dispatcher.Dispatch(eventsToHandle, CancellationToken.None);
     }
 
     [TestMethod]
-    public void Dispatch_EmptyList_DoesNothing()
+    public async Task Dispatch_EmptyList_DoesNothing()
     {
         //Arrange
         var services = new ServiceCollection();
@@ -168,7 +168,7 @@ public class DomainEventDispatcherTests
         List<IDomainEvent> eventsToHandle = [];
 
         //Act
-        dispatcher.Dispatch(eventsToHandle, CancellationToken.None);
+        await dispatcher.Dispatch(eventsToHandle, CancellationToken.None);
 
         //Assert
         var eventLog = serviceProvider.GetRequiredService<EventLog>();
