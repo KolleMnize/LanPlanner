@@ -1,4 +1,5 @@
 using LanPlanner.Api.Authentication;
+using LanPlanner.Application.Interfaces;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);

@@ -1,4 +1,4 @@
-namespace LanPlanner.Api.Authentication;
+namespace LanPlanner.Application.Interfaces;
 
 public interface ICurrentUser
 {

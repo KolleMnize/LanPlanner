@@ -5,13 +5,16 @@ using LanPlanner.Domain.Users;
 
 namespace LanPlanner.Application.Features.Users.RegisterUser;
 
-public class RegisterUserHandler(IUserRepository userRepository, IUnitOfWork unitOfWork) : ICommandHandler<RegisterUserCommand, RegisterUserCommandResult>
+public class RegisterUserHandler(ICurrentUser currentUser, IUserRepository userRepository, IUnitOfWork unitOfWork) : ICommandHandler<RegisterUserCommand, RegisterUserCommandResult>
 {
     public async Task<ErrorOr<RegisterUserCommandResult>> Handle(RegisterUserCommand command, CancellationToken ct = default)
     {
-        var userId = UserId.New();
+        var email = currentUser.Email;
+        if (string.IsNullOrEmpty(email))
+            return UserErrors.ActorNotAuthenticated;
 
-        var userCreateResult = User.Create(userId, command.Email, command.Name);
+        var userId = UserId.New();
+        var userCreateResult = User.Create(userId, email, command.Name);
         if (userCreateResult.IsError)
             return userCreateResult.Errors;
         User user = userCreateResult.Value;

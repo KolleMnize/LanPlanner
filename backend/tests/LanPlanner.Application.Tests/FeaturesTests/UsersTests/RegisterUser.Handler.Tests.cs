@@ -15,8 +15,9 @@ public class RegisterUserHandlerTests
         // Arrange
         var userRepository = new InMemoryUserRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new RegisterUserHandler(userRepository, unitOfWork);
-        var command = new RegisterUserCommand("test@example.com", "TestUser");
+        var currentUser = new FakeCurrentUser { Email = "test@example.com" };
+        var handler = new RegisterUserHandler(currentUser, userRepository, unitOfWork);
+        var command = new RegisterUserCommand("TestUser");
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -32,8 +33,9 @@ public class RegisterUserHandlerTests
         // Arrange
         var userRepository = new InMemoryUserRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new RegisterUserHandler(userRepository, unitOfWork);
-        var command = new RegisterUserCommand("test@example.com", "TestUser");
+        var currentUser = new FakeCurrentUser { Email = "test@example.com" };
+        var handler = new RegisterUserHandler(currentUser, userRepository, unitOfWork);
+        var command = new RegisterUserCommand("TestUser");
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -46,20 +48,23 @@ public class RegisterUserHandlerTests
     }
 
     [TestMethod]
-    public async Task Handle_EmailEmpty_ReturnsEmailRequired()
+    [DataRow(null)]
+    [DataRow("")]
+    public async Task Handle_EmailMissing_ReturnsActorNotAuthenticated(string? email)
     {
         // Arrange
-        var userRepository = new InMemoryUserRepository();
+        var userRepository = new InMemoryUserRepository { GetByEmailError = Error.Unexpected("Must not query") };
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new RegisterUserHandler(userRepository, unitOfWork);
-        var command = new RegisterUserCommand("", "TestUser");
+        var currentUser = new FakeCurrentUser { Email = email };
+        var handler = new RegisterUserHandler(currentUser, userRepository, unitOfWork);
+        var command = new RegisterUserCommand("");
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
         Assert.IsFalse(result.IsSuccess);
-        Assert.AreEqual(UserErrors.EmailRequired.Code, result.FirstError.Code);
+        Assert.AreEqual(UserErrors.ActorNotAuthenticated, result.FirstError);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -69,8 +74,9 @@ public class RegisterUserHandlerTests
         // Arrange
         var userRepository = new InMemoryUserRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new RegisterUserHandler(userRepository, unitOfWork);
-        var command = new RegisterUserCommand("test@example.com", "");
+        var currentUser = new FakeCurrentUser { Email = "test@example.com" };
+        var handler = new RegisterUserHandler(currentUser, userRepository, unitOfWork);
+        var command = new RegisterUserCommand("");
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -87,8 +93,9 @@ public class RegisterUserHandlerTests
         // Arrange
         var userRepository = new InMemoryUserRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new RegisterUserHandler(userRepository, unitOfWork);
-        var command = new RegisterUserCommand("test@example.com", "TestUser");
+        var currentUser = new FakeCurrentUser { Email = "test@example.com" };
+        var handler = new RegisterUserHandler(currentUser, userRepository, unitOfWork);
+        var command = new RegisterUserCommand("TestUser");
         await handler.Handle(command, CancellationToken.None); // Register the user first
 
         // Act
@@ -106,11 +113,13 @@ public class RegisterUserHandlerTests
         // Arrange
         var userRepository = new InMemoryUserRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new RegisterUserHandler(userRepository, unitOfWork);
-        var command = new RegisterUserCommand("test@example.com", "TestUser");
+        var currentUser = new FakeCurrentUser { Email = "test@example.com" };
+        var handler = new RegisterUserHandler(currentUser, userRepository, unitOfWork);
+        var command = new RegisterUserCommand("TestUser");
         await handler.Handle(command, CancellationToken.None); // Register the user first
 
-        var commandDifferentCase = new RegisterUserCommand("TEST@example.com", "TestUser");
+        currentUser.Email = "TEST@example.com";
+        var commandDifferentCase = new RegisterUserCommand("TestUser");
 
         // Act
         var result = await handler.Handle(commandDifferentCase, CancellationToken.None);
@@ -127,11 +136,13 @@ public class RegisterUserHandlerTests
         // Arrange
         var userRepository = new InMemoryUserRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new RegisterUserHandler(userRepository, unitOfWork);
-        var command = new RegisterUserCommand("test@example.com", "TestUser");
+        var currentUser = new FakeCurrentUser { Email = "test@example.com" };
+        var handler = new RegisterUserHandler(currentUser, userRepository, unitOfWork);
+        var command = new RegisterUserCommand("TestUser");
         await handler.Handle(command, CancellationToken.None); // Register the user first
 
-        var commandSameName = new RegisterUserCommand("another@example.com", "TestUser");
+        currentUser.Email = "another@example.com";
+        var commandSameName = new RegisterUserCommand("TestUser");
 
         // Act
         var result = await handler.Handle(commandSameName, CancellationToken.None);
@@ -148,11 +159,13 @@ public class RegisterUserHandlerTests
         // Arrange
         var userRepository = new InMemoryUserRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new RegisterUserHandler(userRepository, unitOfWork);
-        var command = new RegisterUserCommand("test@example.com", "TestUser");
+        var currentUser = new FakeCurrentUser { Email = "test@example.com" };
+        var handler = new RegisterUserHandler(currentUser, userRepository, unitOfWork);
+        var command = new RegisterUserCommand("TestUser");
         await handler.Handle(command, CancellationToken.None); // Register the user first
 
-        var commandSameNameDifferentCase = new RegisterUserCommand("another@example.com", "TESTUSER");
+        currentUser.Email = "another@example.com";
+        var commandSameNameDifferentCase = new RegisterUserCommand("TESTUSER");
 
         // Act
         var result = await handler.Handle(commandSameNameDifferentCase, CancellationToken.None);
@@ -169,11 +182,12 @@ public class RegisterUserHandlerTests
         // Arrange
         var userRepository = new InMemoryUserRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new RegisterUserHandler(userRepository, unitOfWork);
-        var command = new RegisterUserCommand("test@example.com", "TestUser");
+        var currentUser = new FakeCurrentUser { Email = "test@example.com" };
+        var handler = new RegisterUserHandler(currentUser, userRepository, unitOfWork);
+        var command = new RegisterUserCommand("TestUser");
         await handler.Handle(command, CancellationToken.None); // Register the user first
 
-        var commandEmailAndNameTaken = new RegisterUserCommand("test@example.com", "TestUser");
+        var commandEmailAndNameTaken = new RegisterUserCommand("TestUser");
 
         // Act
         var result = await handler.Handle(commandEmailAndNameTaken, CancellationToken.None);
@@ -190,8 +204,9 @@ public class RegisterUserHandlerTests
         // Arrange
         var userRepository = new InMemoryUserRepository();
         var unitOfWork = new FakeUnitOfWork { ErrorToReturn = Error.Unexpected("Save failed") };
-        var handler = new RegisterUserHandler(userRepository, unitOfWork);
-        var command = new RegisterUserCommand("test@example.com", "TestUser");
+        var currentUser = new FakeCurrentUser { Email = "test@example.com" };
+        var handler = new RegisterUserHandler(currentUser, userRepository, unitOfWork);
+        var command = new RegisterUserCommand("TestUser");
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -208,8 +223,9 @@ public class RegisterUserHandlerTests
         // Arrange
         var userRepository = new InMemoryUserRepository { GetByEmailError = Error.Unexpected("GetByEmail failed") };
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new RegisterUserHandler(userRepository, unitOfWork);
-        var command = new RegisterUserCommand("test@example.com", "TestUser");
+        var currentUser = new FakeCurrentUser { Email = "test@example.com" };
+        var handler = new RegisterUserHandler(currentUser, userRepository, unitOfWork);
+        var command = new RegisterUserCommand("TestUser");
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -226,8 +242,9 @@ public class RegisterUserHandlerTests
         // Arrange
         var userRepository = new InMemoryUserRepository { IsNameTakenError = Error.Unexpected("IsNameTaken failed") };
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new RegisterUserHandler(userRepository, unitOfWork);
-        var command = new RegisterUserCommand("test@example.com", "TestUser");
+        var currentUser = new FakeCurrentUser { Email = "test@example.com" };
+        var handler = new RegisterUserHandler(currentUser, userRepository, unitOfWork);
+        var command = new RegisterUserCommand("TestUser");
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -244,8 +261,9 @@ public class RegisterUserHandlerTests
         // Arrange
         var userRepository = new InMemoryUserRepository { CreateError = Error.Unexpected("Create failed") };
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new RegisterUserHandler(userRepository, unitOfWork);
-        var command = new RegisterUserCommand("test@example.com", "TestUser");
+        var currentUser = new FakeCurrentUser { Email = "test@example.com" };
+        var handler = new RegisterUserHandler(currentUser, userRepository, unitOfWork);
+        var command = new RegisterUserCommand("TestUser");
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);

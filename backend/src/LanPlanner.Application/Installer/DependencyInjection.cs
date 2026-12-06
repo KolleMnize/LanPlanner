@@ -1,4 +1,5 @@
 
+using LanPlanner.Application.Actors;
 using LanPlanner.Application.Features.Users.GetCurrentUser;
 using LanPlanner.Application.Features.Users.RegisterUser;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +11,7 @@ public class DependencyInjection
 {
     public static void RegisterApplicationServices(IServiceCollection services, IHostEnvironment environment)
     {
+        services.AddScoped<IActorProvider, ActorProvider>();
         services.AddScoped<GetCurrentUserHandler>();
         services.AddScoped<RegisterUserHandler>();
     }
