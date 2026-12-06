@@ -81,9 +81,14 @@ jobs:
       - name: Stack bauen und starten
         run: docker compose up -d --build
 
-      # Gibt den Exit-Code von migrate zurück; ungleich 0 bricht den Job ab.
-      - name: Auf Migrator warten
-        run: docker compose wait migrate
+      # up -d wartet schon auf migrate (api hängt per service_completed_successfully daran).
+      # Hier nur der Exit-Code des beendeten Containers; "docker compose wait" sieht
+      # auf älteren Compose-Versionen keine beendeten Container.
+      - name: Migrator endete mit 0
+        run: |
+          code=$(docker compose ps -a --format '{{.ExitCode}}' migrate)
+          echo "migrate Exit-Code: $code"
+          [ "$code" = "0" ]
 
       - name: Frontend liefert 200
         run: |
