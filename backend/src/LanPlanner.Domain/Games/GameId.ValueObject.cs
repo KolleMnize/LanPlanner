@@ -17,9 +17,9 @@ public class GameId : AggregateId
         return new GameId(value);
     }
 
-    public static ErrorOr<GameId> New()
+    public static GameId New()
     {
-        return Create(Guid.NewGuid());
+        return Create(Guid.NewGuid()).Value;
     }
 }
 

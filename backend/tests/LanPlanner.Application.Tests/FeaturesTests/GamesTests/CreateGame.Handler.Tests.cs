@@ -127,10 +127,7 @@ public class CreateGameHandlerTests
     {
         // arrange
         var actorProvider = new FakeActorProvider();
-        var gameRepo = new InMemoryGameRepository
-        {
-            IsNameTakenError = GameErrors.NameAlreadyTaken
-        };
+        var gameRepo = new InMemoryGameRepository(GameTestData.CreateGame("Existing Game"));
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CreateGameHandler(actorProvider, gameRepo, unitOfWork);
         var command = new CreateGameCommand("Existing Game", 4);
@@ -142,7 +139,7 @@ public class CreateGameHandlerTests
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.NameAlreadyTaken, result.FirstError);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
-        Assert.HasCount(0, gameRepo.Games);
+        Assert.HasCount(1, gameRepo.Games);
     }
 
 

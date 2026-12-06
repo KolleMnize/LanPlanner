@@ -35,7 +35,7 @@ public class InMemoryGameRepository(params Game[] initialGames) : IGameRepositor
         if (IsNameTakenError is not null)
             return IsNameTakenError.Value;
 
-        var isTaken = games.Any(g => string.Equals(g.Name.Value, name.Value, StringComparison.OrdinalIgnoreCase));
+        var isTaken = games.Any(g => g.Name.Normalized == name.Normalized);
         return isTaken;
     }
 }

@@ -10,7 +10,7 @@ public class CreateGameHandler(IActorProvider actorProvider, IGameRepository gam
 {
     public async Task<ErrorOr<CreateGameCommandResult>> Handle(CreateGameCommand command, CancellationToken ct = default)
     {
-        var actor = await actorProvider.GetActor();
+        var actor = await actorProvider.GetActor(ct);
         if (actor.IsError)
             return actor.Errors;
 
@@ -28,7 +28,7 @@ public class CreateGameHandler(IActorProvider actorProvider, IGameRepository gam
         if (nameTaken.Value)
             return GameErrors.NameAlreadyTaken;
 
-        var game = Game.Create(GameId.New().Value, gameName.Value, maxPlayers.Value);
+        var game = Game.Create(GameId.New(), gameName.Value, maxPlayers.Value);
         if (game.IsError)
             return game.Errors;
 

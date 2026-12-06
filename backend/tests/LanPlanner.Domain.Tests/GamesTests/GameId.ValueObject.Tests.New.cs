@@ -11,7 +11,7 @@ public partial class GameIdValueObjectTests
         var result = GameId.New();
 
         //Assert
-        Assert.IsTrue(result.IsSuccess);
-        Assert.IsInstanceOfType(result.Value.Value, typeof(Guid));
+        Assert.IsNotNull(result);
+        Assert.IsInstanceOfType(result.Value, typeof(Guid));
     }
 }

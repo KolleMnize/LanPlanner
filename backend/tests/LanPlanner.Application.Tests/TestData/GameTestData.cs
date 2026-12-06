@@ -8,6 +8,6 @@ public class GameTestData
     {
         var gameName = GameName.Create(name).Value;
         var players = MaxPlayers.Create(maxPlayers).Value;
-        return Game.Create(GameId.New().Value, gameName, players).Value;
+        return Game.Create(GameId.New(), gameName, players).Value;
     }
 }
