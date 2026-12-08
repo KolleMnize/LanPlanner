@@ -16,4 +16,14 @@ public class ConcurrencyErrorsTests
         Assert.IsNotNull(result);
         Assert.AreEqual(GameErrors.ConcurrentlyModified, result);
     }
+
+    [TestMethod]
+    public void Translate_UnknownType_ReturnsNull()
+    {
+        // act
+        var result = ConcurrencyErrors.Translate(typeof(object));
+
+        // assert
+        Assert.IsNull(result);
+    }
 }

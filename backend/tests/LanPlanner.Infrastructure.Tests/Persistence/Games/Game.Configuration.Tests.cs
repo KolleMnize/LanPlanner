@@ -8,14 +8,20 @@ namespace LanPlanner.Infrastructure.Tests.Persistence.Games;
 [TestClass]
 public class GameConfigurationTests
 {
+    private LanPlannerDbContext CreateContext()
+    {
+        var options = new DbContextOptionsBuilder<LanPlannerDbContext>()
+            .UseNpgsql("Host=localhost")
+            .Options;
+        return new LanPlannerDbContext(options);
+    }
+
+
     [TestMethod]
     public void Model_Game_IsMappedToGamesTable()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<LanPlannerDbContext>()
-            .UseNpgsql("Host=localhost")
-            .Options;
-        using var context = new LanPlannerDbContext(options);
+        using var context = CreateContext();
         // Act
         var gameType = context.Model.FindEntityType(typeof(Game))!;
 
@@ -27,10 +33,7 @@ public class GameConfigurationTests
     public void Model_GameId_IsNotGeneratedByDatabase()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<LanPlannerDbContext>()
-            .UseNpgsql("Host=localhost")
-            .Options;
-        using var context = new LanPlannerDbContext(options);
+        using var context = CreateContext();
 
         // Act
         var gameType = context.Model.FindEntityType(typeof(Game))!;
@@ -44,10 +47,7 @@ public class GameConfigurationTests
     public void Model_Game_HasShadowPropertyNameNormalized()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<LanPlannerDbContext>()
-            .UseNpgsql("Host=localhost")
-            .Options;
-        using var context = new LanPlannerDbContext(options);
+        using var context = CreateContext();
 
         // Act
         var gameType = context.Model.FindEntityType(typeof(Game))!;
@@ -59,13 +59,26 @@ public class GameConfigurationTests
     }
 
     [TestMethod]
+    public void Model_Game_HasUniqueIndexOnNameNormalized()
+    {
+        // Arrange
+        using var context = CreateContext();
+
+        // Act
+        var gameType = context.Model.FindEntityType(typeof(Game))!;
+        var index = gameType.GetIndexes().FirstOrDefault(i => i.Properties.Any(p => p.Name == "NameNormalized"));
+
+        // Assert
+        Assert.IsNotNull(index);
+        Assert.IsTrue(index.IsUnique);
+        Assert.AreEqual("IX_games_NameNormalized", index.GetDatabaseName());
+    }
+
+    [TestMethod]
     public void Model_GameMode_IsOwnedAndMappedToGameModesTable()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<LanPlannerDbContext>()
-            .UseNpgsql("Host=localhost")
-            .Options;
-        using var context = new LanPlannerDbContext(options);
+        using var context = CreateContext();
 
         // Act
         var modeType = context.Model.FindEntityType(typeof(GameMode))!;
@@ -76,13 +89,25 @@ public class GameConfigurationTests
     }
 
     [TestMethod]
+    public void Model_Game_HasXminConcurrencyToken()
+    {
+        // Arrange
+        using var context = CreateContext();
+
+        // Act
+        var gameType = context.Model.FindEntityType(typeof(Game))!;
+        var xminProperty = gameType.FindProperty("xmin");
+
+        // Assert
+        Assert.IsNotNull(xminProperty);
+        Assert.IsTrue(xminProperty!.IsConcurrencyToken);
+    }
+
+    [TestMethod]
     public void Model_GameModeId_IsNotGeneratedByDatabase()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<LanPlannerDbContext>()
-            .UseNpgsql("Host=localhost")
-            .Options;
-        using var context = new LanPlannerDbContext(options);
+        using var context = CreateContext();
 
         // Act
         var modeType = context.Model.FindEntityType(typeof(GameMode))!;
@@ -96,10 +121,7 @@ public class GameConfigurationTests
     public void Model_Game_RatingsAndOwnersAreNotMapped()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<LanPlannerDbContext>()
-            .UseNpgsql("Host=localhost")
-            .Options;
-        using var context = new LanPlannerDbContext(options);
+        using var context = CreateContext();
 
         // Act
         var gameType = context.Model.FindEntityType(typeof(Game))!;

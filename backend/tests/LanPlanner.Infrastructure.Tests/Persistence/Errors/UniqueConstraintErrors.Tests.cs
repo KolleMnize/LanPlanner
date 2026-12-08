@@ -1,3 +1,4 @@
+using LanPlanner.Domain.Games;
 using LanPlanner.Domain.Users;
 using LanPlanner.Infrastructure.Persistence.Errors;
 
@@ -76,5 +77,20 @@ public class UniqueConstraintErrorsTests
 
         // Assert
         Assert.IsNull(result);
+    }
+
+    [TestMethod]
+    public void Translate_UniqueViolationOnGameNameIndex_ReturnsGameNameAlreadyTaken()
+    {
+        // Arrange
+        string? sqlState = "23505"; // Unique violation
+        string? constraintName = "IX_games_NameNormalized";
+
+        // Act
+        var result = UniqueConstraintErrors.Translate(sqlState, constraintName);
+
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(GameErrors.NameAlreadyTaken, result);
     }
 }
