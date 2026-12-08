@@ -89,7 +89,10 @@ public static class GameErrors
         description: "Game not found."
     );
 
-
+    public static readonly Error ConcurrentlyModified = Error.Conflict(
+        code: "Game.ConcurrentlyModified",
+        description: "The game was concurrently modified."
+    );
 
     // Stars value object validation errors
     public static readonly Error StarsOutOfRange = Error.Validation(
