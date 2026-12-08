@@ -1,4 +1,3 @@
-
 using LanPlanner.Domain.Games;
 using LanPlanner.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +18,6 @@ public class GameConfigurationTests
         using var context = new LanPlannerDbContext(options);
         // Act
         var gameType = context.Model.FindEntityType(typeof(Game))!;
-        var modeType = context.Model.FindEntityType(typeof(GameMode))!;
 
         // Assert
         Assert.AreEqual("games", gameType.GetTableName());

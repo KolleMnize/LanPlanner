@@ -10,8 +10,8 @@ public class GameConfiguration : IEntityTypeConfiguration<Game>
     {
         builder.ToTable("games");
 
-        builder.HasKey(u => u.Id);
-        builder.Property(u => u.Id)
+        builder.HasKey(g => g.Id);
+        builder.Property(g => g.Id)
             .HasConversion(id => id.Value, value => GameId.Create(value).Value)
             .ValueGeneratedNever();
 
@@ -41,8 +41,10 @@ public class GameConfiguration : IEntityTypeConfiguration<Game>
                 .IsRequired();
             modes.Property(m => m.IsDefault)
                 .IsRequired();
-
         });
+        builder.Navigation(g => g.GameModes)
+            .HasField("gameModes")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
 
         builder.Ignore(g => g.Ratings);   // Mapping in S11
         builder.Ignore(g => g.Owners);    // Mapping in S11

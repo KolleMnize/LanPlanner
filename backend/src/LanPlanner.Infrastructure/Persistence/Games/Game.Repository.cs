@@ -12,7 +12,7 @@ internal class GameRepository(ILogger<GameRepository> logger, LanPlannerDbContex
     {
         try
         {
-            return await DbContext.Set<Game>().AnyAsync(u => u.Name == name, cancellationToken);
+            return await DbContext.Set<Game>().AnyAsync(g => g.Name.Normalized == name.Normalized, cancellationToken);
         }
         catch (OperationCanceledException)
         {
