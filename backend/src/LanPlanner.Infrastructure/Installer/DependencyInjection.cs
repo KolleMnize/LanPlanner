@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using LanPlanner.Domain.Users;
 using LanPlanner.Infrastructure.Persistence.Users;
 using LanPlanner.Domain.SharedKernel;
+using LanPlanner.Domain.Games;
+using LanPlanner.Infrastructure.Persistence.Games;
 
 namespace LanPlanner.Infrastructure.Installer;
 
@@ -14,5 +16,6 @@ public static class DependencyInjection
         services.AddDbContext<LanPlannerDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IGameRepository, GameRepository>();
     }
 }
