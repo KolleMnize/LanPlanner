@@ -23,6 +23,26 @@ namespace LanPlanner.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "citext");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("LanPlanner.Domain.Games.Game", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("NameNormalized")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("games", (string)null);
+                });
+
             modelBuilder.Entity("LanPlanner.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -50,6 +70,40 @@ namespace LanPlanner.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("NameIndex");
 
                     b.ToTable("users", (string)null);
+                });
+
+            modelBuilder.Entity("LanPlanner.Domain.Games.Game", b =>
+                {
+                    b.OwnsMany("LanPlanner.Domain.Games.GameMode", "GameModes", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("GameId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<bool>("IsDefault")
+                                .HasColumnType("boolean");
+
+                            b1.Property<int>("MaxPlayers")
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("GameId");
+
+                            b1.ToTable("game_modes", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("GameId");
+                        });
+
+                    b.Navigation("GameModes");
                 });
 #pragma warning restore 612, 618
         }
