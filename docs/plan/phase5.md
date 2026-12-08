@@ -81,15 +81,15 @@ Jede Zeile ist eine Session (1–2 h), endet mit grünen Tests und Commit. Ab Bl
 |---|---|---|---|
 | S1 | `refactor/application-foundation` | **Erledigt 2026-12-05.** `LanPlanner.Application.Tests`, `IUnitOfWork` + `EfUnitOfWork`, neuer Repository-Vertrag, In-Memory-Fakes, User-Handler auf Fehlerkonvention inkl. `EmailAlreadyRegistered` / `NameAlreadyTaken`, `UserId.New()`, Migration `IsAdmin`. Auf demselben Branch zusätzlich: Migration-Bundle, Compose, Test-Token-Skript, `docs/umgebung-einrichten.md` | – |
 | S2 | `feature/persistence-error-handling` | **Erledigt 2026-12-06 (#58).** Index-Verletzung (E-Mail, Name) beim Speichern in fachlichen Fehler übersetzen (`LanPlanner.Infrastructure.Tests`), toten Code in `BaseRepository` entfernen, globaler Exception-Handler, leeres `LanPlanner.Api.Tests` entfernen | S1 |
-| S3 | `feature/actor-provider` | `ICurrentUser` in die Anwendungsschicht, `Actor`, `IActorProvider` mit Tests. User-Handler lesen die E-Mail selbst über `ICurrentUser` statt aus dem Command; `User.Unauthorized` wird `User.ActorNotAuthenticated` | S1 |
-| S4 | `feature/domain-event-dispatcher` | `IDomainEventHandler<T>`, Dispatcher, Dispatch nach dem Speichern, Tests (Reihenfolge, fehlerhafter Handler, Events geleert) | S2 |
+| S3 | `feature/actor-provider` | **Erledigt 2026-12-06 (#60).** `ICurrentUser` in die Anwendungsschicht, `Actor`, `IActorProvider` mit Tests. User-Handler lesen die E-Mail selbst über `ICurrentUser` statt aus dem Command; `User.Unauthorized` wird `User.ActorNotAuthenticated` | S1 |
+| S4 | `feature/domain-event-dispatcher` | **Erledigt 2026-12-06 (#62).** `IDomainEventHandler<T>`, Dispatcher, Dispatch nach dem Speichern, Tests (Reihenfolge, fehlerhafter Handler, Events geleert) | S2 |
 
 ### Block B – Durchstich „Spiel anlegen"
 
 | S | Branch | Inhalt | Hängt ab von |
 |---|---|---|---|
 | S5 | `feature/create-game-handler` | **Erledigt 2026-12-06 (#64).** `IGameRepository` + Fake, `CreateGameHandler` (#2) mit Namensprüfung | S3 |
-| S6 | `feature/game-persistence` | EF-Mapping Game: Converter, `NameNormalized` (Shadow Property, befüllt in `SaveChangesAsync`), Modi als Owned Collection (`game_modes`, Kaskade), `GameRepository` + DI, Modell-Tests, Migration. **Ratings und Owners vorerst `Ignore`, Mapping kommt in S11** | S4, S5 |
+| S6 | `feature/game-persistence` | **Erledigt 2026-12-08 (#75).** EF-Mapping Game: Converter, `NameNormalized` (Shadow Property, befüllt in `SaveChangesAsync`), Modi als Owned Collection (`game_modes`, Kaskade), `GameRepository` + DI, Modell-Tests, Migration. **Ratings und Owners vorerst `Ignore`, Mapping kommt in S11** | S4, S5 |
 | S7 | `feature/game-unique-name` | Unique-Index Spielname + Eintrag in `UniqueConstraintErrors`, optimistische Sperre (`xmin`) inkl. Version des ganzen Aggregates bei Änderungen an Kind-Tabellen, Sperrkonflikt → 409 | S6 |
 | S8 | `feature/games-api-create` | `GamesController`: POST anlegen, GET Details. Handler registrieren, Durchstich per Swagger prüfen (Roundtrip inkl. Modi). `GetById` mit Value-Converter beim ersten Einsatz prüfen; `BaseRepository.GetById` liefert `Repository.NotFound` → in `Game.NotFound` übersetzen | S7 |
 
