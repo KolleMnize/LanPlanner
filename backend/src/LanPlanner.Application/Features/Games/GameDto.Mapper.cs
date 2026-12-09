@@ -8,7 +8,7 @@ internal static class GameDtoMapper
     {
         var gameModes = game.GameModes
                 .Select(gm =>
-                new GameModeDto(gm.Id.Value, gm.Name.Value, gm.MaxPlayers.Value, gm.IsDefault))
+                new GameModeDto(gm.Id.Value, gm.Name.Value, gm.MaxPlayers.Value))
                 .ToList();
         var ratings = game.Ratings.Select(r => new RatingDto(r.UserId.Value, r.Stars.Value)).ToList();
         var owners = game.Owners.Select(o => o.Value).ToList();

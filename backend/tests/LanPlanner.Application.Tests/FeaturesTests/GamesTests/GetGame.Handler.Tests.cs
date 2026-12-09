@@ -19,12 +19,11 @@ public class GetGameHandlerTests
             ActorToReturn = UserErrors.ActorNotAuthenticated,
         };
         var gameRepo = new InMemoryGameRepository();
-        var unitOfWork = new FakeUnitOfWork();
         var handler = new GetGameHandler(actorProvider, gameRepo);
-        var command = new GetGameQuery(Guid.NewGuid());
+        var query = new GetGameQuery(Guid.NewGuid());
 
         // act
-        var result = await handler.Handle(command, CancellationToken.None);
+        var result = await handler.Handle(query, CancellationToken.None);
 
         // assert
         Assert.IsTrue(result.IsError);
@@ -41,10 +40,10 @@ public class GetGameHandlerTests
         };
         var gameRepo = new InMemoryGameRepository();
         var handler = new GetGameHandler(actorProvider, gameRepo);
-        var command = new GetGameQuery(Guid.NewGuid());
+        var query = new GetGameQuery(Guid.NewGuid());
 
         // act
-        var result = await handler.Handle(command, CancellationToken.None);
+        var result = await handler.Handle(query, CancellationToken.None);
 
         // assert
         Assert.IsTrue(result.IsError);
@@ -58,10 +57,10 @@ public class GetGameHandlerTests
         var actorProvider = new FakeActorProvider();
         var gameRepo = new InMemoryGameRepository();
         var handler = new GetGameHandler(actorProvider, gameRepo);
-        var command = new GetGameQuery(Guid.Empty);
+        var query = new GetGameQuery(Guid.Empty);
 
         // act
-        var result = await handler.Handle(command, CancellationToken.None);
+        var result = await handler.Handle(query, CancellationToken.None);
 
         // assert
         Assert.IsTrue(result.IsError);
@@ -75,10 +74,10 @@ public class GetGameHandlerTests
         var actorProvider = new FakeActorProvider();
         var gameRepo = new InMemoryGameRepository();
         var handler = new GetGameHandler(actorProvider, gameRepo);
-        var command = new GetGameQuery(Guid.NewGuid());
+        var query = new GetGameQuery(Guid.NewGuid());
 
         // act
-        var result = await handler.Handle(command, CancellationToken.None);
+        var result = await handler.Handle(query, CancellationToken.None);
 
         // assert
         Assert.IsTrue(result.IsError);
@@ -95,10 +94,10 @@ public class GetGameHandlerTests
             GetByIdError = Error.Unexpected()
         };
         var handler = new GetGameHandler(actorProvider, gameRepo);
-        var command = new GetGameQuery(Guid.NewGuid());
+        var query = new GetGameQuery(Guid.NewGuid());
 
         // act
-        var result = await handler.Handle(command, CancellationToken.None);
+        var result = await handler.Handle(query, CancellationToken.None);
 
         // assert
         Assert.IsTrue(result.IsError);
@@ -113,10 +112,10 @@ public class GetGameHandlerTests
         var actorProvider = new FakeActorProvider();
         var gameRepo = new InMemoryGameRepository(gameToAdd);
         var handler = new GetGameHandler(actorProvider, gameRepo);
-        var command = new GetGameQuery(gameToAdd.Id.Value);
+        var query = new GetGameQuery(gameToAdd.Id.Value);
 
         // act
-        var result = await handler.Handle(command, CancellationToken.None);
+        var result = await handler.Handle(query, CancellationToken.None);
 
         // assert
         Assert.IsFalse(result.IsError);
@@ -135,10 +134,10 @@ public class GetGameHandlerTests
         var actorProvider = new FakeActorProvider();
         var gameRepo = new InMemoryGameRepository(gameToAdd);
         var handler = new GetGameHandler(actorProvider, gameRepo);
-        var command = new GetGameQuery(gameToAdd.Id.Value);
+        var query = new GetGameQuery(gameToAdd.Id.Value);
 
         // act
-        var result = await handler.Handle(command, CancellationToken.None);
+        var result = await handler.Handle(query, CancellationToken.None);
 
         // assert
         Assert.IsFalse(result.IsError);
