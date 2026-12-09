@@ -33,6 +33,12 @@ internal sealed class EfUnitOfWork(ILogger<EfUnitOfWork> logger, LanPlannerDbCon
             logger.LogInformation("Unique-Index {Constraint} verletzt.", pg.ConstraintName);
             return error;
         }
+        catch (DbUpdateConcurrencyException ex)
+        when (ConcurrencyErrors.Translate(ex.Entries.First().Entity.GetType()) is { } error)
+        {
+            logger.LogInformation("Concurrency conflict detected for entity {Entity}.", ex.Entries.First().Entity.GetType().Name);
+            return error;
+        }
         catch (Exception ex)
         {
             logger.LogError(ex, "An error occurred while attempting to save changes.");

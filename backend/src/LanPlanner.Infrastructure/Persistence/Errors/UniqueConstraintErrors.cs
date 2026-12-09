@@ -1,4 +1,5 @@
 using ErrorOr;
+using LanPlanner.Domain.Games;
 using LanPlanner.Domain.Users;
 using Npgsql;
 
@@ -12,6 +13,7 @@ internal static class UniqueConstraintErrors
         {
             PostgresErrorCodes.UniqueViolation when constraintName == "EmailIndex" => UserErrors.EmailAlreadyRegistered,
             PostgresErrorCodes.UniqueViolation when constraintName == "NameIndex" => UserErrors.NameAlreadyTaken,
+            PostgresErrorCodes.UniqueViolation when constraintName == "IX_games_NameNormalized" => GameErrors.NameAlreadyTaken,
             _ => null
         };
     }

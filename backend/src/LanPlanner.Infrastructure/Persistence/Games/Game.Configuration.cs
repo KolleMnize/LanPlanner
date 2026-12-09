@@ -24,6 +24,10 @@ public class GameConfiguration : IEntityTypeConfiguration<Game>
             .HasMaxLength(GameName.MaxLength)
             .IsRequired();
 
+        builder.HasIndex("NameNormalized").HasDatabaseName("IX_games_NameNormalized").IsUnique();
+
+        builder.Property<uint>("xmin").IsRowVersion();
+
         builder.OwnsMany(g => g.GameModes, modes =>
         {
             modes.ToTable("game_modes");

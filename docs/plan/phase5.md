@@ -1,6 +1,6 @@
 # LanPlanner – Phase 5: Umsetzungsplan
 
-Stand: 2026-11-11 · Basis: `main` nach Merge #53 (`feature/delete-game`) · Änderung 2026-12-05: A8 und S25 auf Migration-Bundle umgestellt, Deployment lokal erfolgreich getestet · Änderung 2026-12-05 (2): S1 umgesetzt, A1/F3 an die Umsetzung angepasst (ErrorOr im Repository), S2 neu zugeschnitten · Änderung 2026-12-06: Compose ohne Homelab (lokal `compose.override.yaml`, Server `compose.homelab.yaml`)
+Stand: 2026-11-11 · Basis: `main` nach Merge #53 (`feature/delete-game`) · Änderung 2026-12-05: A8 und S25 auf Migration-Bundle umgestellt, Deployment lokal erfolgreich getestet · Änderung 2026-12-05 (2): S1 umgesetzt, A1/F3 an die Umsetzung angepasst (ErrorOr im Repository), S2 neu zugeschnitten · Änderung 2026-12-06: Compose ohne Homelab (lokal `compose.override.yaml`, Server `compose.homelab.yaml`) · Änderung 2026-12-09: S7 umgesetzt (#78), A5/A13 angepasst
 
 ## 1. Entscheidungen (bestätigt)
 
@@ -41,7 +41,7 @@ Stand: 2026-11-11 · Basis: `main` nach Merge #53 (`feature/delete-game`) · Än
 | A2 | Der Dispatch sitzt in der EF-Implementierung der Unit of Work: speichern → Events der geänderten Aggregates einsammeln → dispatchen → leeren. Kein Outbox-Muster. Wird in S4 am Code gemeinsam durchgegangen | S4 |
 | A3 | Akteur: Handler bekommen `IActorProvider` injiziert, der aus der Token-E-Mail den User lädt und `Actor(UserId, IsAdmin)` liefert. Ohne E-Mail: `User.ActorNotAuthenticated` (401). Nicht registriert: `User.ActorNotRegistered` (403) | S3 |
 | A4 | Neue Fehler: `User.NameAlreadyTaken` (409, erledigt in S1), `Game.NotFound` (404), `LanParty.NotFound` (404), `Game.ConcurrentlyModified` und `LanParty.ConcurrentlyModified` (409) | S5, S7, S14 |
-| A5 | Optimistische Sperre (`xmin`) auf `Game` und `LanParty` | S6, S14 |
+| A5 | Optimistische Sperre (`xmin`) auf `Game` und `LanParty` | S7, S14 |
 | A6 | Ranking: höherer Sterne-Schnitt gewinnt, unbewertete Spiele stehen bei Gleichstand hinter bewerteten. Zeile enthält zusätzlich `VetoCount`, `VetoedByMe`, `MyVote`. Das Ranking sehen nur Teilnehmer der Veranstaltung (sonst `LanParty.NotAParticipant`), die Sterne am Spiel sieht jeder registrierte Nutzer | S21 |
 | A7 | SignalR schickt nur Signale, der Client lädt neu: `LanPartyChanged(lanPartyId)` an die Gruppe der Party, `CatalogChanged(gameId)` an alle. Ranking-Ansichten laden bei beiden neu | S23 |
 | A8 | Persistenz wird per Checkliste von Hand geprüft. Migrationen (geändert 2026-12-05): **EF-Migration-Bundle** als Stufe `migrator` im selben Dockerfile (self-contained, `runtime-deps`-Image, Scheinwerte per `ENV` für Connection String und `AccessJwt`, damit die API beim Bauen startet; keine Design-Time-Factory). Läuft in Compose als einmaliger Dienst `migrate` vor der API (`service_completed_successfully`). Die API migriert nicht selbst. Entwicklerwerte in `appsettings.Development.json` im Repo statt User Secrets | S25 |
@@ -49,6 +49,7 @@ Stand: 2026-11-11 · Basis: `main` nach Merge #53 (`feature/delete-game`) · Än
 | A10 | #12 ist `RemoveMode`, #13 ist `Delete` | S10 |
 | A12 | **Aus S4 übernommen:** `IDomainEventHandler<T>` und `IDomainEventDispatcher` liegen in `Domain/SharedKernel` (wie `IUnitOfWork`), die Implementierung `DomainEventDispatcher` in der Anwendungsschicht. Infrastructure braucht dadurch keine Referenz auf Application. Dispatch läuft sequenziell, alle Handler pro Event (`GetServices`) | S4, S23 |
 | A11 | Index-Namen in Postgres sind pro Schema eindeutig. Neue Indizes heißen `IX_<tabelle>_<spalte>` (z. B. `IX_games_NameNormalized`), damit sie nicht mit `users.NameIndex` kollidieren. Die Übersetzung Index → fachlicher Fehler steht zentral in `UniqueConstraintErrors` (Infrastruktur) | S2, S7 |
+| A13 | **Aus S7 übernommen:** Sperrkonflikte (`DbUpdateConcurrencyException`) werden zentral in `ConcurrencyErrors` (Infrastruktur) in den fachlichen Fehler des Aggregates übersetzt, unbekannter Typ → `Unexpected`. Kind-Entities zählen zum Aggregate: Ändert sich eine Kind-Zeile (`Added`, `Modified`, `Deleted`), wird das Aggregate auf `Modified` gesetzt, damit sich `xmin` ändert. Zuordnung über den Fremdschlüssel | S7, S14 |
 
 ## 3. Zielbild
 
@@ -90,8 +91,8 @@ Jede Zeile ist eine Session (1–2 h), endet mit grünen Tests und Commit. Ab Bl
 |---|---|---|---|
 | S5 | `feature/create-game-handler` | **Erledigt 2026-12-06 (#64).** `IGameRepository` + Fake, `CreateGameHandler` (#2) mit Namensprüfung | S3 |
 | S6 | `feature/game-persistence` | **Erledigt 2026-12-08 (#75).** EF-Mapping Game: Converter, `NameNormalized` (Shadow Property, befüllt in `SaveChangesAsync`), Modi als Owned Collection (`game_modes`, Kaskade), `GameRepository` + DI, Modell-Tests, Migration. **Ratings und Owners vorerst `Ignore`, Mapping kommt in S11** | S4, S5 |
-| S7 | `feature/game-unique-name` | Unique-Index Spielname + Eintrag in `UniqueConstraintErrors`, optimistische Sperre (`xmin`) inkl. Version des ganzen Aggregates bei Änderungen an Kind-Tabellen, Sperrkonflikt → 409 | S6 |
-| S8 | `feature/games-api-create` | `GamesController`: POST anlegen, GET Details. Handler registrieren, Durchstich per Swagger prüfen (Roundtrip inkl. Modi). `GetById` mit Value-Converter beim ersten Einsatz prüfen; `BaseRepository.GetById` liefert `Repository.NotFound` → in `Game.NotFound` übersetzen | S7 |
+| S7 | `feature/game-unique-name` | **Erledigt 2026-12-09 (#78).** Unique-Index `IX_games_NameNormalized` → `Game.NameAlreadyTaken`, `xmin` als Concurrency Token auf `Game`, `ApplyGameChanges` setzt `Game` auf `Modified`, wenn ein `GameMode` `Added`, `Modified` oder `Deleted` ist (Zuordnung über FK `GameId`), `ConcurrencyErrors` (`Game`, `GameMode` → `Game.ConcurrentlyModified`), `IsNameTaken` über `NameNormalized`. Ursprünglicher Zuschnitt: Unique-Index Spielname + Eintrag in `UniqueConstraintErrors`, optimistische Sperre (`xmin`) inkl. Version des ganzen Aggregates bei Änderungen an Kind-Tabellen, Sperrkonflikt → 409 | S6 |
+| S8 | `feature/games-api-create` | `GamesController`: POST anlegen, GET Details. Handler registrieren, Durchstich per Swagger prüfen (Roundtrip inkl. Modi). `GetById` mit Value-Converter beim ersten Einsatz prüfen; `BaseRepository.GetById` liefert `Repository.NotFound` → in `Game.NotFound` übersetzen. **Offen aus S7:** `IsNameTaken` gegen echte DB prüfen | S7 |
 
 ### Block C – Game in die Breite
 
