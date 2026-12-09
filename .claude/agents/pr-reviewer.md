@@ -49,6 +49,16 @@ SHOULD (recommended):
 
 GOOD (done as required):
 - short item
+
+DEVIATIONS (from issue signatures, decisions, assumptions, allowed files; also the choice made for each open assumption):
+- path:line – deviation
+
+SUMMARY (for the PR description):
+- What: each change with types/files
+- Tests: test classes and test cases
+- Manual checks: as ticked in the issue
 ```
+
+If the PR does not link an issue, find it by branch name (`gh issue list --search <branch>`) and say so.
 
 Only report findings you verified in the diff or files. No style nits unless they break a rule in `AGENTS.md`.

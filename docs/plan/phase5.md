@@ -92,7 +92,7 @@ Jede Zeile ist eine Session (1–2 h), endet mit grünen Tests und Commit. Ab Bl
 | S5 | `feature/create-game-handler` | **Erledigt 2026-12-06 (#64).** `IGameRepository` + Fake, `CreateGameHandler` (#2) mit Namensprüfung | S3 |
 | S6 | `feature/game-persistence` | **Erledigt 2026-12-08 (#75).** EF-Mapping Game: Converter, `NameNormalized` (Shadow Property, befüllt in `SaveChangesAsync`), Modi als Owned Collection (`game_modes`, Kaskade), `GameRepository` + DI, Modell-Tests, Migration. **Ratings und Owners vorerst `Ignore`, Mapping kommt in S11** | S4, S5 |
 | S7 | `feature/game-unique-name` | **Erledigt 2026-12-09 (#78).** Unique-Index `IX_games_NameNormalized` → `Game.NameAlreadyTaken`, `xmin` als Concurrency Token auf `Game`, `ApplyGameChanges` setzt `Game` auf `Modified`, wenn ein `GameMode` `Added`, `Modified` oder `Deleted` ist (Zuordnung über FK `GameId`), `ConcurrencyErrors` (`Game`, `GameMode` → `Game.ConcurrentlyModified`), `IsNameTaken` über `NameNormalized`. Ursprünglicher Zuschnitt: Unique-Index Spielname + Eintrag in `UniqueConstraintErrors`, optimistische Sperre (`xmin`) inkl. Version des ganzen Aggregates bei Änderungen an Kind-Tabellen, Sperrkonflikt → 409 | S6 |
-| S8 | `feature/games-api-create` | `GamesController`: POST anlegen, GET Details. Handler registrieren, Durchstich per Swagger prüfen (Roundtrip inkl. Modi). `GetById` mit Value-Converter beim ersten Einsatz prüfen; `BaseRepository.GetById` liefert `Repository.NotFound` → in `Game.NotFound` übersetzen. **Offen aus S7:** `IsNameTaken` gegen echte DB prüfen | S7 |
+| S8 | `feature/games-api-create` | `GamesController`: POST anlegen, GET Details. Handler registrieren, Durchstich per Swagger prüfen (Roundtrip inkl. Modi). `GetById` mit Value-Converter beim ersten Einsatz prüfen; `BaseRepository.GetById` liefert `Repository.NotFound` → in `Game.NotFound` übersetzen. **Offen aus S7:** `IsNameTaken` gegen echte DB prüfen. Übersetzung über `virtual BaseRepository.GetById` + Override im `GameRepository`. Mit Admin abgestimmte Abweichung: `GameDto(Id, Name, GameModes, Ratings, Owners)` statt `GameDto(Id, Name, Modes)`, dazu `RatingDto(UserId, Stars)`; `Ratings` und `Owners` sind bis S11 leer, weil EF sie noch ignoriert | S7 |
 
 ### Block C – Game in die Breite
 
@@ -100,7 +100,7 @@ Jede Zeile ist eine Session (1–2 h), endet mit grünen Tests und Commit. Ab Bl
 |---|---|---|---|
 | S9 | `feature/game-rename-and-modes` | `Rename` (#3, eigenes Spiel ausnehmen), `AddMode`, `RenameMode`, `ChangeMaxPlayers` | S8 |
 | S10 | `feature/game-admin-commands` | `RemoveMode`, `Delete` (#12, #13) mit Admin-Prüfung und Löschablauf | S9 |
-| S11 | `feature/game-ratings-ownership` | EF-Mapping `Ratings` (`game_ratings`) und `Owners` (`GameOwners`, Mapping-Frage klären: `List<UserId>` lässt sich nicht direkt als eigene Tabelle abbilden), `Rate`, `ChangeRating`, `RemoveRating`, `ReportOwnership`, `WithdrawOwnership` | S8 |
+| S11 | `feature/game-ratings-ownership` | EF-Mapping `Ratings` (`game_ratings`) und `Owners` (`GameOwners`, Mapping-Frage klären: `List<UserId>` lässt sich nicht direkt als eigene Tabelle abbilden), `Rate`, `ChangeRating`, `RemoveRating`, `ReportOwnership`, `WithdrawOwnership`. `GameDto.Ratings`/`Owners` und `RatingDto` gibt es seit S8, ab hier gefüllt | S8 |
 | S12 | `feature/game-catalog-query` | Abfrage Spielekatalog (Liste mit Sterne-Schnitt, Besitzer-Anzahl) | S11 |
 
 ### Block D – LanParty
