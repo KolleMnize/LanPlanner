@@ -8,6 +8,15 @@ namespace LanPlanner.Infrastructure.Persistence.Games;
 
 internal class GameRepository(ILogger<GameRepository> logger, LanPlannerDbContext dbContext) : BaseRepository<Game, GameId>(logger, dbContext), IGameRepository
 {
+
+    public override async Task<ErrorOr<Game>> GetById(GameId id, CancellationToken cancellationToken)
+    {
+        var result = await base.GetById(id, cancellationToken);
+        if (result.IsError && result.FirstError.Type == ErrorType.NotFound)
+            return GameErrors.NotFound;
+        return result;
+    }
+
     public async Task<ErrorOr<bool>> IsNameTaken(GameName name, CancellationToken cancellationToken)
     {
         try

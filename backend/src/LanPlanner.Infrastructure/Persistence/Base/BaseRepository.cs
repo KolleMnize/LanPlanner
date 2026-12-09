@@ -31,7 +31,7 @@ internal abstract class BaseRepository<TAggregate, TId>(ILogger<BaseRepository<T
         }
     }
 
-    public async Task<ErrorOr<TAggregate>> GetById(TId id, CancellationToken cancellationToken)
+    public virtual async Task<ErrorOr<TAggregate>> GetById(TId id, CancellationToken cancellationToken)
     {
         try
         {
