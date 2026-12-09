@@ -14,7 +14,7 @@ public class GamesController(CreateGameHandler createGameHandler, GetGameHandler
     [HttpPost(Name = "CreateGame")]
     public async Task<IActionResult> Create([FromBody] CreateGameRequest request, CancellationToken ct)
     {
-        var result = await createGameHandler.Handle(new CreateGameCommand(request.Name, request.MaxPlayers), ct);
+        var result = await createGameHandler.Handle(new CreateGameCommand(request.Name!, request.MaxPlayers), ct);
         return result.ToCreatedAtAction(this, nameof(GetById), r => new { id = r.GameId });
     }
 
