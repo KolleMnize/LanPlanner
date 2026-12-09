@@ -10,7 +10,24 @@ public static class ErrorOrExtensions
         if (!result.IsError)
             return controller.Ok(result.Value);
 
-        var firstError = result.FirstError;
+        return ToProblem(result.Errors, controller);
+    }
+
+    public static IActionResult ToCreatedAtAction<T>(
+        this ErrorOr<T> result,
+        ControllerBase controller,
+        string actionName,
+        Func<T, object> routeValues)
+    {
+        if (result.IsError)
+            return ToProblem(result.Errors, controller);
+
+        return controller.CreatedAtAction(actionName, routeValues(result.Value), result.Value);
+    }
+
+    private static IActionResult ToProblem(List<Error> errors, ControllerBase controller)
+    {
+        var firstError = errors[0];
 
         var statusCode = firstError.Type switch
         {
@@ -22,14 +39,14 @@ public static class ErrorOrExtensions
             _ => StatusCodes.Status500InternalServerError
         };
 
-        if (result.Errors.Count > 1)
+        if (errors.Count > 1)
         {
             return controller.Problem(
                 statusCode: statusCode,
                 title: "Es sind mehrere Fehler aufgetreten",
                 extensions: new Dictionary<string, object?>
                 {
-                    ["errors"] = result.Errors.Select(e => new { code = e.Code, message = e.Description })
+                    ["errors"] = errors.Select(e => new { code = e.Code, message = e.Description })
                 });
         }
 
