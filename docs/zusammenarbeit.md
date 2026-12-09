@@ -44,9 +44,10 @@ Alles Wissen steckt in Dateien im Repo, nicht in Gesprächsverläufen. Einrichtu
 1. **Admin:** `/clear`, dann `/weiter`. Claude wählt das nächste Paket, stellt 2–4 Fragen und schlägt den Modus vor. Nach den Antworten des Admins legt Claude das Issue an.
 2. **Für Contributors:** `/paket S<nr> contributor`. Claude zeigt den Entwurf. Erst nach Freigabe durch den Admin entsteht das Issue mit Label `contributor`.
 3. **Umsetzen:** frischer Branch von aktuellem `main`, Plan-Modus, kleine Commits, Tests grün.
-4. **PR:** Beschreibung auf Deutsch, `Closes #<nr>`, Annahmen markiert.
-5. **Vorprüfung:** `/review <pr>`. Ergebnis in drei Abschnitten: Muss vor dem Merge, Empfohlen, Übernommen.
-6. **Merge:** nur ein Admin, nach grüner CI und eigener Durchsicht.
+4. **PR:** Beschreibung darf leer bleiben, `/review` schreibt sie.
+5. **Vorprüfung:** `/review <pr>`. Ergebnis in drei Abschnitten (Muss vor dem Merge, Empfohlen, Übernommen), dazu vollständiger PR-Titel und PR-Beschreibung (`Closes #<nr>`, Abweichungen vom Issue) und der vorbereitete Eintrag in `docs/plan/phase5.md`.
+6. **Nacharbeit:** Admin arbeitet die Muss-Punkte ein oder akzeptiert sie als Abweichung. Danach prüft Claude Build und Tests und trägt die Änderung in `docs/plan/phase5.md` auf dem PR-Branch ein.
+7. **Merge:** nur ein Admin, nach grüner CI und eigener Durchsicht.
 
 ## Spielregeln
 

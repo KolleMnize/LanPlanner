@@ -1,6 +1,8 @@
 
 using LanPlanner.Application.Actors;
 using LanPlanner.Application.Events;
+using LanPlanner.Application.Features.Games.CreateGame;
+using LanPlanner.Application.Features.Games.GetGame;
 using LanPlanner.Application.Features.Users;
 using LanPlanner.Application.Features.Users.GetCurrentUser;
 using LanPlanner.Application.Features.Users.RegisterUser;
@@ -20,5 +22,7 @@ public class DependencyInjection
         services.AddScoped<IDomainEventHandler<UserCreated>, LogUserCreatedHandler>();
         services.AddScoped<GetCurrentUserHandler>();
         services.AddScoped<RegisterUserHandler>();
+        services.AddScoped<CreateGameHandler>();
+        services.AddScoped<GetGameHandler>();
     }
 }
