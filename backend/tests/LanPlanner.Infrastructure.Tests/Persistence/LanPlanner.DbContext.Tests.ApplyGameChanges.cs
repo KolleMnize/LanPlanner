@@ -37,6 +37,27 @@ public partial class LanPlannerDbContextTests
     }
 
     [TestMethod]
+    public void ApplyGameChanges_GameModeRemoved_MarksGameAsModified()
+    {
+        // arrange
+        using var context = CreateContext();
+
+        var gameModeName = GameModeName.Create("NewMode").Value;
+        var game = TestData.GameTestData.CreateGame();
+        game.AddMode(gameModeName, MaxPlayers.Create(4).Value);
+        context.Attach(game);
+        var gameModeIdToRemove = game.GameModes.First(m => m.Name == gameModeName).Id;
+        game.RemoveMode(gameModeIdToRemove);
+
+        // act
+        context.ApplyGameChanges();
+
+        // assert
+        var entry = context.Entry(game);
+        Assert.AreEqual(EntityState.Modified, entry.State);
+    }
+
+    [TestMethod]
     public void ApplyGameChanges_GameAddedAndGameModeChanged_StateRemainsAdded()
     {
         // arrange

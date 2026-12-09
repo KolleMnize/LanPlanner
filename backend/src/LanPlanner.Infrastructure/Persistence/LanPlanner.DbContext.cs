@@ -27,14 +27,16 @@ public class LanPlannerDbContext : DbContext
 
     internal void ApplyGameChanges()
     {
-        var changedGameModes = ChangeTracker.Entries<GameMode>()
-                    .Where(e => e.State is EntityState.Added or EntityState.Modified)
-                    .Select(e => e.Entity)
-                    .ToList();
+        var affectedGameIds = ChangeTracker.Entries<GameMode>()
+                    .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+                    .Select(e => e.State == EntityState.Deleted
+                        ? e.Property("GameId").OriginalValue
+                        : e.Property("GameId").CurrentValue)
+                    .ToHashSet();
 
         foreach (var entry in ChangeTracker.Entries<Game>())
         {
-            if (entry.State == EntityState.Unchanged && changedGameModes.Any(cm => entry.Entity.GameModes.Contains(cm)))
+            if (entry.State == EntityState.Unchanged && affectedGameIds.Contains(entry.Entity.Id))
                 entry.State = EntityState.Modified;
 
             if (entry.State is EntityState.Added or EntityState.Modified)
