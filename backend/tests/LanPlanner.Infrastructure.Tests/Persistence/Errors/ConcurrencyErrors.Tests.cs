@@ -18,6 +18,17 @@ public class ConcurrencyErrorsTests
     }
 
     [TestMethod]
+    public void Translate_ReturnsError_ForGameModeEntity()
+    {
+        // act
+        var result = ConcurrencyErrors.Translate(typeof(GameMode));
+
+        // assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(GameErrors.ConcurrentlyModified, result);
+    }
+
+    [TestMethod]
     public void Translate_UnknownType_ReturnsNull()
     {
         // act

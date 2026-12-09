@@ -10,6 +10,7 @@ internal static class ConcurrencyErrors
         return entityType switch
         {
             _ when entityType == typeof(Game) => GameErrors.ConcurrentlyModified,
+            _ when entityType == typeof(GameMode) => GameErrors.ConcurrentlyModified,
             _ => null
         };
     }
