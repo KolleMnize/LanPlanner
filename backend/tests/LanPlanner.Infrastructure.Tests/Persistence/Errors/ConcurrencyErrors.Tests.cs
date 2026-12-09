@@ -7,7 +7,7 @@ namespace LanPlanner.Infrastructure.Tests.Persistence.Errors;
 public class ConcurrencyErrorsTests
 {
     [TestMethod]
-    public void Translate_ReturnsError_ForGameEntity()
+    public void Translate_Game_ReturnsGameConcurrentlyModified()
     {
         // act
         var result = ConcurrencyErrors.Translate(typeof(Game));
@@ -18,7 +18,7 @@ public class ConcurrencyErrorsTests
     }
 
     [TestMethod]
-    public void Translate_ReturnsError_ForGameModeEntity()
+    public void Translate_GameMode_ReturnsGameConcurrentlyModified()
     {
         // act
         var result = ConcurrencyErrors.Translate(typeof(GameMode));
