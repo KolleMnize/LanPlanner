@@ -25,6 +25,14 @@ public static class ErrorOrExtensions
         return controller.CreatedAtAction(actionName, routeValues(result.Value), result.Value);
     }
 
+    public static IActionResult ToNoContent(this ErrorOr<Success> result, ControllerBase controller)
+    {
+        if (result.IsError)
+            return ToProblem(result.Errors, controller);
+
+        return controller.NoContent();
+    }
+
     private static IActionResult ToProblem(List<Error> errors, ControllerBase controller)
     {
         var firstError = errors[0];
