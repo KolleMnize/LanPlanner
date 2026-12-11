@@ -6,8 +6,20 @@ using LanPlanner.Domain.SharedKernel;
 
 namespace LanPlanner.Application.Features.Games.RenameGame;
 
+/// <summary>
+/// Handles the renaming of a game.
+/// </summary>
+/// <param name="actorProvider">The provider for the current actor.</param>
+/// <param name="gameRepository">The repository for accessing game data.</param>
+/// <param name="unitOfWork">The unit of work for committing changes.</param>
 public class RenameGameHandler(IActorProvider actorProvider, IGameRepository gameRepository, IUnitOfWork unitOfWork) : ICommandHandler<RenameGameCommand>
 {
+    /// <summary>
+    /// Handles the execution of the rename game command.
+    /// </summary>
+    /// <param name="command">The command containing the game ID and the new name.</param>
+    /// <param name="ct">Cancellation token for the operation.</param>
+    /// <returns>An ErrorOr containing the result of the rename operation.</returns>
     public async Task<ErrorOr<Success>> Handle(RenameGameCommand command, CancellationToken ct = default)
     {
         var actor = await actorProvider.GetActor(ct);
