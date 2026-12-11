@@ -32,21 +32,16 @@ public class Game : Aggregate<GameId>
         return newGame;
     }
 
-    public ErrorOr<Success> Rename(string newName)
+    public ErrorOr<Success> Rename(GameName newName)
     {
-        var newGameName = GameName.Create(newName);
-
-        if (newGameName.IsError)
-            return newGameName.Errors;
-
-        if (Name == newGameName.Value)
+        if (Name == newName)
             return GameErrors.GameNameUnchanged;
 
-        RenameInternal(newGameName.Value);
+        RenameInternal(newName);
         return Result.Success;
     }
 
-    public ErrorOr<Success> AddMode(GameModeName name, MaxPlayers maxPlayers)
+    public ErrorOr<GameModeId> AddMode(GameModeName name, MaxPlayers maxPlayers)
     {
         if (IsModeNameTaken(name))
             return GameErrors.GameModeNameAlreadyTaken;
@@ -56,7 +51,7 @@ public class Game : Aggregate<GameId>
         var gameMode = GameMode.Create(gameModeId, name, maxPlayers);
 
         AddModeInternal(gameMode);
-        return Result.Success;
+        return gameModeId;
     }
 
     public ErrorOr<Success> RenameMode(GameModeId gameModeId, GameModeName newName)
