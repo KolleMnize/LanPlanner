@@ -6,10 +6,14 @@ using LanPlanner.Application.Features.Games.GetGame;
 using LanPlanner.Application.Features.Users;
 using LanPlanner.Application.Features.Users.GetCurrentUser;
 using LanPlanner.Application.Features.Users.RegisterUser;
+using LanPlanner.Application.Features.Games.AddGameMode;
+using LanPlanner.Application.Features.Games.RenameGameMode;
+using LanPlanner.Application.Features.Games.ChangeGameModeMaxPlayers;
 using LanPlanner.Domain.SharedKernel;
 using LanPlanner.Domain.Users.Events;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using LanPlanner.Application.Features.Games.RenameGame;
 
 namespace LanPlanner.Application.Installer;
 
@@ -24,5 +28,9 @@ public class DependencyInjection
         services.AddScoped<RegisterUserHandler>();
         services.AddScoped<CreateGameHandler>();
         services.AddScoped<GetGameHandler>();
+        services.AddScoped<RenameGameHandler>();
+        services.AddScoped<AddGameModeHandler>();
+        services.AddScoped<RenameGameModeHandler>();
+        services.AddScoped<ChangeGameModeMaxPlayersHandler>();
     }
 }
