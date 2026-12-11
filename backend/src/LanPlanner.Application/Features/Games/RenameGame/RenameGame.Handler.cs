@@ -14,7 +14,7 @@ public class RenameGameHandler(IActorProvider actorProvider, IGameRepository gam
         if (actor.IsError)
             return actor.Errors;
 
-        var gameId = GameId.Create(command.Id);
+        var gameId = GameId.Create(command.GameId);
         if (gameId.IsError)
             return gameId.Errors;
 
