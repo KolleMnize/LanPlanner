@@ -36,7 +36,7 @@ public class GamesController(
         return result.ToProblemDetails(this);
     }
 
-    [HttpPatch("{id:guid}/rename", Name = "RenameGame")]
+    [HttpPut("{id:guid}/rename", Name = "RenameGame")]
     public async Task<IActionResult> RenameGame(Guid id, [FromBody] RenameGameRequest request, CancellationToken ct)
     {
         var result = await renameGameHandler.Handle(new RenameGameCommand(id, request.Name!), ct);
@@ -50,14 +50,14 @@ public class GamesController(
         return result.ToCreatedAtAction(this, nameof(AddGameMode), r => new { id = r.GameModeId });
     }
 
-    [HttpPatch("{id:guid}/game-modes/{gameModeId:guid}/rename", Name = "RenameGameMode")]
+    [HttpPut("{id:guid}/game-modes/{gameModeId:guid}/rename", Name = "RenameGameMode")]
     public async Task<IActionResult> RenameGameMode(Guid id, Guid gameModeId, [FromBody] RenameGameModeRequest request, CancellationToken ct)
     {
         var result = await renameGameModeHandler.Handle(new RenameGameModeCommand(id, gameModeId, request.NewGameModeName!), ct);
         return result.ToNoContent(this);
     }
 
-    [HttpPatch("{id:guid}/game-modes/{gameModeId:guid}/max-players", Name = "ChangeGameModeMaxPlayers")]
+    [HttpPut("{id:guid}/game-modes/{gameModeId:guid}/max-players", Name = "ChangeGameModeMaxPlayers")]
     public async Task<IActionResult> ChangeGameModeMaxPlayers(Guid id, Guid gameModeId, [FromBody] ChangeGameModeMaxPlayersRequest request, CancellationToken ct)
     {
         var result = await changeGameModeMaxPlayersHandler.Handle(new ChangeGameModeMaxPlayersCommand(id, gameModeId, request.MaxPlayers), ct);
