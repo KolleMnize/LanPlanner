@@ -22,7 +22,7 @@ public class CreateGameHandler(IActorProvider actorProvider, IGameRepository gam
         if (maxPlayers.IsError)
             return maxPlayers.Errors;
 
-        var nameTaken = await gameRepo.IsNameTaken(gameName.Value, ct);
+        var nameTaken = await gameRepo.IsNameTaken(gameName.Value, null, ct);
         if (nameTaken.IsError)
             return nameTaken.Errors;
         if (nameTaken.Value)

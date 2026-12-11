@@ -30,12 +30,12 @@ public class InMemoryGameRepository(params Game[] initialGames) : IGameRepositor
         return game is not null ? game : GameErrors.NotFound;
     }
 
-    public async Task<ErrorOr<bool>> IsNameTaken(GameName name, CancellationToken cancellationToken)
+    public async Task<ErrorOr<bool>> IsNameTaken(GameName name, GameId? excludeGameId, CancellationToken cancellationToken)
     {
         if (IsNameTakenError is not null)
             return IsNameTakenError.Value;
 
-        var isTaken = games.Any(g => g.Name.Normalized == name.Normalized);
+        var isTaken = games.Any(g => g.Name.Normalized == name.Normalized && g.Id != excludeGameId);
         return isTaken;
     }
 }
