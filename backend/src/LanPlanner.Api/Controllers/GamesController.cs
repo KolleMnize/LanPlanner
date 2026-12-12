@@ -4,7 +4,12 @@ using LanPlanner.Application.Features.Games.ChangeGameModeMaxPlayers;
 using LanPlanner.Application.Features.Games.CreateGame;
 using LanPlanner.Application.Features.Games.DeleteGame;
 using LanPlanner.Application.Features.Games.GetGame;
+using LanPlanner.Application.Features.Games.RateGame;
 using LanPlanner.Application.Features.Games.RemoveGameMode;
+using LanPlanner.Application.Features.Games.ChangeGameRating;
+using LanPlanner.Application.Features.Games.RemoveGameRating;
+using LanPlanner.Application.Features.Games.ReportGameOwnership;
+using LanPlanner.Application.Features.Games.WithdrawGameOwnership;
 using LanPlanner.Application.Features.Games.RenameGame;
 using LanPlanner.Application.Features.Games.RenameGameMode;
 using Microsoft.AspNetCore.Authorization;
@@ -23,7 +28,12 @@ public class GamesController(
     RenameGameModeHandler renameGameModeHandler,
     ChangeGameModeMaxPlayersHandler changeGameModeMaxPlayersHandler,
     RemoveGameModeHandler removeGameModeHandler,
-    DeleteGameHandler deleteGameHandler
+    DeleteGameHandler deleteGameHandler,
+    RateGameHandler rateGameHandler,
+    ChangeGameRatingHandler changeGameRatingHandler,
+    RemoveGameRatingHandler removeGameRatingHandler,
+    ReportGameOwnershipHandler reportGameOwnershipHandler,
+    WithdrawGameOwnershipHandler withdrawGameOwnershipHandler
     ) : ControllerBase
 {
 
@@ -80,6 +90,41 @@ public class GamesController(
     public async Task<IActionResult> DeleteGame(Guid id, CancellationToken ct)
     {
         var result = await deleteGameHandler.Handle(new DeleteGameCommand(id), ct);
+        return result.ToNoContent(this);
+    }
+
+    [HttpPost("{id:guid}/my-rating", Name = "RateGame")]
+    public async Task<IActionResult> RateGame(Guid id, [FromBody] RateGameRequest request, CancellationToken ct)
+    {
+        var result = await rateGameHandler.Handle(new RateGameCommand(id, request.Stars), ct);
+        return result.ToNoContent(this);
+    }
+
+    [HttpPut("{id:guid}/my-rating", Name = "ChangeGameRating")]
+    public async Task<IActionResult> ChangeGameRating(Guid id, [FromBody] ChangeGameRatingRequest request, CancellationToken ct)
+    {
+        var result = await changeGameRatingHandler.Handle(new ChangeGameRatingCommand(id, request.NewStars), ct);
+        return result.ToNoContent(this);
+    }
+
+    [HttpDelete("{id:guid}/my-rating", Name = "RemoveGameRating")]
+    public async Task<IActionResult> RemoveGameRating(Guid id, CancellationToken ct)
+    {
+        var result = await removeGameRatingHandler.Handle(new RemoveGameRatingCommand(id), ct);
+        return result.ToNoContent(this);
+    }
+
+    [HttpPost("{id:guid}/my-ownership", Name = "ReportGameOwnership")]
+    public async Task<IActionResult> ReportGameOwnership(Guid id, CancellationToken ct)
+    {
+        var result = await reportGameOwnershipHandler.Handle(new ReportGameOwnershipCommand(id), ct);
+        return result.ToNoContent(this);
+    }
+
+    [HttpDelete("{id:guid}/my-ownership", Name = "WithdrawGameOwnership")]
+    public async Task<IActionResult> WithdrawGameOwnership(Guid id, CancellationToken ct)
+    {
+        var result = await withdrawGameOwnershipHandler.Handle(new WithdrawGameOwnershipCommand(id), ct);
         return result.ToNoContent(this);
     }
 }
