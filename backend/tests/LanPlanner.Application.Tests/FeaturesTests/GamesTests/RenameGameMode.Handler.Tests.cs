@@ -19,12 +19,16 @@ public class RenameGameModeHandlerTests
         {
             ActorToReturn = UserErrors.ActorNotAuthenticated,
         };
+
         var game = GameTestData.CreateGameWithMode();
-        var gameModeId = game.GameModes.First(g => g.IsDefault!).Id.Value;
+        var originalGameMode = game.GameModes.First(g => g.IsDefault == false);
+        var originalGameModeName = originalGameMode.Name;
+        var originalGameModeId = originalGameMode.Id;
+
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new RenameGameModeHandler(actorProvider, gameRepository, unitOfWork);
-        var command = new RenameGameModeCommand(game.Id.Value, gameModeId, "New Second Game Name");
+        var command = new RenameGameModeCommand(game.Id.Value, originalGameModeId.Value, "New Second Game Name");
         //act
         var result = await handler.Handle(command);
 
@@ -32,6 +36,7 @@ public class RenameGameModeHandlerTests
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(UserErrors.ActorNotAuthenticated, result.Errors.First());
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
+        Assert.AreEqual(originalGameModeName, originalGameMode.Name);
     }
     [TestMethod]
     public async Task Handle_ActorNotRegistered_ReturnsActorNotRegistered()
@@ -41,18 +46,23 @@ public class RenameGameModeHandlerTests
         {
             ActorToReturn = UserErrors.ActorNotRegistered,
         };
+
         var game = GameTestData.CreateGameWithMode();
-        var gameModeId = game.GameModes.First(g => g.IsDefault!).Id.Value;
+        var originalGameMode = game.GameModes.First(g => g.IsDefault == false);
+        var originalGameModeName = originalGameMode.Name;
+        var originalGameModeId = originalGameMode.Id;
+
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new RenameGameModeHandler(actorProvider, gameRepository, unitOfWork);
-        var command = new RenameGameModeCommand(game.Id.Value, gameModeId, "New Second Game Name");
+        var command = new RenameGameModeCommand(game.Id.Value, originalGameModeId.Value, "New Second Game Name");
         //act
         var result = await handler.Handle(command);
 
         //assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(UserErrors.ActorNotRegistered, result.Errors.First());
+        Assert.AreEqual(originalGameModeName, originalGameMode.Name);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -61,18 +71,23 @@ public class RenameGameModeHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
+
         var game = GameTestData.CreateGameWithMode();
-        var gameModeId = game.GameModes.First(g => g.IsDefault!).Id.Value;
+        var originalGameMode = game.GameModes.First(g => g.IsDefault == false);
+        var originalGameModeName = originalGameMode.Name;
+        var originalGameModeId = originalGameMode.Id;
+
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new RenameGameModeHandler(actorProvider, gameRepository, unitOfWork);
-        var command = new RenameGameModeCommand(Guid.Empty, gameModeId, "New Second Game Name");
+        var command = new RenameGameModeCommand(Guid.Empty, originalGameModeId.Value, "New Second Game Name");
         //act
         var result = await handler.Handle(command);
 
         //assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.GameIdCannotBeEmpty, result.Errors.First());
+        Assert.AreEqual(originalGameModeName, originalGameMode.Name);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
     [TestMethod]
@@ -80,18 +95,23 @@ public class RenameGameModeHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
+
         var game = GameTestData.CreateGameWithMode();
-        var gameModeId = game.GameModes.First(g => g.IsDefault == false).Id.Value;
+        var originalGameMode = game.GameModes.First(g => g.IsDefault == false);
+        var originalGameModeName = originalGameMode.Name;
+        var originalGameModeId = originalGameMode.Id;
+
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new RenameGameModeHandler(actorProvider, gameRepository, unitOfWork);
-        var command = new RenameGameModeCommand(Guid.NewGuid(), gameModeId, "New Second Game Name");
+        var command = new RenameGameModeCommand(Guid.NewGuid(), originalGameModeId.Value, "New Second Game Name");
         //act
         var result = await handler.Handle(command);
 
         //assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.NotFound, result.Errors.First());
+        Assert.AreEqual(originalGameModeName, originalGameMode.Name);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -100,13 +120,17 @@ public class RenameGameModeHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
+
         var game = GameTestData.CreateGameWithMode();
-        var gameModeId = game.GameModes.First(g => g.IsDefault == false).Id.Value;
+        var originalGameMode = game.GameModes.First(g => g.IsDefault == false);
+        var originalGameModeName = originalGameMode.Name;
+        var originalGameModeId = originalGameMode.Id;
+
         var gameRepository = new InMemoryGameRepository([game]);
         gameRepository.GetByIdError = Error.Unexpected();
         var unitOfWork = new FakeUnitOfWork();
         var handler = new RenameGameModeHandler(actorProvider, gameRepository, unitOfWork);
-        var command = new RenameGameModeCommand(game.Id.Value, gameModeId, "New Second Game Name");
+        var command = new RenameGameModeCommand(game.Id.Value, originalGameModeId.Value, "New Second Game Name");
         //act
         var result = await handler.Handle(command);
 
@@ -114,6 +138,7 @@ public class RenameGameModeHandlerTests
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(Error.Unexpected(), result.Errors.First());
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
+        Assert.AreEqual(originalGameModeName, originalGameMode.Name);
     }
 
     [TestMethod]
@@ -121,13 +146,17 @@ public class RenameGameModeHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
+
         var game = GameTestData.CreateGameWithMode();
-        var gameModeId = game.GameModes.First(g => g.IsDefault == false).Id.Value;
+        var originalGameMode = game.GameModes.First(g => g.IsDefault == false);
+        var originalGameModeName = originalGameMode.Name;
+        var originalGameModeId = originalGameMode.Id;
+
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         unitOfWork.ErrorToReturn = Error.Unexpected();
         var handler = new RenameGameModeHandler(actorProvider, gameRepository, unitOfWork);
-        var command = new RenameGameModeCommand(game.Id.Value, gameModeId, "New Second Game Name");
+        var command = new RenameGameModeCommand(game.Id.Value, originalGameModeId.Value, "New Second Game Name");
         //act
         var result = await handler.Handle(command);
 
@@ -142,7 +171,11 @@ public class RenameGameModeHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
+
         var game = GameTestData.CreateGameWithMode();
+        var originalGameMode = game.GameModes.First(g => g.IsDefault == false);
+        var originalGameModeName = originalGameMode.Name;
+
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new RenameGameModeHandler(actorProvider, gameRepository, unitOfWork);
@@ -154,6 +187,7 @@ public class RenameGameModeHandlerTests
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.GameModeIdCannotBeEmpty, result.Errors.First());
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
+        Assert.AreEqual(originalGameModeName, originalGameMode.Name);
     }
 
     [TestMethod]
@@ -161,7 +195,12 @@ public class RenameGameModeHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
+
         var game = GameTestData.CreateGameWithMode();
+        var originalGameMode = game.GameModes.First(g => g.IsDefault == false);
+        var originalGameModeName = originalGameMode.Name;
+        var originalGameModeId = originalGameMode.Id;
+
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new RenameGameModeHandler(actorProvider, gameRepository, unitOfWork);
@@ -173,6 +212,7 @@ public class RenameGameModeHandlerTests
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.GameModeNotFound, result.Errors.First());
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
+        Assert.AreEqual(originalGameModeName, originalGameMode.Name);
     }
 
     [TestMethod]
@@ -180,12 +220,16 @@ public class RenameGameModeHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
+
         var game = GameTestData.CreateGameWithMode();
-        var gameModeId = game.GameModes.First(g => g.IsDefault).Id.Value;
+        var originalGameMode = game.GameModes.First(g => g.IsDefault);
+        var originalGameModeName = originalGameMode.Name;
+        var originalGameModeId = originalGameMode.Id;
+
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new RenameGameModeHandler(actorProvider, gameRepository, unitOfWork);
-        var command = new RenameGameModeCommand(game.Id.Value, gameModeId, "New Second Game Name");
+        var command = new RenameGameModeCommand(game.Id.Value, originalGameModeId.Value, "New Second Game Name");
         //act
         var result = await handler.Handle(command);
 
@@ -193,6 +237,7 @@ public class RenameGameModeHandlerTests
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.DefaultModeCannotBeRenamed, result.Errors.First());
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
+        Assert.AreEqual(originalGameModeName, originalGameMode.Name);
     }
 
     [TestMethod]
@@ -200,17 +245,21 @@ public class RenameGameModeHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
+
         var game = GameTestData.CreateGameWithMode();
+        var originalGameMode = game.GameModes.First(g => g.IsDefault == false);
+        var originalGameModeName = originalGameMode.Name;
+        var originalGameModeId = originalGameMode.Id;
 
-        var thirdGameModeName = GameModeName.Create("Third Mode").Value;
-        var thirdGameModeMaxPlayers = MaxPlayers.Create(5).Value;
-        game.AddMode(thirdGameModeName, thirdGameModeMaxPlayers);
+        var additionalGameModeName = GameModeName.Create("additional Mode").Value;
+        var additionalGameModeMaxPlayers = MaxPlayers.Create(5).Value;
+        var additionalGameModeId = game.AddMode(additionalGameModeName, additionalGameModeMaxPlayers).Value;
+        var additionalGameMode = game.GameModes.First(g => g.Id == additionalGameModeId);
 
-        var gameModeId = game.GameModes.First(g => g.IsDefault == false && g.Name != thirdGameModeName).Id.Value;
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new RenameGameModeHandler(actorProvider, gameRepository, unitOfWork);
-        var command = new RenameGameModeCommand(game.Id.Value, gameModeId, thirdGameModeName.Value);
+        var command = new RenameGameModeCommand(game.Id.Value, originalGameModeId.Value, additionalGameModeName.Value);
         //act
         var result = await handler.Handle(command);
 
@@ -218,6 +267,8 @@ public class RenameGameModeHandlerTests
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.GameModeNameAlreadyTaken, result.Errors.First());
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
+        Assert.AreEqual(originalGameModeName, originalGameMode.Name);
+        Assert.AreEqual(additionalGameModeName, additionalGameMode.Name);
     }
 
     [TestMethod]
@@ -226,11 +277,13 @@ public class RenameGameModeHandlerTests
         //arrange
         var actorProvider = new FakeActorProvider();
         var game = GameTestData.CreateGameWithMode();
-        var gameMode = game.GameModes.First(g => g.IsDefault == false);
+        var originalGameMode = game.GameModes.First(g => g.IsDefault == false);
+        var originalGameModeName = originalGameMode.Name;
+        var originalGameModeId = originalGameMode.Id;
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new RenameGameModeHandler(actorProvider, gameRepository, unitOfWork);
-        var command = new RenameGameModeCommand(game.Id.Value, gameMode.Id.Value, gameMode.Name.Value);
+        var command = new RenameGameModeCommand(game.Id.Value, originalGameModeId.Value, originalGameModeName.Value);
         //act
         var result = await handler.Handle(command);
 
@@ -238,6 +291,7 @@ public class RenameGameModeHandlerTests
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.GameModeNameUnchanged, result.Errors.First());
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
+        Assert.AreEqual(originalGameModeName, originalGameMode.Name);
     }
 
     [TestMethod]
@@ -245,8 +299,10 @@ public class RenameGameModeHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
+
         var game = GameTestData.CreateGameWithMode();
         var modeToRename = game.GameModes.Last();
+
         var newName = "New Mode Name";
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();

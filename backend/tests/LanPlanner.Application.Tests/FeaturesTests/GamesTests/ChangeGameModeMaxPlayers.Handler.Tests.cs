@@ -18,12 +18,17 @@ public class ChangeGameModeMaxPlayersHandlerTests
         {
             ActorToReturn = UserErrors.ActorNotAuthenticated,
         };
+
         var game = GameTestData.CreateGameWithMode();
-        var gameModeId = game.GameModes.First(g => g.IsDefault!).Id.Value;
+        var gameMode = game.GameModes.First(g => g.IsDefault == false);
+        var gameModeId = gameMode.Id;
+        var originalMaxPlayers = gameMode.MaxPlayers;
+
+
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new ChangeGameModeMaxPlayersHandler(actorProvider, gameRepository, unitOfWork);
-        var command = new ChangeGameModeMaxPlayersCommand(game.Id.Value, gameModeId, 10);
+        var command = new ChangeGameModeMaxPlayersCommand(game.Id.Value, gameModeId.Value, 10);
         //act
         var result = await handler.Handle(command);
 
@@ -31,6 +36,7 @@ public class ChangeGameModeMaxPlayersHandlerTests
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(UserErrors.ActorNotAuthenticated, result.Errors.First());
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
+        Assert.AreEqual(originalMaxPlayers, gameMode.MaxPlayers);
     }
     [TestMethod]
     public async Task Handle_ActorNotRegistered_ReturnsActorNotRegistered()
@@ -40,12 +46,16 @@ public class ChangeGameModeMaxPlayersHandlerTests
         {
             ActorToReturn = UserErrors.ActorNotRegistered,
         };
+
         var game = GameTestData.CreateGameWithMode();
-        var gameModeId = game.GameModes.First(g => g.IsDefault!).Id.Value;
+        var gameMode = game.GameModes.First(g => g.IsDefault == false);
+        var gameModeId = gameMode.Id;
+        var originalMaxPlayers = gameMode.MaxPlayers;
+
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new ChangeGameModeMaxPlayersHandler(actorProvider, gameRepository, unitOfWork);
-        var command = new ChangeGameModeMaxPlayersCommand(game.Id.Value, gameModeId, 10);
+        var command = new ChangeGameModeMaxPlayersCommand(game.Id.Value, gameModeId.Value, 10);
         //act
         var result = await handler.Handle(command);
 
@@ -53,6 +63,7 @@ public class ChangeGameModeMaxPlayersHandlerTests
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(UserErrors.ActorNotRegistered, result.Errors.First());
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
+        Assert.AreEqual(originalMaxPlayers, gameMode.MaxPlayers);
     }
 
     [TestMethod]
@@ -60,12 +71,16 @@ public class ChangeGameModeMaxPlayersHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
+
         var game = GameTestData.CreateGameWithMode();
-        var gameModeId = game.GameModes.First(g => g.IsDefault!).Id.Value;
+        var gameMode = game.GameModes.First(g => g.IsDefault == false);
+        var gameModeId = gameMode.Id;
+        var originalMaxPlayers = gameMode.MaxPlayers;
+
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new ChangeGameModeMaxPlayersHandler(actorProvider, gameRepository, unitOfWork);
-        var command = new ChangeGameModeMaxPlayersCommand(Guid.Empty, gameModeId, 10);
+        var command = new ChangeGameModeMaxPlayersCommand(Guid.Empty, gameModeId.Value, 10);
         //act
         var result = await handler.Handle(command);
 
@@ -73,18 +88,23 @@ public class ChangeGameModeMaxPlayersHandlerTests
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.GameIdCannotBeEmpty, result.Errors.First());
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
+        Assert.AreEqual(originalMaxPlayers, gameMode.MaxPlayers);
     }
     [TestMethod]
     public async Task Handle_GameNotFound_ReturnsNotFound()
     {
         //arrange
         var actorProvider = new FakeActorProvider();
+
         var game = GameTestData.CreateGameWithMode();
-        var gameModeId = game.GameModes.First(g => g.IsDefault == false).Id.Value;
+        var gameMode = game.GameModes.First(g => g.IsDefault == false);
+        var originalMaxPlayers = gameMode.MaxPlayers;
+        var gameModeId = gameMode.Id;
+
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new ChangeGameModeMaxPlayersHandler(actorProvider, gameRepository, unitOfWork);
-        var command = new ChangeGameModeMaxPlayersCommand(Guid.NewGuid(), gameModeId, 10);
+        var command = new ChangeGameModeMaxPlayersCommand(Guid.NewGuid(), gameModeId.Value, 10);
         //act
         var result = await handler.Handle(command);
 
@@ -92,6 +112,7 @@ public class ChangeGameModeMaxPlayersHandlerTests
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.NotFound, result.Errors.First());
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
+        Assert.AreEqual(originalMaxPlayers, gameMode.MaxPlayers);
     }
 
     [TestMethod]
@@ -99,13 +120,17 @@ public class ChangeGameModeMaxPlayersHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
+
         var game = GameTestData.CreateGameWithMode();
-        var gameModeId = game.GameModes.First(g => g.IsDefault == false).Id.Value;
+        var gameMode = game.GameModes.First(g => g.IsDefault == false);
+        var gameModeId = gameMode.Id;
+        var originalMaxPlayers = gameMode.MaxPlayers;
+
         var gameRepository = new InMemoryGameRepository([game]);
         gameRepository.GetByIdError = Error.Unexpected();
         var unitOfWork = new FakeUnitOfWork();
         var handler = new ChangeGameModeMaxPlayersHandler(actorProvider, gameRepository, unitOfWork);
-        var command = new ChangeGameModeMaxPlayersCommand(game.Id.Value, gameModeId, 10);
+        var command = new ChangeGameModeMaxPlayersCommand(game.Id.Value, gameModeId.Value, 10);
         //act
         var result = await handler.Handle(command);
 
@@ -113,6 +138,7 @@ public class ChangeGameModeMaxPlayersHandlerTests
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(Error.Unexpected(), result.Errors.First());
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
+        Assert.AreEqual(originalMaxPlayers, gameMode.MaxPlayers);
     }
 
     [TestMethod]
@@ -120,13 +146,16 @@ public class ChangeGameModeMaxPlayersHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
+
         var game = GameTestData.CreateGameWithMode();
-        var gameModeId = game.GameModes.First(g => g.IsDefault == false).Id.Value;
+        var gameMode = game.GameModes.First(g => g.IsDefault == false);
+        var gameModeId = gameMode.Id;
+
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         unitOfWork.ErrorToReturn = Error.Unexpected();
         var handler = new ChangeGameModeMaxPlayersHandler(actorProvider, gameRepository, unitOfWork);
-        var command = new ChangeGameModeMaxPlayersCommand(game.Id.Value, gameModeId, 10);
+        var command = new ChangeGameModeMaxPlayersCommand(game.Id.Value, gameModeId.Value, 10);
         //act
         var result = await handler.Handle(command);
 
@@ -141,7 +170,11 @@ public class ChangeGameModeMaxPlayersHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
+
         var game = GameTestData.CreateGameWithMode();
+        var gameMode = game.GameModes.First(g => g.IsDefault == false);
+        var originalMaxPlayers = gameMode.MaxPlayers;
+
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new ChangeGameModeMaxPlayersHandler(actorProvider, gameRepository, unitOfWork);
@@ -153,6 +186,7 @@ public class ChangeGameModeMaxPlayersHandlerTests
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.GameModeIdCannotBeEmpty, result.Errors.First());
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
+        Assert.AreEqual(originalMaxPlayers, gameMode.MaxPlayers);
     }
 
     [TestMethod]
@@ -160,12 +194,15 @@ public class ChangeGameModeMaxPlayersHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
+
         var game = GameTestData.CreateGameWithMode();
-        var gameModeId = Guid.NewGuid();
+        var gameMode = game.GameModes.First(g => g.IsDefault == false);
+        var originalMaxPlayers = gameMode.MaxPlayers;
+
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new ChangeGameModeMaxPlayersHandler(actorProvider, gameRepository, unitOfWork);
-        var command = new ChangeGameModeMaxPlayersCommand(game.Id.Value, gameModeId, 10);
+        var command = new ChangeGameModeMaxPlayersCommand(game.Id.Value, Guid.NewGuid(), 10);
         //act
         var result = await handler.Handle(command);
 
@@ -173,6 +210,7 @@ public class ChangeGameModeMaxPlayersHandlerTests
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.GameModeNotFound, result.Errors.First());
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
+        Assert.AreEqual(originalMaxPlayers, gameMode.MaxPlayers);
     }
 
     [TestMethod]
@@ -180,12 +218,16 @@ public class ChangeGameModeMaxPlayersHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
+
         var game = GameTestData.CreateGameWithMode();
-        var gameModeId = game.GameModes.First(g => g.IsDefault == false).Id.Value;
+        var gameMode = game.GameModes.First(g => g.IsDefault == false);
+        var gameModeId = gameMode.Id;
+        var originalMaxPlayers = gameMode.MaxPlayers;
+
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new ChangeGameModeMaxPlayersHandler(actorProvider, gameRepository, unitOfWork);
-        var command = new ChangeGameModeMaxPlayersCommand(game.Id.Value, gameModeId, -1);
+        var command = new ChangeGameModeMaxPlayersCommand(game.Id.Value, gameModeId.Value, -1);
         //act
         var result = await handler.Handle(command);
 
@@ -193,6 +235,7 @@ public class ChangeGameModeMaxPlayersHandlerTests
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.MaxPlayersInvalid, result.Errors.First());
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
+        Assert.AreEqual(originalMaxPlayers, gameMode.MaxPlayers);
     }
 
     [TestMethod]
@@ -200,13 +243,16 @@ public class ChangeGameModeMaxPlayersHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
+
         var game = GameTestData.CreateGameWithMode();
         var gameMode = game.GameModes.First(g => g.IsDefault == false);
-        var gameModeId = gameMode.Id.Value;
+        var gameModeId = gameMode.Id;
+        var originalMaxPlayers = gameMode.MaxPlayers;
+
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new ChangeGameModeMaxPlayersHandler(actorProvider, gameRepository, unitOfWork);
-        var command = new ChangeGameModeMaxPlayersCommand(game.Id.Value, gameModeId, gameMode.MaxPlayers.Value);
+        var command = new ChangeGameModeMaxPlayersCommand(game.Id.Value, gameModeId.Value, gameMode.MaxPlayers.Value);
         //act
         var result = await handler.Handle(command);
 
@@ -214,6 +260,7 @@ public class ChangeGameModeMaxPlayersHandlerTests
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.GameModeMaxPlayersUnchanged, result.Errors.First());
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
+        Assert.AreEqual(originalMaxPlayers, gameMode.MaxPlayers);
     }
 
     [TestMethod]
@@ -221,20 +268,23 @@ public class ChangeGameModeMaxPlayersHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
+
         var game = GameTestData.CreateGameWithMode();
         var gameMode = game.GameModes.First(g => g.IsDefault == false);
-        var gameModeId = gameMode.Id.Value;
+        var gameModeId = gameMode.Id;
+        var originalMaxPlayers = gameMode.MaxPlayers;
+
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new ChangeGameModeMaxPlayersHandler(actorProvider, gameRepository, unitOfWork);
         var newMaxPlayers = gameMode.MaxPlayers.Value + 1;
-        var command = new ChangeGameModeMaxPlayersCommand(game.Id.Value, gameModeId, newMaxPlayers);
+        var command = new ChangeGameModeMaxPlayersCommand(game.Id.Value, gameModeId.Value, newMaxPlayers);
         //act
         var result = await handler.Handle(command);
 
         //assert
         Assert.IsFalse(result.IsError);
-        Assert.AreEqual(newMaxPlayers, game.GameModes.First(g => g.Id.Value == gameModeId).MaxPlayers.Value);
+        Assert.AreEqual(newMaxPlayers, game.GameModes.First(g => g.Id.Value == gameModeId.Value).MaxPlayers.Value);
         Assert.AreEqual(1, unitOfWork.SaveChangesCalls);
     }
 }

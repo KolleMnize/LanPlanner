@@ -16,12 +16,12 @@ public partial class GameAggregateTests
 
         Assert.IsFalse(result.IsError);
         var gameModeId = result.Value;
-
-        Assert.AreEqual(newModeName, game.GameModes.First(m => m.Name.Value == newModeName).Name.Value);
-        Assert.AreEqual(maxPlayers, game.GameModes.First(m => m.Name.Value == newModeName).MaxPlayers.Value);
+        var addedMode = game.GameModes.First(m => m.Id == gameModeId);
+        Assert.HasCount(2, game.GameModes);
+        Assert.AreEqual(newModeName, addedMode.Name.Value);
+        Assert.AreEqual(maxPlayers, addedMode.MaxPlayers.Value);
         Assert.IsTrue(game.DomainEvents[0] is GameModeAdded gma && gma.GameId == game.Id && gma.GameModeName == newModeName);
     }
-
 
     [TestMethod]
     public void AddMode_NameAlreadyTaken_ReturnsGameModeNameAlreadyTaken()

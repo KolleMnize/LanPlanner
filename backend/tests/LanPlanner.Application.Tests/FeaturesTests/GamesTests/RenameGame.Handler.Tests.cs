@@ -20,6 +20,7 @@ public class RenameGameHandlerTests
             ActorToReturn = UserErrors.ActorNotAuthenticated,
         };
         var game = GameTestData.CreateGame();
+        var originalName = game.Name.Value;
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new RenameGameHandler(actorProvider, gameRepository, unitOfWork);
@@ -30,6 +31,7 @@ public class RenameGameHandlerTests
         //assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(UserErrors.ActorNotAuthenticated, result.Errors.First());
+        Assert.AreEqual(originalName, game.Name.Value);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
     [TestMethod]
@@ -41,6 +43,7 @@ public class RenameGameHandlerTests
             ActorToReturn = UserErrors.ActorNotRegistered,
         };
         var game = GameTestData.CreateGame();
+        var originalName = game.Name.Value;
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new RenameGameHandler(actorProvider, gameRepository, unitOfWork);
@@ -51,6 +54,7 @@ public class RenameGameHandlerTests
         //assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(UserErrors.ActorNotRegistered, result.Errors.First());
+        Assert.AreEqual(originalName, game.Name.Value);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -59,7 +63,9 @@ public class RenameGameHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
-        var gameRepository = new InMemoryGameRepository();
+        var game = GameTestData.CreateGame();
+        var originalName = game.Name.Value;
+        var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new RenameGameHandler(actorProvider, gameRepository, unitOfWork);
         var command = new RenameGameCommand(Guid.Empty, "New Game Name");
@@ -69,6 +75,7 @@ public class RenameGameHandlerTests
         //assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.GameIdCannotBeEmpty, result.Errors.First());
+        Assert.AreEqual(originalName, game.Name.Value);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
     [TestMethod]
@@ -76,7 +83,9 @@ public class RenameGameHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
-        var gameRepository = new InMemoryGameRepository();
+        var game = GameTestData.CreateGame();
+        var originalName = game.Name.Value;
+        var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new RenameGameHandler(actorProvider, gameRepository, unitOfWork);
         var command = new RenameGameCommand(Guid.NewGuid(), "New Game Name");
@@ -87,6 +96,7 @@ public class RenameGameHandlerTests
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.NotFound, result.Errors.First());
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
+        Assert.AreEqual(originalName, game.Name.Value);
     }
 
     [TestMethod]
@@ -134,6 +144,7 @@ public class RenameGameHandlerTests
         //arrange
         var actorProvider = new FakeActorProvider();
         var game = GameTestData.CreateGame();
+        var originalName = game.Name.Value;
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new RenameGameHandler(actorProvider, gameRepository, unitOfWork);
@@ -145,6 +156,7 @@ public class RenameGameHandlerTests
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.NameRequired, result.Errors.First());
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
+        Assert.AreEqual(originalName, game.Name.Value);
     }
 
     [TestMethod]
@@ -193,16 +205,18 @@ public class RenameGameHandlerTests
         //arrange
         var actorProvider = new FakeActorProvider();
         var game = GameTestData.CreateGame();
+        var originalName = game.Name.Value;
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new RenameGameHandler(actorProvider, gameRepository, unitOfWork);
-        var command = new RenameGameCommand(game.Id.Value, game.Name.Value);
+        var command = new RenameGameCommand(game.Id.Value, originalName);
         //act
         var result = await handler.Handle(command);
 
         //assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.GameNameUnchanged, result.Errors.First());
+        Assert.AreEqual(originalName, game.Name.Value);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -212,6 +226,7 @@ public class RenameGameHandlerTests
         //arrange
         var actorProvider = new FakeActorProvider();
         var game = GameTestData.CreateGame();
+        var originalName = game.Name.Value;
         var gameRepository = new InMemoryGameRepository([game]);
         gameRepository.IsNameTakenError = Error.Unexpected();
         var unitOfWork = new FakeUnitOfWork();
@@ -223,6 +238,7 @@ public class RenameGameHandlerTests
         //assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(Error.Unexpected(), result.Errors.First());
+        Assert.AreEqual(originalName, game.Name.Value);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 

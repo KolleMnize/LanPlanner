@@ -32,7 +32,7 @@ public class AddGameModeHandlerTests
         //assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(UserErrors.ActorNotAuthenticated, result.Errors.First());
-        Assert.AreEqual(1, game.GameModes.Count);
+        Assert.HasCount(1, game.GameModes);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -55,7 +55,7 @@ public class AddGameModeHandlerTests
         //assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(UserErrors.ActorNotRegistered, result.Errors.First());
-        Assert.AreEqual(1, game.GameModes.Count);
+        Assert.HasCount(1, game.GameModes);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -112,7 +112,7 @@ public class AddGameModeHandlerTests
         //assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(Error.Unexpected(), result.Errors.First());
-        Assert.AreEqual(1, game.GameModes.Count);
+        Assert.HasCount(1, game.GameModes);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -152,7 +152,7 @@ public class AddGameModeHandlerTests
         //assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.GameModeNameRequired, result.Errors.First());
-        Assert.AreEqual(1, game.GameModes.Count);
+        Assert.HasCount(1, game.GameModes);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -172,7 +172,7 @@ public class AddGameModeHandlerTests
         //assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.MaxPlayersInvalid, result.Errors.First());
-        Assert.AreEqual(1, game.GameModes.Count);
+        Assert.HasCount(1, game.GameModes);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -193,7 +193,7 @@ public class AddGameModeHandlerTests
         //assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.GameModeNameAlreadyTaken, result.Errors.First());
-        Assert.AreEqual(1, game.GameModes.Count);
+        Assert.HasCount(1, game.GameModes);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -212,7 +212,7 @@ public class AddGameModeHandlerTests
 
         //assert
         Assert.IsFalse(result.IsError);
-        Assert.AreEqual(2, game.GameModes.Count);
+        Assert.HasCount(2, game.GameModes);
         var addedMode = game.GameModes.Single(m => m.Id.Value == result.Value.GameModeId);
         Assert.AreEqual(NewModeName, addedMode.Name.Value);
         Assert.AreEqual(NewModeMaxPlayers, addedMode.MaxPlayers.Value);
