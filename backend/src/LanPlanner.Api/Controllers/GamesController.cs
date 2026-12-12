@@ -33,7 +33,7 @@ public class GamesController(
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
     {
         var result = await getGameHandler.Handle(new GetGameQuery(id), ct);
-        return result.ToProblemDetails(this);
+        return result.ToOk(this);
     }
 
     [HttpPut("{id:guid}/rename", Name = "RenameGame")]
@@ -47,7 +47,7 @@ public class GamesController(
     public async Task<IActionResult> AddGameMode(Guid id, [FromBody] AddGameModeRequest request, CancellationToken ct)
     {
         var result = await addGameModeHandler.Handle(new AddGameModeCommand(id, request.GameModeName!, request.MaxPlayers), ct);
-        return result.ToCreatedAtAction(this, nameof(AddGameMode), r => new { id });
+        return result.ToCreatedAtAction(this, nameof(GetById), r => new { id });
     }
 
     [HttpPut("{id:guid}/modes/{gameModeId:guid}/rename", Name = "RenameGameMode")]

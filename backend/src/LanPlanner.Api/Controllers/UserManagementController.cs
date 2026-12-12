@@ -15,7 +15,7 @@ public class UserManagementController(GetCurrentUserHandler getCurrentUserHandle
     public async Task<IActionResult> GetCurrentUser(CancellationToken ct)
     {
         var result = await getCurrentUserHandler.Handle(new GetCurrentUserQuery(), ct);
-        return result.ToProblemDetails(this);
+        return result.ToOk(this);
     }
 
     [HttpPost("me", Name = "RegisterUser")]
@@ -23,6 +23,6 @@ public class UserManagementController(GetCurrentUserHandler getCurrentUserHandle
     {
         var result = await registerUserHandler.Handle(
             new RegisterUserCommand(request.Name ?? string.Empty), ct);
-        return result.ToProblemDetails(this);
+        return result.ToOk(this);
     }
 }
