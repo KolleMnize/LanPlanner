@@ -93,4 +93,34 @@ public class UniqueConstraintErrorsTests
         Assert.IsNotNull(result);
         Assert.AreEqual(GameErrors.NameAlreadyTaken, result);
     }
+
+    [TestMethod]
+    public void Translate_PkGameRatingsViolated_ReturnsActorAlreadyRated()
+    {
+        // Arrange
+        string? sqlState = "23505"; // Unique violation
+        string? constraintName = "PK_game_ratings";
+
+        // Act
+        var result = UniqueConstraintErrors.Translate(sqlState, constraintName);
+
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(GameErrors.ActorAlreadyRated, result);
+    }
+
+    [TestMethod]
+    public void Translate_PkGameOwnersViolated_ReturnsActorOwnershipAlreadyReported()
+    {
+        // Arrange
+        string? sqlState = "23505"; // Unique violation
+        string? constraintName = "PK_game_owners";
+
+        // Act
+        var result = UniqueConstraintErrors.Translate(sqlState, constraintName);
+
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(GameErrors.ActorOwnershipAlreadyReported, result);
+    }
 }
