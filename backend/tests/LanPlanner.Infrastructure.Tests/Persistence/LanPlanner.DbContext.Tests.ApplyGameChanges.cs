@@ -112,4 +112,22 @@ public partial class LanPlannerDbContextTests
         var entry = context.Entry(game);
         Assert.AreEqual(game.Name.Normalized, entry.Property("NameNormalized").CurrentValue);
     }
+
+    [TestMethod]
+    public void ApplyGameChanges_GameDeleted_StateRemainsDeleted()
+    {
+        // arrange
+        using var context = CreateContext();
+
+        var game = TestData.GameTestData.CreateGame();
+        context.Attach(game);
+        context.Remove(game);
+
+        // act
+        context.ApplyGameChanges();
+
+        // assert
+        var entry = context.Entry(game);
+        Assert.AreEqual(EntityState.Deleted, entry.State);
+    }
 }
