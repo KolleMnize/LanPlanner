@@ -11,6 +11,7 @@ public class InMemoryGameRepository(params Game[] initialGames) : IGameRepositor
     public Error? CreateError { get; set; }
     public Error? GetByIdError { get; set; }
     public Error? IsNameTakenError { get; set; }
+    public Error? RemoveError { get; set; }
 
     public async Task<ErrorOr<Success>> Create(Game aggregate, CancellationToken cancellationToken)
     {
@@ -37,5 +38,14 @@ public class InMemoryGameRepository(params Game[] initialGames) : IGameRepositor
 
         var isTaken = games.Any(g => g.Name.Normalized == name.Normalized && g.Id != excludeGameId);
         return isTaken;
+    }
+
+    public async Task<ErrorOr<Success>> Remove(Game aggregate, CancellationToken cancellationToken)
+    {
+        if (RemoveError is not null)
+            return RemoveError.Value;
+
+        games.Remove(aggregate);
+        return Result.Success;
     }
 }
