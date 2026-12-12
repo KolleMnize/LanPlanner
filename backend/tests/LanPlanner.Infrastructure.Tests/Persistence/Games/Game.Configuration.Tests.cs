@@ -118,18 +118,98 @@ public class GameConfigurationTests
     }
 
     [TestMethod]
-    public void Model_Game_RatingsAndOwnersAreNotMapped()
+    public void Model_Ratings_MappedToGameRatingsWithCompositeKey()
     {
         // Arrange
         using var context = CreateContext();
 
         // Act
-        var gameType = context.Model.FindEntityType(typeof(Game))!;
-        var ratingsProperty = gameType.FindProperty("Ratings");
-        var ownersProperty = gameType.FindProperty("Owners");
+        var ratingType = context.Model.FindEntityType(typeof(Rating))!;
+        var key = ratingType.FindPrimaryKey();
 
         // Assert
-        Assert.IsNull(ratingsProperty);
-        Assert.IsNull(ownersProperty);
+        Assert.IsNotNull(key);
+        Assert.HasCount(2, key!.Properties);
+        Assert.IsTrue(key.Properties.Any(p => p.Name == "GameId"));
+        Assert.IsTrue(key.Properties.Any(p => p.Name == "UserId"));
+        Assert.AreEqual("game_ratings", ratingType.GetTableName());
+    }
+
+    [TestMethod]
+    public void Model_Ratings_ForeignKeyToUsersIsRestrict()
+    {
+        // Arrange
+        using var context = CreateContext();
+
+        // Act
+        var ratingType = context.Model.FindEntityType(typeof(Rating))!;
+        var userFk = ratingType.GetForeignKeys().FirstOrDefault(fk => fk.Properties.Any(p => p.Name == "UserId"));
+
+        // Assert
+        Assert.IsNotNull(userFk);
+        Assert.AreEqual(DeleteBehavior.Restrict, userFk.DeleteBehavior);
+    }
+
+    [TestMethod]
+    public void Model_Ratings_ForeignKeyToGamesIsCascade()
+    {
+        // Arrange
+        using var context = CreateContext();
+
+        // Act
+        var ratingType = context.Model.FindEntityType(typeof(Rating))!;
+        var gameFk = ratingType.GetForeignKeys().FirstOrDefault(fk => fk.Properties.Any(p => p.Name == "GameId"));
+
+        // Assert
+        Assert.IsNotNull(gameFk);
+        Assert.AreEqual(DeleteBehavior.Cascade, gameFk.DeleteBehavior);
+    }
+
+    [TestMethod]
+    public void Model_Owners_MappedToGameOwnersWithCompositeKey()
+    {
+        // Arrange
+        using var context = CreateContext();
+
+        // Act
+        var ownerType = context.Model.FindEntityType(typeof(GameOwner))!;
+        var key = ownerType.FindPrimaryKey();
+
+        // Assert
+        Assert.IsNotNull(key);
+        Assert.HasCount(2, key!.Properties);
+        Assert.IsTrue(key.Properties.Any(p => p.Name == "GameId"));
+        Assert.IsTrue(key.Properties.Any(p => p.Name == "UserId"));
+        Assert.AreEqual("game_owners", ownerType.GetTableName());
+    }
+
+    [TestMethod]
+    public void Model_Owners_ForeignKeyToUsersIsRestrict()
+    {
+        // Arrange
+        using var context = CreateContext();
+
+        // Act
+        var ownerType = context.Model.FindEntityType(typeof(GameOwner))!;
+        var userFk = ownerType.GetForeignKeys().FirstOrDefault(fk => fk.Properties.Any(p => p.Name == "UserId"));
+
+        // Assert
+        Assert.IsNotNull(userFk);
+        Assert.AreEqual(DeleteBehavior.Restrict, userFk.DeleteBehavior);
+    }
+
+    [TestMethod]
+    public void Model_Owners_ForeignKeyToGamesIsCascade()
+    {
+        // Arrange
+        using var context = CreateContext();
+
+        // Act
+        var ownerType = context.Model.FindEntityType(typeof(GameOwner))!;
+        var gameFk = ownerType.GetForeignKeys().FirstOrDefault(fk => fk.Properties.Any(p => p.Name == "GameId"));
+
+        // Assert
+        Assert.IsNotNull(gameFk);
+        Assert.AreEqual(DeleteBehavior.Cascade, gameFk.DeleteBehavior);
     }
 }
