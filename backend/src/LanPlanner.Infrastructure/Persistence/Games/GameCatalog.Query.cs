@@ -18,7 +18,7 @@ internal class GameCatalogQuery(LanPlannerDbContext dbContext, ILogger<GameCatal
         }
         catch (OperationCanceledException)
         {
-            logger.LogDebug("Operation was canceled while attempting to check if a Game name is taken.");
+            logger.LogDebug("Operation was canceled while attempting to get the game catalog for actor {ActorId}", actorId);
             throw;
         }
         catch (Exception ex)

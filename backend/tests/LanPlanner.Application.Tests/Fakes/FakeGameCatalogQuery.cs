@@ -12,9 +12,11 @@ public class FakeGameCatalogQuery(params GameCatalogItemDto[] items) : IGameCata
 
     public async Task<ErrorOr<IReadOnlyList<GameCatalogItemDto>>> GetCatalog(UserId actorId, CancellationToken cancellationToken)
     {
+        GetCatalogCalls++;
+
         if (GetCatalogError is not null)
             return GetCatalogError.Value;
-        GetCatalogCalls++;
+
         ReceivedActorId = actorId;
         return items;
     }

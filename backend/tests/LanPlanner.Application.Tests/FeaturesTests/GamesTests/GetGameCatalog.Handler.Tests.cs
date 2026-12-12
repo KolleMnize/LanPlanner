@@ -68,7 +68,7 @@ public class GetGameCatalogHandlerTests
 
         // Assert
         Assert.IsTrue(result.IsError);
-        Assert.AreEqual(0, gameCatalog.GetCatalogCalls);
+        Assert.AreEqual(1, gameCatalog.GetCatalogCalls);
         Assert.AreEqual(Error.Unexpected(), result.FirstError);
     }
 

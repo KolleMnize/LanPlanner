@@ -17,7 +17,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\LanPlanner.Infrastructure\LanPlanner.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\src\LanPlanner.Application\LanPlanner.Application.csproj" />
   </ItemGroup>
 
 </Project>
