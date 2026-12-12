@@ -2,7 +2,9 @@ using LanPlanner.Api.Extensions;
 using LanPlanner.Application.Features.Games.AddGameMode;
 using LanPlanner.Application.Features.Games.ChangeGameModeMaxPlayers;
 using LanPlanner.Application.Features.Games.CreateGame;
+using LanPlanner.Application.Features.Games.DeleteGame;
 using LanPlanner.Application.Features.Games.GetGame;
+using LanPlanner.Application.Features.Games.RemoveGameMode;
 using LanPlanner.Application.Features.Games.RenameGame;
 using LanPlanner.Application.Features.Games.RenameGameMode;
 using Microsoft.AspNetCore.Authorization;
@@ -19,7 +21,10 @@ public class GamesController(
     RenameGameHandler renameGameHandler,
     AddGameModeHandler addGameModeHandler,
     RenameGameModeHandler renameGameModeHandler,
-    ChangeGameModeMaxPlayersHandler changeGameModeMaxPlayersHandler) : ControllerBase
+    ChangeGameModeMaxPlayersHandler changeGameModeMaxPlayersHandler,
+    RemoveGameModeHandler removeGameModeHandler,
+    DeleteGameHandler deleteGameHandler
+    ) : ControllerBase
 {
 
     [HttpPost(Name = "CreateGame")]
@@ -63,4 +68,21 @@ public class GamesController(
         var result = await changeGameModeMaxPlayersHandler.Handle(new ChangeGameModeMaxPlayersCommand(id, gameModeId, request.MaxPlayers), ct);
         return result.ToNoContent(this);
     }
+
+    [HttpDelete("{id:guid}/modes/{gameModeId:guid}", Name = "RemoveGameMode")]
+    public async Task<IActionResult> RemoveGameMode(Guid id, Guid gameModeId, CancellationToken ct)
+    {
+        var result = await removeGameModeHandler.Handle(new RemoveGameModeCommand(id, gameModeId), ct);
+        return result.ToNoContent(this);
+    }
+
+    [HttpDelete("{id:guid}", Name = "DeleteGame")]
+    public async Task<IActionResult> DeleteGame(Guid id, CancellationToken ct)
+    {
+        var result = await deleteGameHandler.Handle(new DeleteGameCommand(id), ct);
+        return result.ToNoContent(this);
+    }
+
+
+
 }
