@@ -6,6 +6,7 @@ using LanPlanner.Infrastructure.Persistence.Users;
 using LanPlanner.Domain.SharedKernel;
 using LanPlanner.Domain.Games;
 using LanPlanner.Infrastructure.Persistence.Games;
+using LanPlanner.Application.Features.Games.GetGameCatalog;
 
 namespace LanPlanner.Infrastructure.Installer;
 
@@ -17,5 +18,6 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IGameRepository, GameRepository>();
+        services.AddScoped<IGameCatalogQuery, GameCatalogQuery>();
     }
 }

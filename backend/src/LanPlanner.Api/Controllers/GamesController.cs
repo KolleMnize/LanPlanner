@@ -14,6 +14,7 @@ using LanPlanner.Application.Features.Games.RenameGame;
 using LanPlanner.Application.Features.Games.RenameGameMode;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using LanPlanner.Application.Features.Games.GetGameCatalog;
 
 namespace LanPlanner.Api.Controllers;
 
@@ -33,7 +34,8 @@ public class GamesController(
     ChangeGameRatingHandler changeGameRatingHandler,
     RemoveGameRatingHandler removeGameRatingHandler,
     ReportGameOwnershipHandler reportGameOwnershipHandler,
-    WithdrawGameOwnershipHandler withdrawGameOwnershipHandler
+    WithdrawGameOwnershipHandler withdrawGameOwnershipHandler,
+    GetGameCatalogHandler getGameCatalogHandler
     ) : ControllerBase
 {
 
@@ -48,6 +50,13 @@ public class GamesController(
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
     {
         var result = await getGameHandler.Handle(new GetGameQuery(id), ct);
+        return result.ToOk(this);
+    }
+
+    [HttpGet(Name = "GetGameCatalog")]
+    public async Task<IActionResult> GetGameCatalog(CancellationToken ct)
+    {
+        var result = await getGameCatalogHandler.Handle(new GetGameCatalogQuery(), ct);
         return result.ToOk(this);
     }
 
