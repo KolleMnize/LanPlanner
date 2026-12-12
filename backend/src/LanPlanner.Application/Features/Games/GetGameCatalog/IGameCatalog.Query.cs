@@ -4,11 +4,7 @@ using LanPlanner.Domain.Users;
 namespace LanPlanner.Application.Features.Games.GetGameCatalog;
 
 /// <summary>
-/// Represents a query interface for retrieving the game catalog.
-/// </summary>
-/// <remarks>
-/// Implementations of this interface should provide the logic to fetch the game catalog for a given user.
-/// </remarks>
+/// Defines the contract for querying the game catalog for a specific user.
 /// </summary>
 public interface IGameCatalogQuery
 {
