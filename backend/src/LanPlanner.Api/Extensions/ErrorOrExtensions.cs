@@ -90,7 +90,8 @@ public static class ErrorOrExtensions
     /// Returns <c>204 No Content</c> on success, otherwise a ProblemDetails response.
     /// </summary>
     /// <remarks>
-    /// Use for commands that change state and return nothing (handlers returning <c>ErrorOr&lt;Success&gt;</c>).
+    /// Use for commands that change state and return nothing 
+    /// (handlers returning <c>ErrorOr&lt;Success&gt;</c> and <c>ErrorOr&lt;Deleted&gt;</c>).
     /// <code>
     /// var result = await renameGameHandler.Handle(new RenameGameCommand(id, request.Name!), ct);
     /// return result.ToNoContent(this);
@@ -99,7 +100,7 @@ public static class ErrorOrExtensions
     /// <param name="result">Result of the handler.</param>
     /// <param name="controller">The calling controller; provides <c>NoContent</c> and <c>Problem</c>.</param>
     /// <returns><c>204 No Content</c> without body, or a ProblemDetails response (see <see cref="ToProblem"/>).</returns>
-    public static IActionResult ToNoContent(this ErrorOr<Success> result, ControllerBase controller)
+    public static IActionResult ToNoContent<T>(this ErrorOr<T> result, ControllerBase controller)
     {
         if (result.IsError)
             return ToProblem(result.Errors, controller);
