@@ -37,4 +37,26 @@ public class ConcurrencyErrorsTests
         // assert
         Assert.IsNull(result);
     }
+
+    [TestMethod]
+    public void Translate_Rating_ReturnsConcurrentlyModified()
+    {
+        // act
+        var result = ConcurrencyErrors.Translate(typeof(Rating));
+
+        // assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(GameErrors.ConcurrentlyModified, result);
+    }
+
+    [TestMethod]
+    public void Translate_GameOwner_ReturnsConcurrentlyModified()
+    {
+        // act
+        var result = ConcurrencyErrors.Translate(typeof(GameOwner));
+
+        // assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(GameErrors.ConcurrentlyModified, result);
+    }
 }

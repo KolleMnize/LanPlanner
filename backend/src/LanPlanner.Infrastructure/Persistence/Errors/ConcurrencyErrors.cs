@@ -11,6 +11,8 @@ internal static class ConcurrencyErrors
         {
             _ when entityType == typeof(Game) => GameErrors.ConcurrentlyModified,
             _ when entityType == typeof(GameMode) => GameErrors.ConcurrentlyModified,
+            _ when entityType == typeof(GameOwner) => GameErrors.ConcurrentlyModified,
+            _ when entityType == typeof(Rating) => GameErrors.ConcurrentlyModified,
             _ => null
         };
     }

@@ -9,11 +9,11 @@ public class Game : Aggregate<GameId>
 {
     private List<GameMode> gameModes = [];
     private List<Rating> ratings = [];
-    private List<UserId> owners = [];
+    private List<GameOwner> owners = [];
     public GameName Name { get; private set; } = null!;
     public IReadOnlyList<GameMode> GameModes => gameModes.ToList().AsReadOnly();
     public IReadOnlyList<Rating> Ratings => ratings.ToList().AsReadOnly();
-    public IReadOnlyList<UserId> Owners => owners.ToList().AsReadOnly();
+    public IReadOnlyList<GameOwner> Owners => owners.ToList().AsReadOnly();
 
     private Game() { } // Required by EF Core or other ORMs
 
@@ -120,7 +120,8 @@ public class Game : Aggregate<GameId>
     }
     public ErrorOr<Success> ReportOwnership(UserId userId)
     {
-        if (owners.Contains(userId))
+        var owner = FindOwner(userId);
+        if (owner is not null)
             return GameErrors.ActorOwnershipAlreadyReported;
 
         ReportOwnershipInternal(userId);
@@ -129,10 +130,11 @@ public class Game : Aggregate<GameId>
 
     public ErrorOr<Success> WithdrawOwnership(UserId userId)
     {
-        if (!owners.Contains(userId))
+        var owner = FindOwner(userId);
+        if (owner is null)
             return GameErrors.ActorOwnershipNotFound;
 
-        WithdrawOwnershipInternal(userId);
+        WithdrawOwnershipInternal(owner);
         return Result.Success;
     }
 
@@ -161,14 +163,20 @@ public class Game : Aggregate<GameId>
 
     private void ReportOwnershipInternal(UserId userId)
     {
-        owners.Add(userId);
+        var owner = new GameOwner(userId);
+        owners.Add(owner);
         Raise(new GameOwnershipReported(Id, userId));
     }
 
-    private void WithdrawOwnershipInternal(UserId userId)
+    private void WithdrawOwnershipInternal(GameOwner owner)
     {
-        owners.Remove(userId);
-        Raise(new GameOwnershipWithdrawn(Id, userId));
+        owners.Remove(owner);
+        Raise(new GameOwnershipWithdrawn(Id, owner.UserId));
+    }
+
+    private GameOwner? FindOwner(UserId userId)
+    {
+        return owners.FirstOrDefault(o => o.UserId == userId);
     }
 
     private void AddModeInternal(GameMode gameMode)

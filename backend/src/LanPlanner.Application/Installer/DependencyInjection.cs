@@ -16,6 +16,11 @@ using LanPlanner.Domain.Users.Events;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using LanPlanner.Application.Features.Games.RenameGame;
+using LanPlanner.Application.Features.Games.RateGame;
+using LanPlanner.Application.Features.Games.ChangeGameRating;
+using LanPlanner.Application.Features.Games.RemoveGameRating;
+using LanPlanner.Application.Features.Games.ReportGameOwnership;
+using LanPlanner.Application.Features.Games.WithdrawGameOwnership;
 
 namespace LanPlanner.Application.Installer;
 
@@ -36,5 +41,10 @@ public class DependencyInjection
         services.AddScoped<ChangeGameModeMaxPlayersHandler>();
         services.AddScoped<RemoveGameModeHandler>();
         services.AddScoped<DeleteGameHandler>();
+        services.AddScoped<RateGameHandler>();
+        services.AddScoped<ChangeGameRatingHandler>();
+        services.AddScoped<RemoveGameRatingHandler>();
+        services.AddScoped<ReportGameOwnershipHandler>();
+        services.AddScoped<WithdrawGameOwnershipHandler>();
     }
 }

@@ -33,6 +33,13 @@ internal sealed class EfUnitOfWork(ILogger<EfUnitOfWork> logger, LanPlannerDbCon
             logger.LogInformation("Unique-Index {Constraint} verletzt.", pg.ConstraintName);
             return error;
         }
+        catch (DbUpdateException ex)
+        when (ex.InnerException is PostgresException pg
+         && ForeignKeyErrors.Translate(pg.SqlState, pg.ConstraintName) is { } error)
+        {
+            logger.LogInformation("Foreign-Key {Constraint} verletzt.", pg.ConstraintName);
+            return error;
+        }
         catch (DbUpdateConcurrencyException ex)
         when (ConcurrencyErrors.Translate(ex.Entries.First().Entity.GetType()) is { } error)
         {

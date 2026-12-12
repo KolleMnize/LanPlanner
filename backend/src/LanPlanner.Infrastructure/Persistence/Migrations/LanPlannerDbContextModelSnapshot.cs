@@ -113,7 +113,62 @@ namespace LanPlanner.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("GameId");
                         });
 
+                    b.OwnsMany("LanPlanner.Domain.Games.GameOwner", "Owners", b1 =>
+                        {
+                            b1.Property<Guid>("GameId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("UserId")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("GameId", "UserId");
+
+                            b1.HasIndex("UserId");
+
+                            b1.ToTable("game_owners", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("GameId");
+
+                            b1.HasOne("LanPlanner.Domain.Users.User", null)
+                                .WithMany()
+                                .HasForeignKey("UserId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired();
+                        });
+
+                    b.OwnsMany("LanPlanner.Domain.Games.Rating", "Ratings", b1 =>
+                        {
+                            b1.Property<Guid>("GameId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("UserId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("Stars")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("GameId", "UserId");
+
+                            b1.HasIndex("UserId");
+
+                            b1.ToTable("game_ratings", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("GameId");
+
+                            b1.HasOne("LanPlanner.Domain.Users.User", null)
+                                .WithMany()
+                                .HasForeignKey("UserId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired();
+                        });
+
                     b.Navigation("GameModes");
+
+                    b.Navigation("Owners");
+
+                    b.Navigation("Ratings");
                 });
 #pragma warning restore 612, 618
         }

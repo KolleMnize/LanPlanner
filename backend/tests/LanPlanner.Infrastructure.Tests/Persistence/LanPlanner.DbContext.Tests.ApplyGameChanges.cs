@@ -1,4 +1,5 @@
 using LanPlanner.Domain.Games;
+using LanPlanner.Domain.Users;
 using LanPlanner.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -130,5 +131,68 @@ public partial class LanPlannerDbContextTests
         // assert
         var entry = context.Entry(game);
         Assert.AreEqual(EntityState.Deleted, entry.State);
+    }
+
+    [TestMethod]
+    public void ApplyGameChanges_RatingAdded_GameStaysUnchanged()
+    {
+        // arrange
+        using var context = CreateContext();
+
+        var game = TestData.GameTestData.CreateGame();
+        context.Attach(game);
+        var userId = UserId.Create(Guid.NewGuid()).Value;
+        var stars = Stars.Create(5).Value;
+        game.Rate(userId, stars);
+
+        // act
+        context.ApplyGameChanges();
+
+        // assert
+        var entry = context.Entry(game);
+        Assert.AreEqual(EntityState.Unchanged, entry.State);
+    }
+
+    [TestMethod]
+    public void ApplyGameChanges_OwnerAdded_GameStaysUnchanged()
+    {
+        // arrange
+        using var context = CreateContext();
+
+        var game = TestData.GameTestData.CreateGame();
+        context.Attach(game);
+        var userId = UserId.Create(Guid.NewGuid()).Value;
+        game.ReportOwnership(userId);
+
+        // act
+        context.ApplyGameChanges();
+
+        // assert
+        var entry = context.Entry(game);
+        Assert.AreEqual(EntityState.Unchanged, entry.State);
+    }
+
+    [TestMethod]
+    public void ChangeRating_ReplacedRecord_TrackedWithoutConflict()
+    {
+        // arrange
+        using var context = CreateContext();
+
+        var game = TestData.GameTestData.CreateGame();
+        var userId = UserId.Create(Guid.NewGuid()).Value;
+        var stars = Stars.Create(5).Value;
+        game.Rate(userId, stars);
+        context.Attach(game);
+
+        // act
+        var newStars = Stars.Create(4).Value;
+        game.ChangeRating(userId, newStars);
+        context.ApplyGameChanges();
+
+        // assert
+        var entry = context.Entry(game);
+        Assert.AreEqual(EntityState.Unchanged, entry.State);
+        var ratingEntry = context.Entry(game.Ratings.Single(r => r.UserId == userId));
+        Assert.AreEqual(EntityState.Added, ratingEntry.State);
     }
 }

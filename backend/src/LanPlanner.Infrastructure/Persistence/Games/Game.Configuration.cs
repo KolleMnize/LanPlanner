@@ -1,4 +1,5 @@
 using LanPlanner.Domain.Games;
+using LanPlanner.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -50,7 +51,35 @@ public class GameConfiguration : IEntityTypeConfiguration<Game>
             .HasField("gameModes")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 
-        builder.Ignore(g => g.Ratings);   // Mapping in S11
-        builder.Ignore(g => g.Owners);    // Mapping in S11
+        builder.OwnsMany(g => g.Ratings, ratings =>
+        {
+            ratings.ToTable("game_ratings");
+            ratings.WithOwner().HasForeignKey("GameId");
+            ratings.HasKey("GameId", nameof(Rating.UserId));
+            ratings.Property(r => r.UserId).HasConversion(id => id.Value, value => UserId.Create(value).Value);
+            ratings.Property(r => r.Stars).HasConversion(stars => stars.Value, value => Stars.Create(value).Value);
+            ratings.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(r => r.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Navigation(g => g.Ratings)
+            .HasField("ratings")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.OwnsMany(o => o.Owners, owners =>
+        {
+            owners.ToTable("game_owners");
+            owners.WithOwner().HasForeignKey("GameId");
+            owners.HasKey("GameId", nameof(GameOwner.UserId));
+            owners.Property(o => o.UserId).HasConversion(id => id.Value, value => UserId.Create(value).Value);
+            owners.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(o => o.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Navigation(g => g.Owners)
+            .HasField("owners")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
