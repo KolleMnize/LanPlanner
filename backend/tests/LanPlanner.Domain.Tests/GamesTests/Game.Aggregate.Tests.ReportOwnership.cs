@@ -16,7 +16,7 @@ public partial class GameAggregateTests
 
         Assert.IsFalse(result.IsError);
         Assert.HasCount(1, game.Owners);
-        Assert.IsTrue(game.Owners.Contains(userId));
+        Assert.IsTrue(game.Owners.Any(o => o.UserId == userId));
         Assert.IsTrue(game.DomainEvents[0] is GameOwnershipReported gma && gma.GameId == game.Id && gma.UserId == userId);
     }
 
@@ -32,8 +32,8 @@ public partial class GameAggregateTests
 
         Assert.IsFalse(result.IsError);
         Assert.HasCount(2, game.Owners);
-        Assert.IsTrue(game.Owners.Contains(firstUserId));
-        Assert.IsTrue(game.Owners.Contains(secondUserId));
+        Assert.IsTrue(game.Owners.Any(o => o.UserId == firstUserId));
+        Assert.IsTrue(game.Owners.Any(o => o.UserId == secondUserId));
         Assert.IsTrue(game.DomainEvents[1] is GameOwnershipReported gma && gma.GameId == game.Id && gma.UserId == secondUserId);
     }
 

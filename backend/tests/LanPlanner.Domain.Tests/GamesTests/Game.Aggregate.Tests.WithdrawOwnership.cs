@@ -15,7 +15,7 @@ public partial class GameAggregateTests
         var result = game.WithdrawOwnership(userId);
 
         Assert.IsFalse(result.IsError);
-        Assert.IsFalse(game.Owners.Contains(userId));
+        Assert.IsFalse(game.Owners.Any(o => o.UserId == userId));
         Assert.IsTrue(game.DomainEvents[0] is GameOwnershipWithdrawn gow && gow.GameId == game.Id && gow.UserId == userId);
     }
 
@@ -32,8 +32,8 @@ public partial class GameAggregateTests
         var result = game.WithdrawOwnership(firstUserId);
 
         Assert.IsFalse(result.IsError);
-        Assert.IsFalse(game.Owners.Contains(firstUserId));
-        Assert.IsTrue(game.Owners.Contains(secondUserId));
+        Assert.IsFalse(game.Owners.Any(o => o.UserId == firstUserId));
+        Assert.IsTrue(game.Owners.Any(o => o.UserId == secondUserId));
         Assert.IsTrue(game.DomainEvents[0] is GameOwnershipWithdrawn gow && gow.GameId == game.Id && gow.UserId == firstUserId);
     }
 
@@ -49,7 +49,7 @@ public partial class GameAggregateTests
 
         Assert.IsFalse(withdrawResult.IsError);
         Assert.IsFalse(reportResult.IsError);
-        Assert.IsTrue(game.Owners.Contains(userId));
+        Assert.IsTrue(game.Owners.Any(o => o.UserId == userId));
         Assert.IsTrue(game.DomainEvents[0] is GameOwnershipWithdrawn gow && gow.GameId == game.Id && gow.UserId == userId);
         Assert.IsTrue(game.DomainEvents[1] is GameOwnershipReported gor && gor.GameId == game.Id && gor.UserId == userId);
     }
