@@ -149,4 +149,40 @@ public class GetGameHandlerTests
             Assert.AreEqual(gameToAdd.GameModes[i].MaxPlayers.Value, result.Value.Game.GameModes[i].MaxPlayers);
         }
     }
+
+    [TestMethod]
+    public async Task Handle_GameWithRatingsAndOwners_ReturnsRatingsAndOwners()
+    {
+        // arrange
+        var gameToAdd = GameTestData.CreateGame();
+
+        var firstUserId = UserId.Create(Guid.NewGuid());
+        var firststars = Stars.Create(5);
+        gameToAdd.Rate(firstUserId.Value, firststars.Value);
+
+        var secondUserId = UserId.Create(Guid.NewGuid());
+        var secondStars = Stars.Create(4);
+        gameToAdd.Rate(secondUserId.Value, secondStars.Value);
+
+        gameToAdd.ReportOwnership(firstUserId.Value);
+        gameToAdd.ReportOwnership(secondUserId.Value);
+
+        var actorProvider = new FakeActorProvider();
+        var gameRepo = new InMemoryGameRepository(gameToAdd);
+        var handler = new GetGameHandler(actorProvider, gameRepo);
+        var query = new GetGameQuery(gameToAdd.Id.Value);
+
+        // act
+        var result = await handler.Handle(query, CancellationToken.None);
+
+        // assert
+        Assert.IsFalse(result.IsError);
+        Assert.HasCount(2, result.Value.Game.Ratings);
+        Assert.HasCount(1, result.Value.Game.Ratings.Where(r => r.UserId == firstUserId.Value.Value && r.Stars == firststars.Value.Value));
+        Assert.HasCount(1, result.Value.Game.Ratings.Where(r => r.UserId == secondUserId.Value.Value && r.Stars == secondStars.Value.Value));
+        Assert.HasCount(2, result.Value.Game.Owners);
+        Assert.HasCount(1, result.Value.Game.Owners.Where(o => o == firstUserId.Value.Value));
+        Assert.HasCount(1, result.Value.Game.Owners.Where(o => o == secondUserId.Value.Value));
+        Assert.HasCount(gameToAdd.Owners.Count, result.Value.Game.Owners);
+    }
 }
