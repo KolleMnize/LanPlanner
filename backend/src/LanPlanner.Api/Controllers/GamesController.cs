@@ -82,7 +82,4 @@ public class GamesController(
         var result = await deleteGameHandler.Handle(new DeleteGameCommand(id), ct);
         return result.ToNoContent(this);
     }
-
-
-
 }

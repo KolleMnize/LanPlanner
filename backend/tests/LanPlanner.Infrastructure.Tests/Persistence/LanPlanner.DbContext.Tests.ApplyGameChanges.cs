@@ -121,6 +121,7 @@ public partial class LanPlannerDbContextTests
 
         var game = TestData.GameTestData.CreateGame();
         context.Attach(game);
+        game.Delete();
         context.Remove(game);
 
         // act

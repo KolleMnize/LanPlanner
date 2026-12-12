@@ -33,13 +33,13 @@ public class RemoveGameModeHandler(IActorProvider actorProvider, IGameRepository
         if (gameId.IsError)
             return gameId.Errors;
 
-        var game = await gameRepository.GetById(gameId.Value, ct);
-        if (game.IsError)
-            return game.Errors;
-
         var gameModeId = GameModeId.Create(command.GameModeId);
         if (gameModeId.IsError)
             return gameModeId.Errors;
+
+        var game = await gameRepository.GetById(gameId.Value, ct);
+        if (game.IsError)
+            return game.Errors;
 
         var removeResult = game.Value.RemoveMode(gameModeId.Value);
         if (removeResult.IsError)

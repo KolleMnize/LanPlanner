@@ -25,7 +25,7 @@ public class DeleteGameHandler(IActorProvider actorProvider, IGameRepository gam
     {
         var actor = await actorProvider.GetActor(ct);
         if (actor.IsError)
-            return actor.Errors.First();
+            return actor.Errors;
 
         if (!actor.Value.IsAdmin)
             return UserErrors.ActorNotAdmin;

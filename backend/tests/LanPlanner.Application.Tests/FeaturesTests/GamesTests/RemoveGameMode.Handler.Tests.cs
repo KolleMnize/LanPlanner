@@ -34,7 +34,7 @@ public class RemoveGameModeHandlerTests
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(UserErrors.ActorNotAuthenticated, result.Errors.First());
-        Assert.AreEqual(originalGameModeId, game.GameModes.First(g => g.Id == originalGameModeId).Id);
+        Assert.IsTrue(game.GameModes.Any(g => g.Id == originalGameModeId));
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -62,7 +62,7 @@ public class RemoveGameModeHandlerTests
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(UserErrors.ActorNotRegistered, result.Errors.First());
-        Assert.AreEqual(originalGameModeId, game.GameModes.First(g => g.Id == originalGameModeId).Id);
+        Assert.IsTrue(game.GameModes.Any(g => g.Id == originalGameModeId));
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -87,7 +87,7 @@ public class RemoveGameModeHandlerTests
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(UserErrors.ActorNotAdmin, result.Errors.First());
-        Assert.AreEqual(originalGameModeId, game.GameModes.First(g => g.Id == originalGameModeId).Id);
+        Assert.IsTrue(game.GameModes.Any(g => g.Id == originalGameModeId));
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -104,7 +104,7 @@ public class RemoveGameModeHandlerTests
         var originalGameMode = game.GameModes.First(g => g.IsDefault == false);
         var originalGameModeId = originalGameMode.Id;
 
-        var gameRepository = new InMemoryGameRepository([]);
+        var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
         var command = new RemoveGameModeCommand(Guid.Empty, originalGameModeId.Value);
         var handler = new RemoveGameModeHandler(actorProvider, gameRepository, unitOfWork);
@@ -115,7 +115,7 @@ public class RemoveGameModeHandlerTests
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.GameIdCannotBeEmpty, result.Errors.First());
-        Assert.AreEqual(originalGameModeId, game.GameModes.First(g => g.Id == originalGameModeId).Id);
+        Assert.IsTrue(game.GameModes.Any(g => g.Id == originalGameModeId));
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -143,7 +143,7 @@ public class RemoveGameModeHandlerTests
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.NotFound, result.Errors.First());
-        Assert.AreEqual(originalGameModeId, game.GameModes.First(g => g.Id == originalGameModeId).Id);
+        Assert.IsTrue(game.GameModes.Any(g => g.Id == originalGameModeId));
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -172,7 +172,7 @@ public class RemoveGameModeHandlerTests
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(Error.Unexpected(), result.Errors.First());
-        Assert.AreEqual(originalGameModeId, game.GameModes.First(g => g.Id == originalGameModeId).Id);
+        Assert.IsTrue(game.GameModes.Any(g => g.Id == originalGameModeId));
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -201,6 +201,7 @@ public class RemoveGameModeHandlerTests
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(Error.Unexpected(), result.Errors.First());
+        Assert.IsFalse(game.GameModes.Any(g => g.Id == originalGameModeId));
         Assert.AreEqual(1, unitOfWork.SaveChangesCalls);
     }
 
@@ -228,7 +229,7 @@ public class RemoveGameModeHandlerTests
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.GameModeIdCannotBeEmpty, result.Errors.First());
-        Assert.AreEqual(originalGameModeId, game.GameModes.First(g => g.Id == originalGameModeId).Id);
+        Assert.IsTrue(game.GameModes.Any(g => g.Id == originalGameModeId));
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -242,6 +243,8 @@ public class RemoveGameModeHandlerTests
         };
 
         var game = GameTestData.CreateGameWithMode();
+        var defaultGameMode = game.GameModes.First(g => g.IsDefault);
+        var defaultGameModeId = defaultGameMode.Id;
         var nonExistentGameModeId = Guid.NewGuid();
 
         var gameRepository = new InMemoryGameRepository([game]);
@@ -255,6 +258,7 @@ public class RemoveGameModeHandlerTests
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.GameModeNotFound, result.Errors.First());
+        Assert.IsTrue(game.GameModes.Any(g => g.Id == defaultGameModeId));
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -282,7 +286,7 @@ public class RemoveGameModeHandlerTests
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.DefaultModeCannotBeRemoved, result.Errors.First());
-        Assert.AreEqual(defaultGameModeId, game.GameModes.First(g => g.Id == defaultGameModeId).Id);
+        Assert.IsTrue(game.GameModes.Any(g => g.Id == defaultGameModeId));
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
