@@ -211,7 +211,6 @@ public class RateGameHandlerTests
         var actorId = actorProvider.ActorToReturn.Value.UserId;
 
         var game = GameTestData.CreateGame();
-        var originalRatings = game.Ratings;
         var otherUserId = UserId.Create(Guid.NewGuid()).Value;
         game.Rate(otherUserId, Stars.Create(5).Value);
 
@@ -239,7 +238,6 @@ public class RateGameHandlerTests
         var actorId = actorProvider.ActorToReturn.Value.UserId;
 
         var game = GameTestData.CreateGame();
-        var originalRatings = game.Ratings;
 
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
