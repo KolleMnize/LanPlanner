@@ -48,7 +48,7 @@ Setup, ports and tokens: `docs/umgebung-einrichten.md`. Debugging and manual tes
 
 ## 2. Architecture
 
-- Layers: Api → Application → Domain, Infrastructure → Domain. Domain references nothing.
+- Layers: Api → Application → Domain, Infrastructure → Application → Domain. Domain references nothing; Application references neither Api nor Infrastructure. Infrastructure uses Application only to implement read-query interfaces (e.g. `IGameCatalogQuery`).
 - Interfaces for persistence and events live in `Domain/SharedKernel` (`IBaseRepository`, `IUnitOfWork`, `IDomainEventDispatcher`, `IDomainEventHandler<T>`). `ICurrentUser` and `IActorProvider` live in Application. Implementations live outside the layer that owns the interface.
 - State-based persistence, no event sourcing. Aggregates collect events via `Raise`.
 - `EfUnitOfWork.SaveChanges` collects events of tracked aggregates, saves, clears the events, then dispatches them sequentially via `DomainEventDispatcher`. All handlers per event (`GetServices`). An exception in an event handler is logged; the remaining handlers still run and the command still reports success.
