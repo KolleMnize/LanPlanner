@@ -6,7 +6,7 @@ namespace LanPlanner.Domain.Tests.GamesTests;
 public partial class GameAggregateTests
 {
     [TestMethod]
-    public void AddMode_Valid_AddsModeAndRaisesEvent()
+    public void AddMode_Valid_AddsModeReturnsGameModeIdAndRaisesEvent()
     {
         var game = GameAggregateTestData.CreateMockedGame();
         string newModeName = "New Mode";
@@ -15,9 +15,11 @@ public partial class GameAggregateTests
         var result = game.AddMode(GameModeName.Create(newModeName).Value, MaxPlayers.Create(maxPlayers).Value);
 
         Assert.IsFalse(result.IsError);
-
-        Assert.AreEqual(newModeName, game.GameModes.First(m => m.Name.Value == newModeName).Name.Value);
-        Assert.AreEqual(maxPlayers, game.GameModes.First(m => m.Name.Value == newModeName).MaxPlayers.Value);
+        var gameModeId = result.Value;
+        var addedMode = game.GameModes.First(m => m.Id == gameModeId);
+        Assert.HasCount(2, game.GameModes);
+        Assert.AreEqual(newModeName, addedMode.Name.Value);
+        Assert.AreEqual(maxPlayers, addedMode.MaxPlayers.Value);
         Assert.IsTrue(game.DomainEvents[0] is GameModeAdded gma && gma.GameId == game.Id && gma.GameModeName == newModeName);
     }
 

@@ -103,7 +103,7 @@ public partial class LanPlannerDbContextTests
 
         var game = TestData.GameTestData.CreateGame();
         context.Attach(game);
-        game.Rename("RenamedGame");
+        game.Rename(GameName.Create("RenamedGame").Value);
 
         // act
         context.ApplyGameChanges();

@@ -17,11 +17,11 @@ internal class GameRepository(ILogger<GameRepository> logger, LanPlannerDbContex
         return result;
     }
 
-    public async Task<ErrorOr<bool>> IsNameTaken(GameName name, CancellationToken cancellationToken)
+    public async Task<ErrorOr<bool>> IsNameTaken(GameName name, GameId? excludeGameId, CancellationToken cancellationToken)
     {
         try
         {
-            return await DbContext.Set<Game>().AnyAsync(g => EF.Property<string>(g, "NameNormalized") == name.Normalized, cancellationToken);
+            return await DbContext.Set<Game>().AnyAsync(g => EF.Property<string>(g, "NameNormalized") == name.Normalized && g.Id != excludeGameId, cancellationToken);
         }
         catch (OperationCanceledException)
         {

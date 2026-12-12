@@ -5,7 +5,7 @@ namespace LanPlanner.Domain.Tests.GamesTests;
 
 public static class GameAssert
 {
-    public static void FailedWith(ErrorOr<Success> result, Game game, Error expected)
+    public static void FailedWith<T>(ErrorOr<T> result, Game game, Error expected)
     {
         Assert.IsTrue(result.IsError, "Expected an error, but the command succeeded.");
         Assert.AreEqual(expected.Code, result.FirstError.Code);

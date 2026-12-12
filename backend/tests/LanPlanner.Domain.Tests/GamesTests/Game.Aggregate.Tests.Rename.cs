@@ -13,13 +13,13 @@ public partial class GameAggregateTests
     public void Rename_Valid_UpdatesGameNameAndRaiseEvent()
     {
         var game = GameAggregateTestData.CreateMockedGame();
-        var newName = "New Game Name";
+        var newName = GameName.Create("New Game Name").Value;
 
         var result = game.Rename(newName);
 
         Assert.IsFalse(result.IsError);
-        Assert.AreEqual(newName, game.Name.Value);
-        Assert.IsTrue(game.DomainEvents[0] is GameRenamed gre && gre.GameId == game.Id && gre.Name == newName);
+        Assert.AreEqual(newName, game.Name);
+        Assert.IsTrue(game.DomainEvents[0] is GameRenamed gre && gre.GameId == game.Id && gre.Name == newName.Value);
     }
 
     [TestMethod]
@@ -27,13 +27,13 @@ public partial class GameAggregateTests
     {
         var game = GameAggregateTestData.CreateMockedGame();
         var originalName = game.Name.Value;
-        var newName = originalName.ToUpper();
+        var newName = GameName.Create(originalName.ToUpper()).Value;
 
         var result = game.Rename(newName);
 
         Assert.IsFalse(result.IsError);
-        Assert.AreEqual(newName, game.Name.Value);
-        Assert.IsTrue(game.DomainEvents[0] is GameRenamed gre && gre.GameId == game.Id && gre.Name == newName);
+        Assert.AreEqual(newName, game.Name);
+        Assert.IsTrue(game.DomainEvents[0] is GameRenamed gre && gre.GameId == game.Id && gre.Name == newName.Value);
     }
 
     [TestMethod]
@@ -42,7 +42,7 @@ public partial class GameAggregateTests
         var game = GameAggregateTestData.CreateMockedGame();
         var originalName = game.Name.Value;
 
-        var result = game.Rename(originalName);
+        var result = game.Rename(GameName.Create(originalName).Value);
 
         Assert.IsTrue(result.IsError);
 
@@ -54,25 +54,12 @@ public partial class GameAggregateTests
     {
         var game = GameAggregateTestData.CreateMockedGame();
         var originalName = game.Name.Value;
-        var newName = " " + originalName + " ";
+        var newName = GameName.Create(" " + originalName + " ").Value;
 
         var result = game.Rename(newName);
 
         Assert.IsTrue(result.IsError);
 
         GameAssert.FailedWith(result, game, GameErrors.GameNameUnchanged);
-    }
-
-    [TestMethod]
-    public void Rename_NameIsInvalid_ReturnsNameUnchanged()
-    {
-        var game = GameAggregateTestData.CreateMockedGame();
-        string newName = "";
-
-        var result = game.Rename(newName);
-
-        Assert.IsTrue(result.IsError);
-
-        GameAssert.FailedWith(result, game, GameErrors.NameRequired);
     }
 }
