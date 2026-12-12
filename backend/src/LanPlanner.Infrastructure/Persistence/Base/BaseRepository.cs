@@ -53,4 +53,23 @@ internal abstract class BaseRepository<TAggregate, TId>(ILogger<BaseRepository<T
             return Error.Unexpected("Repository.UnexpectedError", "An error occurred while attempting to retrieve an Aggregate by ID.");
         }
     }
+
+    public async Task<ErrorOr<Success>> Remove(TAggregate aggregate, CancellationToken cancellationToken)
+    {
+        try
+        {
+            DbContext.Set<TAggregate>().Remove(aggregate);
+            return Result.Success;
+        }
+        catch (OperationCanceledException)
+        {
+            logger.LogDebug("Operation was canceled while attempting to remove an Aggregate.");
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "An error occurred while attempting to remove an Aggregate.");
+            return Error.Unexpected("Repository.UnexpectedError", "An error occurred while attempting to remove an Aggregate.");
+        }
+    }
 }

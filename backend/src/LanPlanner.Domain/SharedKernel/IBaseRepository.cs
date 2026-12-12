@@ -16,7 +16,7 @@ public interface IBaseRepository<TAggregate, TId> where TAggregate : Aggregate<T
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>
     /// A success result wrapped in an ErrorOr result.
-    /// Possible error types: <see cref="ErrorType.Unexpected"/> and <see cref="ErrorType.Conflict"/>.
+    /// Possible error types: <see cref="ErrorType.Unexpected"/>.
     /// </returns>
     /// <exception cref="OperationCanceledException">Thrown if the operation is canceled.</exception>
     public Task<ErrorOr<Success>> Create(TAggregate aggregate, CancellationToken cancellationToken);
@@ -32,4 +32,16 @@ public interface IBaseRepository<TAggregate, TId> where TAggregate : Aggregate<T
     /// </returns>
     /// <exception cref="OperationCanceledException">Thrown if the operation is canceled.</exception>
     public Task<ErrorOr<TAggregate>> GetById(TId id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Tags an aggregate for removal from the repository.
+    /// </summary>
+    /// <param name="aggregate">The aggregate to remove from the repository.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>
+    /// A success result wrapped in an ErrorOr result.
+    /// Possible error types: <see cref="ErrorType.Unexpected"/>.
+    /// </returns>
+    /// <exception cref="OperationCanceledException">Thrown if the operation is canceled.</exception>
+    public Task<ErrorOr<Success>> Remove(TAggregate aggregate, CancellationToken cancellationToken);
 }

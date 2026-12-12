@@ -15,6 +15,7 @@ public class InMemoryUserRepository : IUserRepository
     public Error? GetByEmailError { get; set; }
     public Error? GetByIdError { get; set; }
     public Error? IsNameTakenError { get; set; }
+    public Error? RemoveError { get; set; }
 
     public InMemoryUserRepository()
     {
@@ -68,5 +69,14 @@ public class InMemoryUserRepository : IUserRepository
 
         var isTaken = users.Any(u => string.Equals(u.Name, name, StringComparison.OrdinalIgnoreCase));
         return isTaken;
+    }
+
+    public async Task<ErrorOr<Success>> Remove(User aggregate, CancellationToken cancellationToken)
+    {
+        if (RemoveError is not null)
+            return RemoveError.Value;
+
+        users.Remove(aggregate);
+        return Result.Success;
     }
 }
