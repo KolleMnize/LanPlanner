@@ -12,7 +12,7 @@ Talk to the user in German (informal, du). Explain new concepts briefly before u
 
 - Read `docs/plan/phase5.md` (sections 1 "Entscheidungen", 2 "Annahmen", 4 "Reihenfolge") and `AGENTS.md`.
 - Run `gh issue list --state open`, `gh pr list --state open` and `gh pr list --state merged --limit 30`.
-- A package is done when its PR is merged (match by branch name from the plan or by `Closes #…`). If a done package is not marked in the plan, propose marking it `**Erledigt <date> (#<pr>).**` in `docs/plan/phase5.md`. Only edit the plan after the admin agrees, and only that marker.
+- A package is done when its PR is merged (match by branch name from the plan or by `Closes #…`). `/review` normally sets the marker in the PR itself. If a merged package is still not marked in the plan, propose marking it `**Erledigt <date> (#<pr>).**` in `docs/plan/phase5.md`. Only edit the plan after the admin agrees, and only that marker.
 
 ## 2. Choose the next package
 

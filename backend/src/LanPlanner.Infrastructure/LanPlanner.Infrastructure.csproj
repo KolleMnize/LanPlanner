@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\LanPlanner.Domain\LanPlanner.Domain.csproj" />
+    <ProjectReference Include="..\LanPlanner.Application\LanPlanner.Application.csproj" />
   </ItemGroup>
 
   <ItemGroup>
