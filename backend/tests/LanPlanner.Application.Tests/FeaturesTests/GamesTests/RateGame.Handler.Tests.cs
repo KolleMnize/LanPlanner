@@ -127,6 +127,7 @@ public class RateGameHandlerTests
         //assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(Error.Unexpected(), result.Errors.First());
+        Assert.HasCount(0, game.Ratings);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 

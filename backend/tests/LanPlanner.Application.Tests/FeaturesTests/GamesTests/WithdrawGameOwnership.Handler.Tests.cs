@@ -175,6 +175,8 @@ public class WithdrawGameOwnershipHandlerTests
         var actorId = actorProvider.ActorToReturn.Value.UserId;
 
         var game = GameTestData.CreateGame();
+        var otherUserId = UserId.Create(Guid.NewGuid()).Value;
+        game.ReportOwnership(otherUserId);
 
         var gameRepository = new InMemoryGameRepository([game]);
         var unitOfWork = new FakeUnitOfWork();
@@ -187,8 +189,9 @@ public class WithdrawGameOwnershipHandlerTests
         //assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.ActorOwnershipNotFound, result.Errors.First());
-        Assert.HasCount(0, game.Owners);
+        Assert.HasCount(1, game.Owners);
         Assert.HasCount(0, game.Owners.Where(o => o.UserId == actorId));
+        Assert.HasCount(1, game.Owners.Where(o => o.UserId == otherUserId));
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 

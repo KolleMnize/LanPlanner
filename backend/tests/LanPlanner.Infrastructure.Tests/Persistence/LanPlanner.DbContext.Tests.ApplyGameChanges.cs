@@ -179,19 +179,20 @@ public partial class LanPlannerDbContextTests
         using var context = CreateContext();
 
         var game = TestData.GameTestData.CreateGame();
-        context.Attach(game);
         var userId = UserId.Create(Guid.NewGuid()).Value;
         var stars = Stars.Create(5).Value;
         game.Rate(userId, stars);
-        context.ApplyGameChanges();
+        context.Attach(game);
 
         // act
         var newStars = Stars.Create(4).Value;
-        game.Rate(userId, newStars);
+        game.ChangeRating(userId, newStars);
         context.ApplyGameChanges();
 
         // assert
         var entry = context.Entry(game);
         Assert.AreEqual(EntityState.Unchanged, entry.State);
+        var ratingEntry = context.Entry(game.Ratings.Single(r => r.UserId == userId));
+        Assert.AreEqual(EntityState.Added, ratingEntry.State);
     }
 }

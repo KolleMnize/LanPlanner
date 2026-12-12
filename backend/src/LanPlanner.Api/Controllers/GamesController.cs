@@ -114,7 +114,7 @@ public class GamesController(
         return result.ToNoContent(this);
     }
 
-    [HttpPost("{id:guid}/my-ownership", Name = "ReportGameOwnership")]
+    [HttpPut("{id:guid}/my-ownership", Name = "ReportGameOwnership")]
     public async Task<IActionResult> ReportGameOwnership(Guid id, CancellationToken ct)
     {
         var result = await reportGameOwnershipHandler.Handle(new ReportGameOwnershipCommand(id), ct);
