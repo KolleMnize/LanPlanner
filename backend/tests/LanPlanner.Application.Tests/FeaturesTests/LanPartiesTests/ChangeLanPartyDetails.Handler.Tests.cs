@@ -188,7 +188,7 @@ public class ChangeLanPartyDetailsHandlerTests
         var newStart = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(5);
         var newEnd = newStart.AddDays(2);
 
-        var command = new ChangeLanPartyDetailsCommand(lanParty.Id.Value, newName, newStart, newEnd);
+        var command = new ChangeLanPartyDetailsCommand(Guid.NewGuid(), newName, newStart, newEnd);
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -242,12 +242,10 @@ public class ChangeLanPartyDetailsHandlerTests
         var actorProvider = new FakeActorProvider();
         var actorId = actorProvider.ActorToReturn.Value.UserId;
 
-        var lanParty = LanPartyTestData.CreateLanParty(actorId);
+        var lanParty = LanPartyTestData.CreateEndedLanParty(actorId);
         var originalName = lanParty.Name;
         var originalStart = lanParty.Start;
         var originalEnd = lanParty.End;
-        lanParty.CloseVoting(actorId);
-        lanParty.EndParty(actorId);
         var lanPartyRepo = new InMemoryLanPartyRepository([lanParty]);
 
         var unitOfWork = new FakeUnitOfWork();

@@ -235,7 +235,6 @@ public class CreateLanPartyHandlerTests
         // Assert
         Assert.IsFalse(result.IsError);
         Assert.IsNotNull(result.Value);
-        Assert.IsInstanceOfType<Guid>(result.Value.LanPartyId);
         Assert.HasCount(1, lanPartyRepo.LanParties.Where(l => l.Id.Value == result.Value.LanPartyId));
         Assert.AreEqual(1, unitOfWork.SaveChangesCalls);
     }

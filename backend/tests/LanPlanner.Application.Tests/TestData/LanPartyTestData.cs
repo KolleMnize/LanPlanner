@@ -24,4 +24,18 @@ public static class LanPartyTestData
             endCleared
         ).Value;
     }
+
+    public static LanParty CreateEndedLanParty(UserId creator)
+    {
+        LanParty lanparty = CreateLanParty(creator);
+        var votingClosed = lanparty.CloseVoting(creator);
+        if (votingClosed.IsError)
+            throw new InvalidOperationException("Failed to close voting");
+
+        var ended = lanparty.EndParty(creator);
+        if (ended.IsError)
+            throw new InvalidOperationException("Failed to end party");
+
+        return lanparty;
+    }
 }
