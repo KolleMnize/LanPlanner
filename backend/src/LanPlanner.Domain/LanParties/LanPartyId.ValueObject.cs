@@ -17,4 +17,9 @@ public class LanPartyId : AggregateId
         return new LanPartyId(value);
     }
 
+    public static LanPartyId New()
+    {
+        return Create(Guid.NewGuid()).Value;
+    }
+
 }
