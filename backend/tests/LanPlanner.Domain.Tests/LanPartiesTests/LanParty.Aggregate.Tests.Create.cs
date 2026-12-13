@@ -13,50 +13,6 @@ namespace LanPlanner.Domain.Tests.LanPartiesTests;
 public partial class LanPartyAggregateTests
 {
     // Tests for error scenarios in the LanParty aggregate creation
-    [TestMethod]
-    public void Create_NameNull_ReturnsNameRequired()
-    {
-        var result = LanParty.Create(
-            LanPartyId.Create(Guid.NewGuid()).Value,
-            UserId.Create(Guid.NewGuid()).Value,
-            null!,
-            DateOnly.FromDateTime(DateTime.Now),
-            DateOnly.FromDateTime(DateTime.Now.AddDays(1))
-        );
-
-        Assert.IsTrue(result.IsError);
-        Assert.AreEqual(LanPartyErrors.NameRequired, result.FirstError);
-    }
-
-    [TestMethod]
-    public void Create_NameEmpty_ReturnsNameRequired()
-    {
-        var result = LanParty.Create(
-            LanPartyId.Create(Guid.NewGuid()).Value,
-            UserId.Create(Guid.NewGuid()).Value,
-            string.Empty,
-            DateOnly.FromDateTime(DateTime.Now),
-            DateOnly.FromDateTime(DateTime.Now.AddDays(1))
-        );
-
-        Assert.IsTrue(result.IsError);
-        Assert.AreEqual(LanPartyErrors.NameRequired, result.FirstError);
-    }
-
-    [TestMethod]
-    public void Create_NameWhitespace_ReturnsNameRequired()
-    {
-        var result = LanParty.Create(
-            LanPartyId.Create(Guid.NewGuid()).Value,
-            UserId.Create(Guid.NewGuid()).Value,
-            "   ",
-            DateOnly.FromDateTime(DateTime.Now),
-            DateOnly.FromDateTime(DateTime.Now.AddDays(1))
-        );
-
-        Assert.IsTrue(result.IsError);
-        Assert.AreEqual(LanPartyErrors.NameRequired, result.FirstError);
-    }
 
     [TestMethod]
     public void Create_EndBeforeStart_ReturnsEndBeforeStart()
@@ -64,7 +20,7 @@ public partial class LanPartyAggregateTests
         var result = LanParty.Create(
             LanPartyId.Create(Guid.NewGuid()).Value,
             UserId.Create(Guid.NewGuid()).Value,
-            "Test Lan Party",
+            LanPartyName.Create("Test Lan Party").Value,
             DateOnly.FromDateTime(DateTime.Now.AddDays(1)),
             DateOnly.FromDateTime(DateTime.Now)
         );
@@ -79,7 +35,7 @@ public partial class LanPartyAggregateTests
         var result = LanParty.Create(
             LanPartyId.Create(Guid.NewGuid()).Value,
             UserId.Create(Guid.NewGuid()).Value,
-            "Test Lan Party",
+            LanPartyName.Create("Test Lan Party").Value,
             DateOnly.FromDateTime(DateTime.Now),
             DateOnly.FromDateTime(DateTime.Now.AddDays(1))
         );
@@ -97,13 +53,13 @@ public partial class LanPartyAggregateTests
         var result = LanParty.Create(
             LanPartyId.Create(Guid.NewGuid()).Value,
             UserId.Create(Guid.NewGuid()).Value,
-            name,
+            LanPartyName.Create(name).Value,
             start,
             end
         );
 
         Assert.IsFalse(result.IsError);
-        Assert.AreEqual(name, result.Value.Name);
+        Assert.AreEqual(name, result.Value.Name.Value);
         Assert.AreEqual(start, result.Value.Start);
         Assert.AreEqual(end, result.Value.End);
     }
@@ -115,7 +71,7 @@ public partial class LanPartyAggregateTests
         var result = LanParty.Create(
             LanPartyId.Create(Guid.NewGuid()).Value,
             creatorId,
-            "Test Lan Party",
+            LanPartyName.Create("Test Lan Party").Value,
             DateOnly.FromDateTime(DateTime.Now),
             DateOnly.FromDateTime(DateTime.Now.AddDays(1))
         );
@@ -131,7 +87,7 @@ public partial class LanPartyAggregateTests
         var result = LanParty.Create(
             LanPartyId.Create(Guid.NewGuid()).Value,
             creatorId,
-            "Test Lan Party",
+            LanPartyName.Create("Test Lan Party").Value,
             DateOnly.FromDateTime(DateTime.Now),
             DateOnly.FromDateTime(DateTime.Now.AddDays(1))
         );
@@ -146,7 +102,7 @@ public partial class LanPartyAggregateTests
         var result = LanParty.Create(
             LanPartyId.Create(Guid.NewGuid()).Value,
             UserId.Create(Guid.NewGuid()).Value,
-            "Test Lan Party",
+            LanPartyName.Create("Test Lan Party").Value,
             DateOnly.FromDateTime(DateTime.Now),
             DateOnly.FromDateTime(DateTime.Now.AddDays(1))
         );
@@ -167,7 +123,7 @@ public partial class LanPartyAggregateTests
         var result = LanParty.Create(
             id,
             creator,
-            name,
+            LanPartyName.Create(name).Value,
             start,
             end
         );
