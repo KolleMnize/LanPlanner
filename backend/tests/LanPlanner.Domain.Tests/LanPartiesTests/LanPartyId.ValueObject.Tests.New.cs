@@ -5,7 +5,7 @@ namespace LanPlanner.Domain.Tests.LanPartiesTests;
 public partial class LanPartyIdValueObjectTests
 {
     [TestMethod]
-    public void New_ReturnsLanPartyId()
+    public void New_Called_ReturnsNonEmptyId()
     {
         //Act
         var result = LanPartyId.New();
@@ -13,6 +13,6 @@ public partial class LanPartyIdValueObjectTests
         //Assert
         Assert.IsNotNull(result);
         Assert.IsInstanceOfType(result, typeof(LanPartyId));
-        Assert.IsInstanceOfType(result.Value, typeof(Guid));
+        Assert.AreNotEqual(Guid.Empty, result.Value);
     }
 }

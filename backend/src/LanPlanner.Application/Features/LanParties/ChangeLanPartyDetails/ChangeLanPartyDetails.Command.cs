@@ -1,6 +1,6 @@
 using LanPlanner.Application.Interfaces;
 
-namespace LanPlanner.Application.Features.LanPartys.ChangeLanPartyDetails;
+namespace LanPlanner.Application.Features.LanParties.ChangeLanPartyDetails;
 
 /// <summary>
 /// Command to change the details of an existing LAN party.

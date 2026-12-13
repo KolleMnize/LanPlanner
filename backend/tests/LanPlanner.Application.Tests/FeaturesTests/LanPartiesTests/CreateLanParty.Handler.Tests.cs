@@ -1,10 +1,10 @@
 using ErrorOr;
-using LanPlanner.Application.Features.LanPartys.CreateLanParty;
+using LanPlanner.Application.Features.LanParties.CreateLanParty;
 using LanPlanner.Application.Tests.Fakes;
 using LanPlanner.Domain.LanParties;
 using LanPlanner.Domain.Users;
 
-namespace LanPlanner.Application.Tests.FeaturesTests.LanPartysTests;
+namespace LanPlanner.Application.Tests.FeaturesTests.LanPartiesTests;
 
 [TestClass]
 public class CreateLanPartyHandlerTests
@@ -236,6 +236,7 @@ public class CreateLanPartyHandlerTests
         Assert.IsFalse(result.IsError);
         Assert.IsNotNull(result.Value);
         Assert.IsInstanceOfType<Guid>(result.Value.LanPartyId);
+        Assert.HasCount(1, lanPartyRepo.LanParties.Where(l => l.Id.Value == result.Value.LanPartyId));
         Assert.AreEqual(1, unitOfWork.SaveChangesCalls);
     }
 

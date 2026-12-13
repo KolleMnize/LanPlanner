@@ -4,7 +4,7 @@ using LanPlanner.Application.Interfaces;
 using LanPlanner.Domain.LanParties;
 using LanPlanner.Domain.SharedKernel;
 
-namespace LanPlanner.Application.Features.LanPartys.ChangeLanPartyDetails;
+namespace LanPlanner.Application.Features.LanParties.ChangeLanPartyDetails;
 
 /// <summary>
 /// Handles the change of LAN party details.

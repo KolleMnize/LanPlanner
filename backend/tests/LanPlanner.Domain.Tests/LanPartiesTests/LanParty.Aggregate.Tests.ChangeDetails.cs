@@ -77,7 +77,7 @@ public partial class LanPartyAggregateTests
         var oldStart = lanParty.Start;
         var oldEnd = lanParty.End;
 
-        var newName = LanPartyName.Create("").Value;
+        var newName = LanPartyName.Create("ValidName").Value;
         var newStart = DateOnly.FromDateTime(DateTime.Now.AddDays(20));
         var newEnd = DateOnly.FromDateTime(DateTime.Now.AddDays(19));
         var result = lanParty.ChangeDetails(creator, newName, newStart, newEnd);

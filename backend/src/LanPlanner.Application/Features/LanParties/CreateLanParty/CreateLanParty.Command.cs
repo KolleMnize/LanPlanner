@@ -1,6 +1,6 @@
 using LanPlanner.Application.Interfaces;
 
-namespace LanPlanner.Application.Features.LanPartys.CreateLanParty;
+namespace LanPlanner.Application.Features.LanParties.CreateLanParty;
 
 /// <summary>
 /// Command to create a new LAN party.

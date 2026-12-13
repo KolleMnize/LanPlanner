@@ -1,11 +1,11 @@
 using ErrorOr;
-using LanPlanner.Application.Features.LanPartys.ChangeLanPartyDetails;
+using LanPlanner.Application.Features.LanParties.ChangeLanPartyDetails;
 using LanPlanner.Application.Tests.Fakes;
 using LanPlanner.Application.Tests.TestData;
 using LanPlanner.Domain.LanParties;
 using LanPlanner.Domain.Users;
 
-namespace LanPlanner.Application.Tests.FeaturesTests.LanPartysTests;
+namespace LanPlanner.Application.Tests.FeaturesTests.LanPartiesTests;
 
 [TestClass]
 public class ChangeLanPartyDetailsHandlerTests
@@ -20,7 +20,9 @@ public class ChangeLanPartyDetailsHandlerTests
         };
 
         var lanParty = LanPartyTestData.CreateLanParty(UserId.New());
-        var originalLanParty = lanParty;
+        var originalName = lanParty.Name;
+        var originalStart = lanParty.Start;
+        var originalEnd = lanParty.End;
         var lanPartyRepo = new InMemoryLanPartyRepository([lanParty]);
 
         var unitOfWork = new FakeUnitOfWork();
@@ -37,9 +39,9 @@ public class ChangeLanPartyDetailsHandlerTests
 
         // Assert
         Assert.AreEqual(UserErrors.ActorNotAuthenticated, result.FirstError);
-        Assert.AreEqual(originalLanParty.Name, lanParty.Name);
-        Assert.AreEqual(originalLanParty.Start, lanParty.Start);
-        Assert.AreEqual(originalLanParty.End, lanParty.End);
+        Assert.AreEqual(originalName, lanParty.Name);
+        Assert.AreEqual(originalStart, lanParty.Start);
+        Assert.AreEqual(originalEnd, lanParty.End);
         Assert.HasCount(1, lanPartyRepo.LanParties);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
@@ -54,7 +56,9 @@ public class ChangeLanPartyDetailsHandlerTests
         };
 
         var lanParty = LanPartyTestData.CreateLanParty(UserId.New());
-        var originalLanParty = lanParty;
+        var originalName = lanParty.Name;
+        var originalStart = lanParty.Start;
+        var originalEnd = lanParty.End;
         var lanPartyRepo = new InMemoryLanPartyRepository([lanParty]);
 
         var unitOfWork = new FakeUnitOfWork();
@@ -71,9 +75,9 @@ public class ChangeLanPartyDetailsHandlerTests
 
         // Assert
         Assert.AreEqual(UserErrors.ActorNotRegistered, result.FirstError);
-        Assert.AreEqual(originalLanParty.Name, lanParty.Name);
-        Assert.AreEqual(originalLanParty.Start, lanParty.Start);
-        Assert.AreEqual(originalLanParty.End, lanParty.End);
+        Assert.AreEqual(originalName, lanParty.Name);
+        Assert.AreEqual(originalStart, lanParty.Start);
+        Assert.AreEqual(originalEnd, lanParty.End);
         Assert.HasCount(1, lanPartyRepo.LanParties);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
@@ -86,7 +90,9 @@ public class ChangeLanPartyDetailsHandlerTests
         var actorId = actorProvider.ActorToReturn.Value.UserId;
 
         var lanParty = LanPartyTestData.CreateLanParty(actorId);
-        var originalLanParty = lanParty;
+        var originalName = lanParty.Name;
+        var originalStart = lanParty.Start;
+        var originalEnd = lanParty.End;
         var lanPartyRepo = new InMemoryLanPartyRepository([lanParty]);
 
         var unitOfWork = new FakeUnitOfWork();
@@ -103,9 +109,9 @@ public class ChangeLanPartyDetailsHandlerTests
 
         // Assert
         Assert.AreEqual(LanPartyErrors.LanPartyIdCannotBeEmpty, result.FirstError);
-        Assert.AreEqual(originalLanParty.Name, lanParty.Name);
-        Assert.AreEqual(originalLanParty.Start, lanParty.Start);
-        Assert.AreEqual(originalLanParty.End, lanParty.End);
+        Assert.AreEqual(originalName, lanParty.Name);
+        Assert.AreEqual(originalStart, lanParty.Start);
+        Assert.AreEqual(originalEnd, lanParty.End);
         Assert.HasCount(1, lanPartyRepo.LanParties);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
@@ -170,7 +176,9 @@ public class ChangeLanPartyDetailsHandlerTests
         var actorId = actorProvider.ActorToReturn.Value.UserId;
 
         var lanParty = LanPartyTestData.CreateLanParty(actorId);
-        var originalLanParty = lanParty;
+        var originalName = lanParty.Name;
+        var originalStart = lanParty.Start;
+        var originalEnd = lanParty.End;
         var lanPartyRepo = new InMemoryLanPartyRepository([lanParty]);
 
         var unitOfWork = new FakeUnitOfWork();
@@ -187,9 +195,9 @@ public class ChangeLanPartyDetailsHandlerTests
 
         // Assert
         Assert.AreEqual(LanPartyErrors.NameRequired, result.FirstError);
-        Assert.AreEqual(originalLanParty.Name, lanParty.Name);
-        Assert.AreEqual(originalLanParty.Start, lanParty.Start);
-        Assert.AreEqual(originalLanParty.End, lanParty.End);
+        Assert.AreEqual(originalName, lanParty.Name);
+        Assert.AreEqual(originalStart, lanParty.Start);
+        Assert.AreEqual(originalEnd, lanParty.End);
         Assert.HasCount(1, lanPartyRepo.LanParties);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
@@ -201,6 +209,9 @@ public class ChangeLanPartyDetailsHandlerTests
         var actorProvider = new FakeActorProvider();
 
         var lanParty = LanPartyTestData.CreateLanParty(UserId.New());
+        var originalName = lanParty.Name;
+        var originalStart = lanParty.Start;
+        var originalEnd = lanParty.End;
         var lanPartyRepo = new InMemoryLanPartyRepository([lanParty]);
 
         var unitOfWork = new FakeUnitOfWork();
@@ -217,9 +228,9 @@ public class ChangeLanPartyDetailsHandlerTests
 
         // Assert
         Assert.AreEqual(LanPartyErrors.NotAModerator, result.FirstError);
-        Assert.AreEqual(lanParty.Name, lanParty.Name);
-        Assert.AreEqual(lanParty.Start, lanParty.Start);
-        Assert.AreEqual(lanParty.End, lanParty.End);
+        Assert.AreEqual(originalName, lanParty.Name);
+        Assert.AreEqual(originalStart, lanParty.Start);
+        Assert.AreEqual(originalEnd, lanParty.End);
         Assert.HasCount(1, lanPartyRepo.LanParties);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
@@ -232,6 +243,9 @@ public class ChangeLanPartyDetailsHandlerTests
         var actorId = actorProvider.ActorToReturn.Value.UserId;
 
         var lanParty = LanPartyTestData.CreateLanParty(actorId);
+        var originalName = lanParty.Name;
+        var originalStart = lanParty.Start;
+        var originalEnd = lanParty.End;
         lanParty.CloseVoting(actorId);
         lanParty.EndParty(actorId);
         var lanPartyRepo = new InMemoryLanPartyRepository([lanParty]);
@@ -250,9 +264,9 @@ public class ChangeLanPartyDetailsHandlerTests
 
         // Assert
         Assert.AreEqual(LanPartyErrors.Ended, result.FirstError);
-        Assert.AreEqual(lanParty.Name, lanParty.Name);
-        Assert.AreEqual(lanParty.Start, lanParty.Start);
-        Assert.AreEqual(lanParty.End, lanParty.End);
+        Assert.AreEqual(originalName, lanParty.Name);
+        Assert.AreEqual(originalStart, lanParty.Start);
+        Assert.AreEqual(originalEnd, lanParty.End);
         Assert.HasCount(1, lanPartyRepo.LanParties);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
@@ -265,6 +279,9 @@ public class ChangeLanPartyDetailsHandlerTests
         var actorId = actorProvider.ActorToReturn.Value.UserId;
 
         var lanParty = LanPartyTestData.CreateLanParty(actorId);
+        var originalName = lanParty.Name;
+        var originalStart = lanParty.Start;
+        var originalEnd = lanParty.End;
         var lanPartyRepo = new InMemoryLanPartyRepository([lanParty]);
 
         var unitOfWork = new FakeUnitOfWork();
@@ -281,9 +298,9 @@ public class ChangeLanPartyDetailsHandlerTests
 
         // Assert
         Assert.AreEqual(LanPartyErrors.EndBeforeStart, result.FirstError);
-        Assert.AreEqual(lanParty.Name, lanParty.Name);
-        Assert.AreEqual(lanParty.Start, lanParty.Start);
-        Assert.AreEqual(lanParty.End, lanParty.End);
+        Assert.AreEqual(originalName, lanParty.Name);
+        Assert.AreEqual(originalStart, lanParty.Start);
+        Assert.AreEqual(originalEnd, lanParty.End);
         Assert.HasCount(1, lanPartyRepo.LanParties);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
@@ -316,9 +333,9 @@ public class ChangeLanPartyDetailsHandlerTests
 
         // Assert
         Assert.AreEqual(Error.Unexpected(), result.FirstError);
-        Assert.AreEqual(lanParty.Name, lanParty.Name);
-        Assert.AreEqual(lanParty.Start, lanParty.Start);
-        Assert.AreEqual(lanParty.End, lanParty.End);
+        Assert.AreEqual(newName, lanParty.Name.Value);
+        Assert.AreEqual(newStart, lanParty.Start);
+        Assert.AreEqual(newEnd, lanParty.End);
         Assert.HasCount(1, lanPartyRepo.LanParties);
         Assert.AreEqual(1, unitOfWork.SaveChangesCalls);
     }

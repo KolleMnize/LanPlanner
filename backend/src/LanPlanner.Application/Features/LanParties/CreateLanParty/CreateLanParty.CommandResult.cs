@@ -1,4 +1,4 @@
-namespace LanPlanner.Application.Features.LanPartys.CreateLanParty;
+namespace LanPlanner.Application.Features.LanParties.CreateLanParty;
 
 /// <summary>
 /// Result of creating a new LAN party.

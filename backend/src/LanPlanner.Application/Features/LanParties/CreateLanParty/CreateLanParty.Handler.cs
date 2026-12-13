@@ -4,7 +4,7 @@ using LanPlanner.Application.Interfaces;
 using LanPlanner.Domain.LanParties;
 using LanPlanner.Domain.SharedKernel;
 
-namespace LanPlanner.Application.Features.LanPartys.CreateLanParty;
+namespace LanPlanner.Application.Features.LanParties.CreateLanParty;
 
 /// <summary>
 /// Handler for creating a new LAN party.
