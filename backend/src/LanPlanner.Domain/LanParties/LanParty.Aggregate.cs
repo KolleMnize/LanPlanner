@@ -10,7 +10,7 @@ public class LanParty : Aggregate<LanPartyId>
 {
     private List<Participant> participants = [];
     private List<Proposal> proposals = [];
-    public string Name { get; private set; } = null!;
+    public LanPartyName Name { get; private set; } = null!;
     public DateOnly Start { get; private set; }
     public DateOnly End { get; private set; }
     public bool VotingIsOpen { get; private set; }
@@ -22,9 +22,9 @@ public class LanParty : Aggregate<LanPartyId>
 
     private LanParty() { } // Required by EF Core or other ORMs
 
-    public static ErrorOr<LanParty> Create(LanPartyId id, UserId creator, string name, DateOnly start, DateOnly end)
+    public static ErrorOr<LanParty> Create(LanPartyId id, UserId creator, LanPartyName name, DateOnly start, DateOnly end)
     {
-        var validationResult = ValidateDetails(name, start, end);
+        var validationResult = ValidateDetails(start, end);
         if (validationResult.IsError)
             return validationResult.Errors;
 
@@ -35,7 +35,7 @@ public class LanParty : Aggregate<LanPartyId>
             Start = start,
             End = end
         };
-        party.Raise(new LanPartyCreated(party.Id, party.Name, party.Start, party.End));
+        party.Raise(new LanPartyCreated(party.Id, party.Name.Value, party.Start, party.End));
 
         var creatorParticipant = party.AddParticipant(creator);
         party.AddModerator(creatorParticipant);
@@ -98,7 +98,7 @@ public class LanParty : Aggregate<LanPartyId>
         return Result.Success;
     }
 
-    public ErrorOr<Success> ChangeDetails(UserId actor, string name, DateOnly start, DateOnly end)
+    public ErrorOr<Success> ChangeDetails(UserId actor, LanPartyName name, DateOnly start, DateOnly end)
     {
         if (!IsModerator(actor))
             return LanPartyErrors.NotAModerator;
@@ -106,7 +106,7 @@ public class LanParty : Aggregate<LanPartyId>
         if (IsEnded)
             return LanPartyErrors.Ended;
 
-        var validationResult = ValidateDetails(name, start, end);
+        var validationResult = ValidateDetails(start, end);
         if (validationResult.IsError)
             return validationResult.Errors;
 
@@ -114,7 +114,7 @@ public class LanParty : Aggregate<LanPartyId>
         Start = start;
         End = end;
 
-        Raise(new LanPartyDetailsChanged(Id, Name, Start, End));
+        Raise(new LanPartyDetailsChanged(Id, Name.Value, Start, End));
         return Result.Success;
     }
 
@@ -304,18 +304,10 @@ public class LanParty : Aggregate<LanPartyId>
         return Result.Success;
     }
 
-    private static ErrorOr<Success> ValidateDetails(string name, DateOnly start, DateOnly end)
+    private static ErrorOr<Success> ValidateDetails(DateOnly start, DateOnly end)
     {
-        List<Error> errors = new List<Error>();
-
-        if (string.IsNullOrWhiteSpace(name))
-            errors.Add(LanPartyErrors.NameRequired);
-
         if (end < start)
-            errors.Add(LanPartyErrors.EndBeforeStart);
-
-        if (errors.Count > 0)
-            return errors;
+            return LanPartyErrors.EndBeforeStart;
 
         return Result.Success;
     }

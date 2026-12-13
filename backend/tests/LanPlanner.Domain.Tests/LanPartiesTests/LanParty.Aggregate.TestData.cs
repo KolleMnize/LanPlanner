@@ -13,7 +13,7 @@ internal static class LanPartyTestData
     {
         var id = LanPartyId.Create(Guid.NewGuid()).Value;
         var creator = moderator;
-        var name = "Mocked Lan Party";
+        var name = LanPartyName.Create("Mocked Lan Party").Value;
         var start = Start;
         var end = End;
         var party = LanParty.Create(id, creator, name, start, end).Value;
@@ -25,7 +25,7 @@ internal static class LanPartyTestData
     {
         var id = LanPartyId.Create(Guid.NewGuid()).Value;
         var creator = moderator;
-        var name = "Mocked Lan Party";
+        var name = LanPartyName.Create("Mocked Lan Party").Value;
         var start = Start;
         var end = End;
         var party = LanParty.Create(id, creator, name, start, end).Value;
@@ -38,7 +38,7 @@ internal static class LanPartyTestData
     {
         var id = LanPartyId.Create(Guid.NewGuid()).Value;
         var creator = moderator;
-        var name = "Mocked Lan Party";
+        var name = LanPartyName.Create("Mocked Lan Party").Value;
         var start = Start;
         var end = End;
         var party = LanParty.Create(id, creator, name, start, end).Value;

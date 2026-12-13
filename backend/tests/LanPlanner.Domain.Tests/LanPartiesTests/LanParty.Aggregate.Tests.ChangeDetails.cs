@@ -12,16 +12,16 @@ public partial class LanPartyAggregateTests
         var creator = UserId.Create(Guid.NewGuid()).Value;
         var lanParty = LanPartyTestData.CreateMockedLanParty(creator);
 
-        var newName = "New Name";
+        var newName = LanPartyName.Create("New Name").Value;
         var newStart = DateOnly.FromDateTime(DateTime.Now.AddDays(20));
         var newEnd = DateOnly.FromDateTime(DateTime.Now.AddDays(21));
         var result = lanParty.ChangeDetails(creator, newName, newStart, newEnd);
 
         Assert.IsFalse(result.IsError);
-        Assert.AreEqual("New Name", lanParty.Name);
+        Assert.AreEqual("New Name", lanParty.Name.Value);
         Assert.AreEqual(newStart, lanParty.Start);
         Assert.AreEqual(newEnd, lanParty.End);
-        Assert.IsTrue(lanParty.DomainEvents[0] is LanPartyDetailsChanged ld && ld.Name == newName && ld.Start == newStart && ld.End == newEnd);
+        Assert.IsTrue(lanParty.DomainEvents[0] is LanPartyDetailsChanged ld && ld.Name == newName.Value && ld.Start == newStart && ld.End == newEnd);
     }
 
     [TestMethod]
@@ -31,7 +31,7 @@ public partial class LanPartyAggregateTests
         var participant = UserId.Create(Guid.NewGuid()).Value;
         var lanParty = LanPartyTestData.CreateMockedLanPartyWithParticipant(creator, participant);
 
-        var newName = "New Name";
+        var newName = LanPartyName.Create("New Name").Value;
         var newStart = DateOnly.FromDateTime(DateTime.Now.AddDays(20));
         var newEnd = DateOnly.FromDateTime(DateTime.Now.AddDays(21));
         var result = lanParty.ChangeDetails(participant, newName, newStart, newEnd);
@@ -45,7 +45,7 @@ public partial class LanPartyAggregateTests
         var creator = UserId.Create(Guid.NewGuid()).Value;
         var lanParty = LanPartyTestData.CreateMockedLanPartyEnded(creator);
 
-        var newName = "New Name";
+        var newName = LanPartyName.Create("New Name").Value;
         var newStart = DateOnly.FromDateTime(DateTime.Now.AddDays(20));
         var newEnd = DateOnly.FromDateTime(DateTime.Now.AddDays(21));
         var result = lanParty.ChangeDetails(creator, newName, newStart, newEnd);
@@ -54,26 +54,12 @@ public partial class LanPartyAggregateTests
     }
 
     [TestMethod]
-    public void ChangeDetails_NameEmpty_ReturnsNameRequired()
-    {
-        var creator = UserId.Create(Guid.NewGuid()).Value;
-        var lanParty = LanPartyTestData.CreateMockedLanParty(creator);
-
-        var newName = "";
-        var newStart = DateOnly.FromDateTime(DateTime.Now.AddDays(20));
-        var newEnd = DateOnly.FromDateTime(DateTime.Now.AddDays(21));
-        var result = lanParty.ChangeDetails(creator, newName, newStart, newEnd);
-
-        LanPartyAssert.FailedWith(result, lanParty, LanPartyErrors.NameRequired);
-    }
-
-    [TestMethod]
     public void ChangeDetails_EndBeforeStart_ReturnsEndBeforeStart()
     {
         var creator = UserId.Create(Guid.NewGuid()).Value;
         var lanParty = LanPartyTestData.CreateMockedLanParty(creator);
 
-        var newName = "New Name";
+        var newName = LanPartyName.Create("New Name").Value;
         var newStart = DateOnly.FromDateTime(DateTime.Now.AddDays(20));
         var newEnd = DateOnly.FromDateTime(DateTime.Now.AddDays(19));
         var result = lanParty.ChangeDetails(creator, newName, newStart, newEnd);
@@ -87,17 +73,17 @@ public partial class LanPartyAggregateTests
         var creator = UserId.Create(Guid.NewGuid()).Value;
         var lanParty = LanPartyTestData.CreateMockedLanParty(creator);
 
-        var oldName = lanParty.Name;
+        var oldName = lanParty.Name.Value;
         var oldStart = lanParty.Start;
         var oldEnd = lanParty.End;
 
-        var newName = "";
+        var newName = LanPartyName.Create("ValidName").Value;
         var newStart = DateOnly.FromDateTime(DateTime.Now.AddDays(20));
         var newEnd = DateOnly.FromDateTime(DateTime.Now.AddDays(19));
         var result = lanParty.ChangeDetails(creator, newName, newStart, newEnd);
 
-        LanPartyAssert.FailedWith(result, lanParty, LanPartyErrors.NameRequired);
-        Assert.AreEqual(oldName, lanParty.Name);
+        LanPartyAssert.FailedWith(result, lanParty, LanPartyErrors.EndBeforeStart);
+        Assert.AreEqual(oldName, lanParty.Name.Value);
         Assert.AreEqual(oldStart, lanParty.Start);
         Assert.AreEqual(oldEnd, lanParty.End);
     }

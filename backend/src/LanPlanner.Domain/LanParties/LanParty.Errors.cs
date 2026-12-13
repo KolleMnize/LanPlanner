@@ -14,6 +14,10 @@ public static class LanPartyErrors
         code: "LanParty.NameRequired",
         description: "Name must not be empty.");
 
+    public static readonly Error NameTooLong = Error.Validation(
+        code: "LanParty.NameTooLong",
+        description: "Name must not exceed 100 characters.");
+
     public static readonly Error EndBeforeStart = Error.Validation(
         code: "LanParty.EndBeforeStart",
         description: "End date must not be before start date.");
@@ -21,6 +25,10 @@ public static class LanPartyErrors
     public static readonly Error Ended = Error.Conflict(
         code: "LanParty.Ended",
         description: "The LAN party has already ended.");
+
+    public static readonly Error NotFound = Error.NotFound(
+        code: "LanParty.NotFound",
+        description: "The LAN party was not found.");
 
     // Participant and moderator errors
     public static readonly Error AlreadyParticipant = Error.Conflict(
