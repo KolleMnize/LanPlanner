@@ -26,6 +26,10 @@ public static class LanPartyErrors
         code: "LanParty.Ended",
         description: "The LAN party has already ended.");
 
+    public static readonly Error NotFound = Error.NotFound(
+        code: "LanParty.NotFound",
+        description: "The LAN party was not found.");
+
     // Participant and moderator errors
     public static readonly Error AlreadyParticipant = Error.Conflict(
         code: "LanParty.AlreadyParticipant",
