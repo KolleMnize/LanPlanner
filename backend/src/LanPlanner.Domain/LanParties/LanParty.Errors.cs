@@ -30,6 +30,10 @@ public static class LanPartyErrors
         code: "LanParty.NotFound",
         description: "The LAN party was not found.");
 
+    public static readonly Error ConcurrentlyModified = Error.Conflict(
+        code: "LanParty.ConcurrentlyModified",
+        description: "The LAN party was concurrently modified.");
+
     // Participant and moderator errors
     public static readonly Error AlreadyParticipant = Error.Conflict(
         code: "LanParty.AlreadyParticipant",

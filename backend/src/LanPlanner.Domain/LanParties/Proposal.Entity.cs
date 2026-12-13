@@ -6,11 +6,11 @@ namespace LanPlanner.Domain.LanParties;
 public class Proposal
 {
     private List<Vote> _votes = [];
-    private List<UserId> _vetos = [];
+    private List<Veto> _vetos = [];
 
     public required GameModeId GameModeId { get; init; }
     internal IReadOnlyList<Vote> Votes => _votes.AsReadOnly();
-    internal IReadOnlyList<UserId> Vetos => _vetos.AsReadOnly();
+    internal IReadOnlyList<Veto> Vetos => _vetos.AsReadOnly();
 
     private Proposal() { } // Required by EF Core or other ORMs
 
@@ -25,9 +25,9 @@ public class Proposal
     internal Vote? FindVote(UserId userId)
         => _votes.FirstOrDefault(v => v.UserId == userId);
     internal void AddVeto(UserId userId)
-        => _vetos.Add(userId);
+        => _vetos.Add(new Veto(userId));
     internal bool HasVetoFrom(UserId userId)
-        => _vetos.Contains(userId);
+        => _vetos.Any(v => v.UserId == userId);
     internal void RemoveVeto(UserId userId)
-        => _vetos.Remove(userId);
+        => _vetos.RemoveAll(v => v.UserId == userId);
 }
