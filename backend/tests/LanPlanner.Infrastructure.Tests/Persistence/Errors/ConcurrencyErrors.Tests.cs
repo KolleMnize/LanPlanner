@@ -1,4 +1,5 @@
 using LanPlanner.Domain.Games;
+using LanPlanner.Domain.LanParties;
 using LanPlanner.Infrastructure.Persistence.Errors;
 
 namespace LanPlanner.Infrastructure.Tests.Persistence.Errors;
@@ -58,5 +59,59 @@ public class ConcurrencyErrorsTests
         // assert
         Assert.IsNotNull(result);
         Assert.AreEqual(GameErrors.ConcurrentlyModified, result);
+    }
+
+    [TestMethod]
+    public void Translate_LanParty_ReturnsConcurrentlyModified()
+    {
+        // act
+        var result = ConcurrencyErrors.Translate(typeof(LanParty));
+
+        // assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(LanPartyErrors.ConcurrentlyModified, result);
+    }
+
+    [TestMethod]
+    public void Translate_Participant_ReturnsConcurrentlyModified()
+    {
+        // act
+        var result = ConcurrencyErrors.Translate(typeof(Participant));
+
+        // assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(LanPartyErrors.ConcurrentlyModified, result);
+    }
+
+    [TestMethod]
+    public void Translate_Proposal_ReturnsConcurrentlyModified()
+    {
+        // act
+        var result = ConcurrencyErrors.Translate(typeof(Proposal));
+
+        // assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(LanPartyErrors.ConcurrentlyModified, result);
+    }
+
+    [TestMethod]
+    public void Translate_Vote_ReturnsConcurrentlyModified()
+    {
+        // act
+        var result = ConcurrencyErrors.Translate(typeof(Vote));
+
+        // assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(LanPartyErrors.ConcurrentlyModified, result);
+    }
+    [TestMethod]
+    public void Translate_Veto_ReturnsConcurrentlyModified()
+    {
+        // act
+        var result = ConcurrencyErrors.Translate(typeof(Veto));
+
+        // assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(LanPartyErrors.ConcurrentlyModified, result);
     }
 }
