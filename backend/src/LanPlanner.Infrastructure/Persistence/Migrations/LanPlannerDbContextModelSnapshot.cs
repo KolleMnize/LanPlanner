@@ -53,6 +53,57 @@ namespace LanPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("games", (string)null);
                 });
 
+            modelBuilder.Entity("LanPlanner.Domain.LanParties.LanParty", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("End")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsEnded")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateOnly>("Start")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("VotingIsOpen")
+                        .HasColumnType("boolean");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("lan_parties", (string)null);
+                });
+
+            modelBuilder.Entity("LanPlanner.Domain.LanParties.Participant", b =>
+                {
+                    b.Property<Guid>("LanPartyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsModerator")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("LanPartyId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("lan_party_participants", (string)null);
+                });
+
             modelBuilder.Entity("LanPlanner.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -169,6 +220,126 @@ namespace LanPlanner.Infrastructure.Persistence.Migrations
                     b.Navigation("Owners");
 
                     b.Navigation("Ratings");
+                });
+
+            modelBuilder.Entity("LanPlanner.Domain.LanParties.LanParty", b =>
+                {
+                    b.OwnsMany("LanPlanner.Domain.LanParties.Proposal", "proposals", b1 =>
+                        {
+                            b1.Property<Guid>("LanPartyId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("GameModeId")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("LanPartyId", "GameModeId");
+
+                            b1.ToTable("lan_party_proposals", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("LanPartyId");
+
+                            b1.OwnsMany("LanPlanner.Domain.LanParties.Veto", "_vetos", b2 =>
+                                {
+                                    b2.Property<Guid>("LanPartyId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<Guid>("GameModeId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<Guid>("UserId")
+                                        .HasColumnType("uuid");
+
+                                    b2.HasKey("LanPartyId", "GameModeId", "UserId");
+
+                                    b2.HasIndex("UserId");
+
+                                    b2.HasIndex("LanPartyId", "UserId")
+                                        .IsUnique()
+                                        .HasDatabaseName("IX_lan_party_vetos_LanPartyId_UserId");
+
+                                    b2.ToTable("lan_party_vetos", (string)null);
+
+                                    b2.HasOne("LanPlanner.Domain.Users.User", null)
+                                        .WithMany()
+                                        .HasForeignKey("UserId")
+                                        .OnDelete(DeleteBehavior.Restrict)
+                                        .IsRequired();
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("LanPartyId", "GameModeId");
+
+                                    b2.HasOne("LanPlanner.Domain.LanParties.Participant", null)
+                                        .WithMany()
+                                        .HasForeignKey("LanPartyId", "UserId")
+                                        .OnDelete(DeleteBehavior.Cascade)
+                                        .IsRequired();
+                                });
+
+                            b1.OwnsMany("LanPlanner.Domain.LanParties.Vote", "_votes", b2 =>
+                                {
+                                    b2.Property<Guid>("LanPartyId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<Guid>("GameModeId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<Guid>("UserId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<int>("Direction")
+                                        .HasColumnType("integer");
+
+                                    b2.HasKey("LanPartyId", "GameModeId", "UserId");
+
+                                    b2.HasIndex("UserId");
+
+                                    b2.HasIndex("LanPartyId", "UserId");
+
+                                    b2.ToTable("lan_party_votes", (string)null);
+
+                                    b2.HasOne("LanPlanner.Domain.Users.User", null)
+                                        .WithMany()
+                                        .HasForeignKey("UserId")
+                                        .OnDelete(DeleteBehavior.Restrict)
+                                        .IsRequired();
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("LanPartyId", "GameModeId");
+
+                                    b2.HasOne("LanPlanner.Domain.LanParties.Participant", null)
+                                        .WithMany()
+                                        .HasForeignKey("LanPartyId", "UserId")
+                                        .OnDelete(DeleteBehavior.Cascade)
+                                        .IsRequired();
+                                });
+
+                            b1.Navigation("_vetos");
+
+                            b1.Navigation("_votes");
+                        });
+
+                    b.Navigation("proposals");
+                });
+
+            modelBuilder.Entity("LanPlanner.Domain.LanParties.Participant", b =>
+                {
+                    b.HasOne("LanPlanner.Domain.LanParties.LanParty", null)
+                        .WithMany("participants")
+                        .HasForeignKey("LanPartyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LanPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LanPlanner.Domain.LanParties.LanParty", b =>
+                {
+                    b.Navigation("participants");
                 });
 #pragma warning restore 612, 618
         }

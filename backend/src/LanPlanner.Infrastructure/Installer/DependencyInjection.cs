@@ -1,4 +1,6 @@
 using LanPlanner.Infrastructure.Persistence;
+using LanPlanner.Domain.LanParties;
+using LanPlanner.Infrastructure.Persistence.LanParties;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using LanPlanner.Domain.Users;
@@ -19,5 +21,6 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IGameRepository, GameRepository>();
         services.AddScoped<IGameCatalogQuery, GameCatalogQuery>();
+        services.AddScoped<ILanPartyRepository, LanPartyRepository>();
     }
 }

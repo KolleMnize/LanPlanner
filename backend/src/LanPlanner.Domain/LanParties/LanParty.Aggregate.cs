@@ -416,7 +416,7 @@ public class LanParty : Aggregate<LanPartyId>
             Raise(new VoteRemoved(Id, vote.UserId, proposal.GameModeId, vote.Direction));
 
         foreach (var veto in proposal.Vetos)
-            Raise(new VetoRemoved(Id, veto, proposal.GameModeId));
+            Raise(new VetoRemoved(Id, veto.UserId, proposal.GameModeId));
     }
 
     private void RemoveParticipantInternal(Participant participant)
