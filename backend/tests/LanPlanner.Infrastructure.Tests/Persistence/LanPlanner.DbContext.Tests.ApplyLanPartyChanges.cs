@@ -33,9 +33,9 @@ public partial class LanPlannerDbContextTests
         using var context = CreateContext();
 
         LanParty lanParty = TestData.LanPartyTestData.CreateLanParty(UserId.New());
-        context.Attach(lanParty);
         UserId participant = UserId.New();
         Success join = lanParty.Join(participant).Value;
+        context.Attach(lanParty);
         Success leave = lanParty.Leave(participant).Value;
 
         // act
@@ -172,6 +172,28 @@ public partial class LanPlannerDbContextTests
         var entry = context.Entry(lanParty);
         Assert.AreEqual(EntityState.Modified, entry.State);
     }
+
+    [TestMethod]
+    public void ApplyLanPartyChanges_ProposalRemoved_LanPartyModified()
+    {
+        // arrange
+        using var context = CreateContext();
+
+        UserId creator = UserId.New();
+        LanParty lanParty = TestData.LanPartyTestData.CreateLanParty(creator);
+        GameModeId gameModeId = GameModeId.Create(Guid.NewGuid()).Value;
+        Success propose = lanParty.Propose(creator, gameModeId).Value;
+        context.Attach(lanParty);
+        Success remove = lanParty.RemoveProposal(creator, gameModeId).Value;
+
+        // act
+        context.ApplyLanPartyChanges();
+
+        // assert
+        var entry = context.Entry(lanParty);
+        Assert.AreEqual(EntityState.Modified, entry.State);
+    }
+
     [TestMethod]
     public void ChangeTracker_ParticipantRemovedFromLanParty_ParticipantDeleted()
     {

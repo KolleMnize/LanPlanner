@@ -49,7 +49,7 @@ public class LanPlannerDbContext : DbContext
     internal void ApplyLanPartyChanges()
     {
 
-        var affectedLanPartyIds = new HashSet<object?>();
+        var affectedLanPartyIds = new HashSet<LanPartyId>();
 
         foreach (var entry in ChangeTracker.Entries<Participant>())
         {
@@ -58,18 +58,19 @@ public class LanPlannerDbContext : DbContext
 
             if (moderatorChanged || moderatorLeft)
                 affectedLanPartyIds.Add(entry.State == EntityState.Deleted
-                    ? entry.Property("LanPartyId").OriginalValue
-                    : entry.Property("LanPartyId").CurrentValue);
+                    ? (LanPartyId)entry.Property("LanPartyId").OriginalValue
+                    : (LanPartyId)entry.Property("LanPartyId").CurrentValue);
         }
 
         foreach (var entry in ChangeTracker.Entries<Proposal>())
         {
             bool proposalAdded = entry.State == EntityState.Added;
+            bool proposalRemoved = entry.State == EntityState.Deleted;
 
-            if (proposalAdded)
+            if (proposalAdded || proposalRemoved)
                 affectedLanPartyIds.Add(entry.State == EntityState.Deleted
-                    ? entry.Property("LanPartyId").OriginalValue
-                    : entry.Property("LanPartyId").CurrentValue);
+                    ? (LanPartyId)entry.Property("LanPartyId").OriginalValue
+                    : (LanPartyId)entry.Property("LanPartyId").CurrentValue);
         }
 
         foreach (var entry in ChangeTracker.Entries<LanParty>())

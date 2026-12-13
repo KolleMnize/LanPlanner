@@ -1,4 +1,5 @@
 using LanPlanner.Domain.LanParties;
+using LanPlanner.Domain.Users;
 using LanPlanner.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,6 +27,7 @@ public class LanPartyConfigurationTests
 
         // Assert
         Assert.AreEqual("lan_parties", lanPartyType.GetTableName());
+        Assert.IsTrue(lanPartyType.GetProperties().First(p => p.Name == "xmin").IsConcurrencyToken);
         Assert.IsTrue(lanPartyType.GetProperties().Any(p => p.Name == "xmin"));
     }
 
@@ -121,9 +123,7 @@ public class LanPartyConfigurationTests
         var voteType = context.Model.FindEntityType(typeof(Vote))!;
         var foreignKeys = voteType.GetForeignKeys();
         var foreignKey = voteType.GetForeignKeys()
-            .FirstOrDefault(
-                fk => fk.Properties.Any(p => p.Name == "UserId")
-                && fk.Properties.Any(p => p.Name == "LanPartyId"));
+            .FirstOrDefault(fk => fk.PrincipalEntityType.ClrType == typeof(Participant));
 
         // Assert
         Assert.IsNotNull(foreignKey);
@@ -138,7 +138,8 @@ public class LanPartyConfigurationTests
 
         // Act
         var voteType = context.Model.FindEntityType(typeof(Vote))!;
-        var foreignKey = voteType.GetForeignKeys().FirstOrDefault(fk => fk.Properties.Any(p => p.Name == "UserId"));
+        var foreignKey = voteType.GetForeignKeys()
+            .FirstOrDefault(fk => fk.PrincipalEntityType.ClrType == typeof(User));
 
         // Assert
         Assert.IsNotNull(foreignKey);
@@ -175,6 +176,8 @@ public class LanPartyConfigurationTests
 
         // Assert
         Assert.IsNotNull(index);
+        Assert.AreEqual("IX_lan_party_vetos_LanPartyId_UserId", index.GetDatabaseName());
+        Assert.IsTrue(index.IsUnique);
         Assert.HasCount(2, index!.Properties);
         Assert.IsTrue(index.Properties.Any(p => p.Name == "LanPartyId"));
         Assert.IsTrue(index.Properties.Any(p => p.Name == "UserId"));
@@ -207,9 +210,8 @@ public class LanPartyConfigurationTests
         // Act
         var vetoType = context.Model.FindEntityType(typeof(Veto))!;
         var foreignKey = vetoType.GetForeignKeys()
-             .FirstOrDefault(
-                 fk => fk.Properties.Any(p => p.Name == "UserId")
-                 && fk.Properties.Any(p => p.Name == "LanPartyId"));
+            .FirstOrDefault(fk => fk.PrincipalEntityType.ClrType == typeof(Participant));
+
         // Assert
         Assert.IsNotNull(foreignKey);
         Assert.AreEqual(DeleteBehavior.Cascade, foreignKey.DeleteBehavior);
@@ -223,10 +225,26 @@ public class LanPartyConfigurationTests
 
         // Act
         var vetoType = context.Model.FindEntityType(typeof(Veto))!;
-        var foreignKey = vetoType.GetForeignKeys().FirstOrDefault(fk => fk.Properties.Any(p => p.Name == "UserId"));
+        var foreignKey = vetoType.GetForeignKeys()
+            .FirstOrDefault(fk => fk.PrincipalEntityType.ClrType == typeof(User));
 
         // Assert
         Assert.IsNotNull(foreignKey);
         Assert.AreEqual(DeleteBehavior.Restrict, foreignKey.DeleteBehavior);
+    }
+
+    [TestMethod]
+    public void Model_Participants_NavigationIsAutoIncluded()
+    {
+        // Arrange
+        using var context = CreateContext();
+
+        // Act
+        var lanPartyType = context.Model.FindEntityType(typeof(LanParty))!;
+        var navigation = lanPartyType.FindNavigation("participants");
+
+        // Assert
+        Assert.IsNotNull(navigation);
+        Assert.IsTrue(navigation.IsEagerLoaded);
     }
 }
