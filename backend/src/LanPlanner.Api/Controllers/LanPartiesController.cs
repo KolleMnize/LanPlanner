@@ -1,6 +1,10 @@
 using LanPlanner.Api.Extensions;
 using LanPlanner.Application.Features.LanParties.ChangeLanPartyDetails;
 using LanPlanner.Application.Features.LanParties.CreateLanParty;
+using LanPlanner.Application.Features.LanParties.JoinLanParty;
+using LanPlanner.Application.Features.LanParties.LeaveLanParty;
+using LanPlanner.Application.Features.LanParties.AppointLanPartyModerator;
+using LanPlanner.Application.Features.LanParties.DismissLanPartyModerator;
 using LanPlanner.Application.Features.LanParties.GetLanParty;
 using LanPlanner.Application.Features.LanParties.GetLanPartyList;
 using Microsoft.AspNetCore.Authorization;
@@ -15,7 +19,11 @@ public class LanPartiesController(
     CreateLanPartyHandler createLanPartyHandler,
     ChangeLanPartyDetailsHandler changeLanPartyDetailsHandler,
     GetLanPartyHandler getLanPartyHandler,
-    GetLanPartyListHandler getLanPartyListHandler
+    GetLanPartyListHandler getLanPartyListHandler,
+    JoinLanPartyHandler joinLanPartyHandler,
+    LeaveLanPartyHandler leaveLanPartyHandler,
+    AppointLanPartyModeratorHandler appointLanPartyModeratorHandler,
+    DismissLanPartyModeratorHandler dismissLanPartyModeratorHandler
     ) : ControllerBase
 {
     [HttpPost(Name = "CreateLanParty")]
@@ -48,4 +56,31 @@ public class LanPartiesController(
         return result.ToOk(this);
     }
 
+    [HttpPut("{id:guid}/my-participation", Name = "JoinLanParty")]
+    public async Task<IActionResult> Join(Guid id, CancellationToken ct)
+    {
+        var result = await joinLanPartyHandler.Handle(new JoinLanPartyCommand(id), ct);
+        return result.ToNoContent(this);
+    }
+
+    [HttpDelete("{id:guid}/my-participation", Name = "LeaveLanParty")]
+    public async Task<IActionResult> Leave(Guid id, CancellationToken ct)
+    {
+        var result = await leaveLanPartyHandler.Handle(new LeaveLanPartyCommand(id), ct);
+        return result.ToNoContent(this);
+    }
+
+    [HttpPut("{id:guid}/moderators/{userId:guid}", Name = "AppointLanPartyModerator")]
+    public async Task<IActionResult> AppointModerator(Guid id, Guid userId, CancellationToken ct)
+    {
+        var result = await appointLanPartyModeratorHandler.Handle(new AppointLanPartyModeratorCommand(id, userId), ct);
+        return result.ToNoContent(this);
+    }
+
+    [HttpDelete("{id:guid}/moderators/{userId:guid}", Name = "DismissLanPartyModerator")]
+    public async Task<IActionResult> DismissModerator(Guid id, Guid userId, CancellationToken ct)
+    {
+        var result = await dismissLanPartyModeratorHandler.Handle(new DismissLanPartyModeratorCommand(id, userId), ct);
+        return result.ToNoContent(this);
+    }
 }

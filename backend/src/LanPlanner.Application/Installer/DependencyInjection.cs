@@ -24,6 +24,10 @@ using LanPlanner.Application.Features.Games.WithdrawGameOwnership;
 using LanPlanner.Application.Features.Games.GetGameCatalog;
 using LanPlanner.Application.Features.LanParties.CreateLanParty;
 using LanPlanner.Application.Features.LanParties.ChangeLanPartyDetails;
+using LanPlanner.Application.Features.LanParties.JoinLanParty;
+using LanPlanner.Application.Features.LanParties.LeaveLanParty;
+using LanPlanner.Application.Features.LanParties.AppointLanPartyModerator;
+using LanPlanner.Application.Features.LanParties.DismissLanPartyModerator;
 using LanPlanner.Application.Features.LanParties.GetLanParty;
 using LanPlanner.Application.Features.LanParties.GetLanPartyList;
 
@@ -55,6 +59,10 @@ public class DependencyInjection
 
         services.AddScoped<CreateLanPartyHandler>();
         services.AddScoped<ChangeLanPartyDetailsHandler>();
+        services.AddScoped<JoinLanPartyHandler>();
+        services.AddScoped<LeaveLanPartyHandler>();
+        services.AddScoped<AppointLanPartyModeratorHandler>();
+        services.AddScoped<DismissLanPartyModeratorHandler>();
         services.AddScoped<GetLanPartyHandler>();
         services.AddScoped<GetLanPartyListHandler>();
     }
