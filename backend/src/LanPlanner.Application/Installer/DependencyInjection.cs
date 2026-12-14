@@ -28,6 +28,9 @@ using LanPlanner.Application.Features.LanParties.JoinLanParty;
 using LanPlanner.Application.Features.LanParties.LeaveLanParty;
 using LanPlanner.Application.Features.LanParties.AppointLanPartyModerator;
 using LanPlanner.Application.Features.LanParties.DismissLanPartyModerator;
+using LanPlanner.Application.Features.LanParties.OpenLanPartyVoting;
+using LanPlanner.Application.Features.LanParties.CloseLanPartyVoting;
+using LanPlanner.Application.Features.LanParties.EndLanParty;
 using LanPlanner.Application.Features.LanParties.GetLanParty;
 using LanPlanner.Application.Features.LanParties.GetLanPartyList;
 
@@ -63,6 +66,9 @@ public class DependencyInjection
         services.AddScoped<LeaveLanPartyHandler>();
         services.AddScoped<AppointLanPartyModeratorHandler>();
         services.AddScoped<DismissLanPartyModeratorHandler>();
+        services.AddScoped<OpenLanPartyVotingHandler>();
+        services.AddScoped<CloseLanPartyVotingHandler>();
+        services.AddScoped<EndLanPartyHandler>();
         services.AddScoped<GetLanPartyHandler>();
         services.AddScoped<GetLanPartyListHandler>();
     }
