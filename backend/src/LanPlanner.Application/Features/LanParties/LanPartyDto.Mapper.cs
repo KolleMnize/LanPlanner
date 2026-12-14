@@ -1,4 +1,3 @@
-using System;
 using LanPlanner.Domain.LanParties;
 
 namespace LanPlanner.Application.Features.LanParties;
