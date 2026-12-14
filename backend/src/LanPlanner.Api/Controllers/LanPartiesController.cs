@@ -1,0 +1,51 @@
+using LanPlanner.Api.Extensions;
+using LanPlanner.Application.Features.LanParties.ChangeLanPartyDetails;
+using LanPlanner.Application.Features.LanParties.CreateLanParty;
+using LanPlanner.Application.Features.LanParties.GetLanParty;
+using LanPlanner.Application.Features.LanParties.GetLanPartyList;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace LanPlanner.Api.Controllers;
+
+[ApiController]
+[Authorize]
+[Route("api/lan-parties")]
+public class LanPartiesController(
+    CreateLanPartyHandler createLanPartyHandler,
+    ChangeLanPartyDetailsHandler changeLanPartyDetailsHandler,
+    GetLanPartyHandler getLanPartyHandler,
+    GetLanPartyListHandler getLanPartyListHandler
+    ) : ControllerBase
+{
+    [HttpPost(Name = "CreateLanParty")]
+    public async Task<IActionResult> Create([FromBody] CreateLanPartyRequest request, CancellationToken ct)
+    {
+        var result = await createLanPartyHandler.Handle(
+            new CreateLanPartyCommand(request.Name!, request.Start, request.End), ct);
+        return result.ToCreatedAtAction(this, nameof(GetById), r => new { id = r.LanPartyId });
+    }
+
+    [HttpPut("{id:guid}", Name = "ChangeLanPartyDetails")]
+    public async Task<IActionResult> ChangeLanPartyDetails(Guid id, [FromBody] ChangeLanPartyDetailsRequest request, CancellationToken ct)
+    {
+        var result = await changeLanPartyDetailsHandler.Handle(
+            new ChangeLanPartyDetailsCommand(id, request.Name!, request.Start, request.End), ct);
+        return result.ToNoContent(this);
+    }
+
+    [HttpGet("{id:guid}", Name = "GetLanParty")]
+    public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
+    {
+        var result = await getLanPartyHandler.Handle(new GetLanPartyQuery(id), ct);
+        return result.ToOk(this);
+    }
+
+    [HttpGet(Name = "GetLanParties")]
+    public async Task<IActionResult> GetLanParties(CancellationToken ct)
+    {
+        var result = await getLanPartyListHandler.Handle(new GetLanPartyListQuery(), ct);
+        return result.ToOk(this);
+    }
+
+}
