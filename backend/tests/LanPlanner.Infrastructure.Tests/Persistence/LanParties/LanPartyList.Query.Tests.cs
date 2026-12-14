@@ -35,4 +35,41 @@ public class LanPartyListQueryTests
         Assert.IsFalse(string.IsNullOrWhiteSpace(sql));
     }
 
+    [TestMethod]
+    public void BuildQuery_ValidActor_OrdersByStartDescendingThenName()
+    {
+        // Arrange
+        using var context = CreateContext();
+        var query = CreateQuery(context);
+        var actorId = UserId.Create(Guid.NewGuid()).Value;
+
+        // Act
+        var sql = query.BuildQuery(actorId).ToQueryString();
+
+        // Assert
+        var orderByIndex = sql.IndexOf("ORDER BY", StringComparison.Ordinal);
+        Assert.IsGreaterThanOrEqualTo(0, orderByIndex, sql);
+        var orderBy = sql[orderByIndex..];
+        var startIndex = orderBy.IndexOf("\"Start\" DESC", StringComparison.Ordinal);
+        var nameIndex = orderBy.IndexOf("\"Name\"", StringComparison.Ordinal);
+        Assert.IsGreaterThanOrEqualTo(0, startIndex, sql);
+        Assert.IsGreaterThan(startIndex, nameIndex, sql);
+    }
+
+    [TestMethod]
+    public void BuildQuery_ValidActor_ChecksParticipationOfActor()
+    {
+        // Arrange
+        using var context = CreateContext();
+        var query = CreateQuery(context);
+        var actorId = UserId.Create(Guid.NewGuid()).Value;
+
+        // Act
+        var sql = query.BuildQuery(actorId).ToQueryString();
+
+        // Assert
+        StringAssert.Contains(sql, "EXISTS");
+        StringAssert.Contains(sql, "lan_party_participants");
+        StringAssert.Contains(sql, "\"UserId\"");
+    }
 }

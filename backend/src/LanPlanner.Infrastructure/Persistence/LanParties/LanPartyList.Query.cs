@@ -29,7 +29,7 @@ internal class LanPartyListQuery(LanPlannerDbContext dbContext, ILogger<LanParty
         }
         catch (OperationCanceledException)
         {
-            logger.LogDebug("Operation was canceled while attempting to get the game catalog for actor {ActorId}", actorId);
+            logger.LogDebug("Operation was canceled while attempting to get the LAN party list for actor {ActorId}", actorId);
             throw;
         }
         catch (Exception ex)
@@ -48,7 +48,7 @@ internal class LanPartyListQuery(LanPlannerDbContext dbContext, ILogger<LanParty
     {
         return dbContext.Set<LanParty>()
             .AsNoTracking()
-            .OrderBy(lp => lp.Start)
+            .OrderByDescending(lp => lp.Start)
             .ThenBy(lp => lp.Name)
             .Select(lp => new
             {
