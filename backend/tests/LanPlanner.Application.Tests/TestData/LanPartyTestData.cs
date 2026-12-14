@@ -38,4 +38,24 @@ public static class LanPartyTestData
 
         return lanparty;
     }
+
+    public static LanParty CreateLanPartyWithParticipant(UserId creator, UserId participant)
+    {
+        LanParty lanParty = CreateLanParty(creator);
+        var joined = lanParty.Join(participant);
+        if (joined.IsError)
+            throw new InvalidOperationException("Failed to join party");
+
+        return lanParty;
+    }
+
+    public static LanParty CreateLanPartyWithModerator(UserId creator, UserId moderator)
+    {
+        LanParty lanParty = CreateLanPartyWithParticipant(creator, moderator);
+        var appointed = lanParty.AppointModerator(creator, moderator);
+        if (appointed.IsError)
+            throw new InvalidOperationException("Failed to appoint moderator");
+
+        return lanParty;
+    }
 }
