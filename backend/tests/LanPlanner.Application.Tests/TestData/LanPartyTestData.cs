@@ -39,6 +39,16 @@ public static class LanPartyTestData
         return lanparty;
     }
 
+    public static LanParty CreateLanPartyWithClosedVoting(UserId creator)
+    {
+        LanParty lanParty = CreateLanParty(creator);
+        var closed = lanParty.CloseVoting(creator);
+        if (closed.IsError)
+            throw new InvalidOperationException("Failed to close voting");
+
+        return lanParty;
+    }
+
     public static LanParty CreateLanPartyWithParticipant(UserId creator, UserId participant)
     {
         LanParty lanParty = CreateLanParty(creator);
