@@ -117,7 +117,6 @@ public class GetLanPartyHandlerTests
         var actorProvider = new FakeActorProvider();
 
         var creatorId = UserId.Create(Guid.NewGuid()).Value;
-        var userId = UserId.Create(Guid.NewGuid()).Value;
         var lanParty = TestData.LanPartyTestData.CreateLanParty(creatorId);
 
         var repository = new InMemoryLanPartyRepository([lanParty]);
@@ -140,9 +139,7 @@ public class GetLanPartyHandlerTests
         var actorProvider = new FakeActorProvider();
         var actorId = actorProvider.ActorToReturn.Value.UserId;
 
-        var creatorId = UserId.Create(Guid.NewGuid()).Value;
-        var lanParty = TestData.LanPartyTestData.CreateLanParty(creatorId);
-        Success joinResult = lanParty.Join(actorId).Value;
+        var lanParty = TestData.LanPartyTestData.CreateEndedLanParty(actorId);
 
         Guid expectedLanId = lanParty.Id.Value;
         string expectedName = lanParty.Name.Value;
@@ -167,7 +164,6 @@ public class GetLanPartyHandlerTests
         Assert.AreEqual(expectedEnd, result.Value.LanParty.End);
         Assert.AreEqual(expectedVotingIsOpen, result.Value.LanParty.VotingIsOpen);
         Assert.AreEqual(expectedIsEnded, result.Value.LanParty.IsEnded);
-        Assert.IsFalse(result.IsError);
     }
 
     [TestMethod]
@@ -189,7 +185,6 @@ public class GetLanPartyHandlerTests
         var result = await handler.Handle(query);
 
         // Assert
-        var loadedParticipants = result.Value.LanParty.Participants;
         Assert.IsFalse(result.IsError);
         ParticipantDto[] expected =
         [
