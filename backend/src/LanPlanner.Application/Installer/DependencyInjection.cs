@@ -22,6 +22,10 @@ using LanPlanner.Application.Features.Games.RemoveGameRating;
 using LanPlanner.Application.Features.Games.ReportGameOwnership;
 using LanPlanner.Application.Features.Games.WithdrawGameOwnership;
 using LanPlanner.Application.Features.Games.GetGameCatalog;
+using LanPlanner.Application.Features.LanParties.CreateLanParty;
+using LanPlanner.Application.Features.LanParties.ChangeLanPartyDetails;
+using LanPlanner.Application.Features.LanParties.GetLanParty;
+using LanPlanner.Application.Features.LanParties.GetLanPartyList;
 
 namespace LanPlanner.Application.Installer;
 
@@ -48,5 +52,10 @@ public class DependencyInjection
         services.AddScoped<ReportGameOwnershipHandler>();
         services.AddScoped<WithdrawGameOwnershipHandler>();
         services.AddScoped<GetGameCatalogHandler>();
+
+        services.AddScoped<CreateLanPartyHandler>();
+        services.AddScoped<ChangeLanPartyDetailsHandler>();
+        services.AddScoped<GetLanPartyHandler>();
+        services.AddScoped<GetLanPartyListHandler>();
     }
 }
