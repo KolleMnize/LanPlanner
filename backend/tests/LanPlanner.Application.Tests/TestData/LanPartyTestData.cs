@@ -79,4 +79,34 @@ public static class LanPartyTestData
 
         return lanParty;
     }
+
+    public static LanParty CreateLanPartyWithProposalAndClosedVoting(UserId creator, GameModeId gameModeId)
+    {
+        LanParty lanParty = CreateLanPartyWithProposal(creator, gameModeId);
+        var closed = lanParty.CloseVoting(creator);
+        if (closed.IsError)
+            throw new InvalidOperationException("Failed to close voting");
+
+        return lanParty;
+    }
+
+    public static LanParty CreateLanPartyWithVote(UserId creator, GameModeId gameModeId, VoteDirection direction)
+    {
+        LanParty lanParty = CreateLanPartyWithProposal(creator, gameModeId);
+        var voted = lanParty.CastVote(creator, gameModeId, direction);
+        if (voted.IsError)
+            throw new InvalidOperationException("Failed to cast vote");
+
+        return lanParty;
+    }
+
+    public static LanParty CreateLanPartyWithVoteAndClosedVoting(UserId creator, GameModeId gameModeId, VoteDirection direction)
+    {
+        LanParty lanParty = CreateLanPartyWithVote(creator, gameModeId, direction);
+        var closed = lanParty.CloseVoting(creator);
+        if (closed.IsError)
+            throw new InvalidOperationException("Failed to close voting");
+
+        return lanParty;
+    }
 }
