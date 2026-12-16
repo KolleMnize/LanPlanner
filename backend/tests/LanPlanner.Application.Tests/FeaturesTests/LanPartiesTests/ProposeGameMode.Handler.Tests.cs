@@ -30,7 +30,7 @@ public class ProposeGameModeHandlerTests
 
         // Assert
         Assert.AreEqual(UserErrors.ActorNotRegistered, result.FirstError);
-        Assert.AreEqual(0, lanParty.Proposals.Count);
+        Assert.IsEmpty(lanParty.Proposals);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -54,7 +54,7 @@ public class ProposeGameModeHandlerTests
 
         // Assert
         Assert.AreEqual(LanPartyErrors.LanPartyIdCannotBeEmpty, result.FirstError);
-        Assert.AreEqual(0, lanParty.Proposals.Count);
+        Assert.IsEmpty(lanParty.Proposals);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -77,7 +77,7 @@ public class ProposeGameModeHandlerTests
 
         // Assert
         Assert.AreEqual(GameErrors.GameModeIdCannotBeEmpty, result.FirstError);
-        Assert.AreEqual(0, lanParty.Proposals.Count);
+        Assert.IsEmpty(lanParty.Proposals);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -101,7 +101,7 @@ public class ProposeGameModeHandlerTests
 
         // Assert
         Assert.AreEqual(LanPartyErrors.NotFound, result.FirstError);
-        Assert.AreEqual(0, lanParty.Proposals.Count);
+        Assert.IsEmpty(lanParty.Proposals);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -125,7 +125,7 @@ public class ProposeGameModeHandlerTests
 
         // Assert
         Assert.AreEqual(Error.Unexpected(), result.FirstError);
-        Assert.AreEqual(0, lanParty.Proposals.Count);
+        Assert.IsEmpty(lanParty.Proposals);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -148,7 +148,7 @@ public class ProposeGameModeHandlerTests
 
         // Assert
         Assert.AreEqual(GameErrors.GameModeNotFound, result.FirstError);
-        Assert.AreEqual(0, lanParty.Proposals.Count);
+        Assert.IsEmpty(lanParty.Proposals);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -172,7 +172,7 @@ public class ProposeGameModeHandlerTests
 
         // Assert
         Assert.AreEqual(Error.Unexpected(), result.FirstError);
-        Assert.AreEqual(0, lanParty.Proposals.Count);
+        Assert.IsEmpty(lanParty.Proposals);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -195,7 +195,7 @@ public class ProposeGameModeHandlerTests
 
         // Assert
         Assert.AreEqual(LanPartyErrors.NotAParticipant, result.FirstError);
-        Assert.AreEqual(0, lanParty.Proposals.Count);
+        Assert.IsEmpty(lanParty.Proposals);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
@@ -219,7 +219,7 @@ public class ProposeGameModeHandlerTests
 
         // Assert
         Assert.AreEqual(LanPartyErrors.VotingNotOpen, result.FirstError);
-        Assert.AreEqual(0, lanParty.Proposals.Count);
+        Assert.IsEmpty(lanParty.Proposals);
         Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
     }
 
