@@ -13,6 +13,8 @@ using LanPlanner.Application.Features.LanParties.RemoveLanPartyProposal;
 using LanPlanner.Application.Features.LanParties.CastLanPartyVote;
 using LanPlanner.Application.Features.LanParties.ChangeLanPartyVote;
 using LanPlanner.Application.Features.LanParties.RemoveLanPartyVote;
+using LanPlanner.Application.Features.LanParties.CastLanPartyVeto;
+using LanPlanner.Application.Features.LanParties.RemoveLanPartyVeto;
 using LanPlanner.Application.Features.LanParties.GetLanParty;
 using LanPlanner.Application.Features.LanParties.GetLanPartyList;
 using Microsoft.AspNetCore.Authorization;
@@ -39,7 +41,9 @@ public class LanPartiesController(
     RemoveLanPartyProposalHandler removeLanPartyProposalHandler,
     CastLanPartyVoteHandler castLanPartyVoteHandler,
     ChangeLanPartyVoteHandler changeLanPartyVoteHandler,
-    RemoveLanPartyVoteHandler removeLanPartyVoteHandler
+    RemoveLanPartyVoteHandler removeLanPartyVoteHandler,
+    CastLanPartyVetoHandler castLanPartyVetoHandler,
+    RemoveLanPartyVetoHandler removeLanPartyVetoHandler
     ) : ControllerBase
 {
     [HttpPost(Name = "CreateLanParty")]
@@ -154,6 +158,20 @@ public class LanPartiesController(
     public async Task<IActionResult> RemoveVote(Guid id, Guid gameModeId, CancellationToken ct)
     {
         var result = await removeLanPartyVoteHandler.Handle(new RemoveLanPartyVoteCommand(id, gameModeId), ct);
+        return result.ToNoContent(this);
+    }
+
+    [HttpPut("{id:guid}/my-veto", Name = "CastLanPartyVeto")]
+    public async Task<IActionResult> CastVeto(Guid id, [FromBody] CastLanPartyVetoRequest request, CancellationToken ct)
+    {
+        var result = await castLanPartyVetoHandler.Handle(new CastLanPartyVetoCommand(id, request.GameModeId), ct);
+        return result.ToNoContent(this);
+    }
+
+    [HttpDelete("{id:guid}/my-veto", Name = "RemoveLanPartyVeto")]
+    public async Task<IActionResult> RemoveVeto(Guid id, CancellationToken ct)
+    {
+        var result = await removeLanPartyVetoHandler.Handle(new RemoveLanPartyVetoCommand(id), ct);
         return result.ToNoContent(this);
     }
 }
