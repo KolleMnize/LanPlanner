@@ -139,7 +139,7 @@ public class LanPartiesController(
     public async Task<IActionResult> CastVote(Guid id, Guid gameModeId, [FromBody] CastLanPartyVoteRequest request, CancellationToken ct)
     {
         var result = await castLanPartyVoteHandler.Handle(
-            new CastLanPartyVoteCommand(id, gameModeId, request.Direction), ct);
+            new CastLanPartyVoteCommand(id, gameModeId, request.VoteDirection), ct);
         return result.ToNoContent(this);
     }
 

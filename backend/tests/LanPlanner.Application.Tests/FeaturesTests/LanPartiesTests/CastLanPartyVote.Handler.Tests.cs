@@ -24,7 +24,7 @@ public class CastLanPartyVoteHandlerTests
         var gameRepo = new InMemoryGameRepository(game);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CastLanPartyVoteHandler(actorProvider, lanPartyRepo, gameRepo, unitOfWork);
-        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Up);
+        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Up.Value);
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -48,7 +48,7 @@ public class CastLanPartyVoteHandlerTests
         var gameRepo = new InMemoryGameRepository(game);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CastLanPartyVoteHandler(actorProvider, lanPartyRepo, gameRepo, unitOfWork);
-        var command = new CastLanPartyVoteCommand(Guid.Empty, gameModeId.Value, VoteDirection.Up);
+        var command = new CastLanPartyVoteCommand(Guid.Empty, gameModeId.Value, VoteDirection.Up.Value);
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -72,7 +72,7 @@ public class CastLanPartyVoteHandlerTests
         var gameRepo = new InMemoryGameRepository(game);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CastLanPartyVoteHandler(actorProvider, lanPartyRepo, gameRepo, unitOfWork);
-        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, Guid.Empty, VoteDirection.Up);
+        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, Guid.Empty, VoteDirection.Up.Value);
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -120,7 +120,7 @@ public class CastLanPartyVoteHandlerTests
         var gameRepo = new InMemoryGameRepository(game);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CastLanPartyVoteHandler(actorProvider, lanPartyRepo, gameRepo, unitOfWork);
-        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, (VoteDirection)5);
+        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, 5);
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -144,7 +144,7 @@ public class CastLanPartyVoteHandlerTests
         var gameRepo = new InMemoryGameRepository(game);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CastLanPartyVoteHandler(actorProvider, lanPartyRepo, gameRepo, unitOfWork);
-        var command = new CastLanPartyVoteCommand(Guid.NewGuid(), gameModeId.Value, VoteDirection.Up);
+        var command = new CastLanPartyVoteCommand(Guid.NewGuid(), gameModeId.Value, VoteDirection.Up.Value);
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -168,7 +168,7 @@ public class CastLanPartyVoteHandlerTests
         var gameRepo = new InMemoryGameRepository(game);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CastLanPartyVoteHandler(actorProvider, lanPartyRepo, gameRepo, unitOfWork);
-        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Up);
+        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Up.Value);
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -193,7 +193,7 @@ public class CastLanPartyVoteHandlerTests
         var gameRepo = new InMemoryGameRepository(GameTestData.CreateGame());
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CastLanPartyVoteHandler(actorProvider, lanPartyRepo, gameRepo, unitOfWork);
-        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Up);
+        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Up.Value);
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -217,7 +217,7 @@ public class CastLanPartyVoteHandlerTests
         var gameRepo = new InMemoryGameRepository(game) { GameModeExistsError = Error.Unexpected() };
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CastLanPartyVoteHandler(actorProvider, lanPartyRepo, gameRepo, unitOfWork);
-        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Up);
+        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Up.Value);
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -242,7 +242,7 @@ public class CastLanPartyVoteHandlerTests
         var gameRepo = new InMemoryGameRepository(game);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CastLanPartyVoteHandler(actorProvider, lanPartyRepo, gameRepo, unitOfWork);
-        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Up);
+        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Up.Value);
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -266,7 +266,7 @@ public class CastLanPartyVoteHandlerTests
         var gameRepo = new InMemoryGameRepository(game);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CastLanPartyVoteHandler(actorProvider, lanPartyRepo, gameRepo, unitOfWork);
-        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Up);
+        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Up.Value);
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -290,7 +290,7 @@ public class CastLanPartyVoteHandlerTests
         var gameRepo = new InMemoryGameRepository(game);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CastLanPartyVoteHandler(actorProvider, lanPartyRepo, gameRepo, unitOfWork);
-        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Up);
+        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Up.Value);
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -314,7 +314,7 @@ public class CastLanPartyVoteHandlerTests
         var gameRepo = new InMemoryGameRepository(game);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CastLanPartyVoteHandler(actorProvider, lanPartyRepo, gameRepo, unitOfWork);
-        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Down);
+        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Down.Value);
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -338,7 +338,7 @@ public class CastLanPartyVoteHandlerTests
         var gameRepo = new InMemoryGameRepository(game);
         var unitOfWork = new FakeUnitOfWork { ErrorToReturn = Error.Unexpected() };
         var handler = new CastLanPartyVoteHandler(actorProvider, lanPartyRepo, gameRepo, unitOfWork);
-        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Up);
+        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Up.Value);
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -361,7 +361,7 @@ public class CastLanPartyVoteHandlerTests
         var gameRepo = new InMemoryGameRepository(game);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CastLanPartyVoteHandler(actorProvider, lanPartyRepo, gameRepo, unitOfWork);
-        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Up);
+        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Up.Value);
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -385,7 +385,7 @@ public class CastLanPartyVoteHandlerTests
         var gameRepo = new InMemoryGameRepository(game);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CastLanPartyVoteHandler(actorProvider, lanPartyRepo, gameRepo, unitOfWork);
-        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Down);
+        var command = new CastLanPartyVoteCommand(lanParty.Id.Value, gameModeId.Value, VoteDirection.Down.Value);
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);

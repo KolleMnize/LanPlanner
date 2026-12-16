@@ -38,8 +38,9 @@ public class CastLanPartyVoteHandler(IActorProvider actorProvider, ILanPartyRepo
         if (gameModeId.IsError)
             return gameModeId.Errors;
 
-        if (command.Direction is not { } direction || !Enum.IsDefined(direction))
-            return LanPartyErrors.InvalidVoteDirection;
+        var direction = VoteDirection.Create(command.VoteDirection);
+        if (direction.IsError)
+            return direction.Errors;
 
         var lanParty = await lanPartyRepository.GetById(lanPartyId.Value, ct);
         if (lanParty.IsError)
@@ -52,7 +53,7 @@ public class CastLanPartyVoteHandler(IActorProvider actorProvider, ILanPartyRepo
         if (!gameModeExists.Value)
             return GameErrors.GameModeNotFound;
 
-        var result = lanParty.Value.CastVote(actor.Value.UserId, gameModeId.Value, direction);
+        var result = lanParty.Value.CastVote(actor.Value.UserId, gameModeId.Value, direction.Value);
         if (result.IsError)
             return result.Errors;
 
