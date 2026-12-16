@@ -302,6 +302,33 @@ public class CastLanPartyVetoHandlerTests
     }
 
     [TestMethod]
+    public async Task Handle_AlreadyVetoedOtherMode_ReturnsAlreadyVetoed()
+    {
+        // Arrange
+        var actorProvider = new FakeActorProvider();
+        var actorId = actorProvider.ActorToReturn.Value.UserId;
+        var game = GameTestData.CreateGameWithMode();
+        var vetoedModeId = game.GameModes[0].Id;
+        var otherModeId = game.GameModes[1].Id;
+        var lanParty = LanPartyTestData.CreateLanPartyWithVeto(actorId, vetoedModeId);
+        if (lanParty.Propose(actorId, otherModeId).IsError)
+            throw new InvalidOperationException("Failed to propose second game mode");
+        var lanPartyRepo = new InMemoryLanPartyRepository(lanParty);
+        var gameRepo = new InMemoryGameRepository(game);
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new CastLanPartyVetoHandler(actorProvider, lanPartyRepo, gameRepo, unitOfWork);
+        var command = new CastLanPartyVetoCommand(lanParty.Id.Value, otherModeId.Value);
+
+        // Act
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        Assert.AreEqual(LanPartyErrors.AlreadyVetoed, result.FirstError);
+        Assert.AreEqual(vetoedModeId, lanParty.GetVeto(actorId));
+        Assert.AreEqual(0, unitOfWork.SaveChangesCalls);
+    }
+
+    [TestMethod]
     public async Task Handle_SaveChangesFails_ReturnsError()
     {
         // Arrange
