@@ -10,6 +10,9 @@ using LanPlanner.Application.Features.LanParties.CloseLanPartyVoting;
 using LanPlanner.Application.Features.LanParties.EndLanParty;
 using LanPlanner.Application.Features.LanParties.ProposeGameMode;
 using LanPlanner.Application.Features.LanParties.RemoveLanPartyProposal;
+using LanPlanner.Application.Features.LanParties.CastLanPartyVote;
+using LanPlanner.Application.Features.LanParties.ChangeLanPartyVote;
+using LanPlanner.Application.Features.LanParties.RemoveLanPartyVote;
 using LanPlanner.Application.Features.LanParties.GetLanParty;
 using LanPlanner.Application.Features.LanParties.GetLanPartyList;
 using Microsoft.AspNetCore.Authorization;
@@ -33,7 +36,10 @@ public class LanPartiesController(
     CloseLanPartyVotingHandler closeLanPartyVotingHandler,
     EndLanPartyHandler endLanPartyHandler,
     ProposeGameModeHandler proposeGameModeHandler,
-    RemoveLanPartyProposalHandler removeLanPartyProposalHandler
+    RemoveLanPartyProposalHandler removeLanPartyProposalHandler,
+    CastLanPartyVoteHandler castLanPartyVoteHandler,
+    ChangeLanPartyVoteHandler changeLanPartyVoteHandler,
+    RemoveLanPartyVoteHandler removeLanPartyVoteHandler
     ) : ControllerBase
 {
     [HttpPost(Name = "CreateLanParty")]
@@ -126,6 +132,28 @@ public class LanPartiesController(
     public async Task<IActionResult> RemoveProposal(Guid id, Guid gameModeId, CancellationToken ct)
     {
         var result = await removeLanPartyProposalHandler.Handle(new RemoveLanPartyProposalCommand(id, gameModeId), ct);
+        return result.ToNoContent(this);
+    }
+
+    [HttpPost("{id:guid}/proposals/{gameModeId:guid}/my-vote", Name = "CastLanPartyVote")]
+    public async Task<IActionResult> CastVote(Guid id, Guid gameModeId, [FromBody] CastLanPartyVoteRequest request, CancellationToken ct)
+    {
+        var result = await castLanPartyVoteHandler.Handle(
+            new CastLanPartyVoteCommand(id, gameModeId, request.Direction), ct);
+        return result.ToNoContent(this);
+    }
+
+    [HttpPut("{id:guid}/proposals/{gameModeId:guid}/my-vote", Name = "ChangeLanPartyVote")]
+    public async Task<IActionResult> ChangeVote(Guid id, Guid gameModeId, CancellationToken ct)
+    {
+        var result = await changeLanPartyVoteHandler.Handle(new ChangeLanPartyVoteCommand(id, gameModeId), ct);
+        return result.ToNoContent(this);
+    }
+
+    [HttpDelete("{id:guid}/proposals/{gameModeId:guid}/my-vote", Name = "RemoveLanPartyVote")]
+    public async Task<IActionResult> RemoveVote(Guid id, Guid gameModeId, CancellationToken ct)
+    {
+        var result = await removeLanPartyVoteHandler.Handle(new RemoveLanPartyVoteCommand(id, gameModeId), ct);
         return result.ToNoContent(this);
     }
 }
