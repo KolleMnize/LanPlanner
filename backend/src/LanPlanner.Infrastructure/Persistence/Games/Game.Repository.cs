@@ -34,4 +34,22 @@ internal class GameRepository(ILogger<GameRepository> logger, LanPlannerDbContex
             return Error.Unexpected("Repository.UnexpectedError", "An error occurred while attempting to check if a Game name is taken.");
         }
     }
+
+    public async Task<ErrorOr<bool>> GameModeExists(GameModeId gameModeId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await DbContext.Set<Game>().AnyAsync(g => g.GameModes.Any(m => m.Id == gameModeId), cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            logger.LogDebug("Operation was canceled while attempting to check if a GameMode exists.");
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "An error occurred while attempting to check if a GameMode exists.");
+            return Error.Unexpected("Repository.UnexpectedError", "An error occurred while attempting to check if a GameMode exists.");
+        }
+    }
 }

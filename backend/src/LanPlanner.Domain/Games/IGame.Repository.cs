@@ -13,4 +13,12 @@ public interface IGameRepository : IBaseRepository<Game, GameId>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A boolean indicating if the name is taken.</returns>
     Task<ErrorOr<bool>> IsNameTaken(GameName name, GameId? excludeGameId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Checks if a game mode exists in any game.
+    /// </summary>
+    /// <param name="gameModeId">The ID of the game mode to check.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A boolean indicating if the game mode exists.</returns>
+    Task<ErrorOr<bool>> GameModeExists(GameModeId gameModeId, CancellationToken cancellationToken);
 }
