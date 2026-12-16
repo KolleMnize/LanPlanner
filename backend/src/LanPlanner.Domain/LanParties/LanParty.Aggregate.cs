@@ -372,12 +372,9 @@ public class LanParty : Aggregate<LanPartyId>
     {
         proposal.AddVote(Vote.Create(userId, direction));
 
-        IDomainEvent domainEvent = direction switch
-        {
-            VoteDirection.Up => new GameModeUpvoted(Id, userId, proposal.GameModeId),
-            VoteDirection.Down => new GameModeDownvoted(Id, userId, proposal.GameModeId),
-            _ => throw new ArgumentOutOfRangeException(nameof(direction))
-        };
+        IDomainEvent domainEvent = direction == VoteDirection.Up
+            ? new GameModeUpvoted(Id, userId, proposal.GameModeId)
+            : new GameModeDownvoted(Id, userId, proposal.GameModeId);
         Raise(domainEvent);
     }
 
