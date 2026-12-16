@@ -52,6 +52,9 @@ public class LanPartyConfiguration : IEntityTypeConfiguration<LanParty>
                 votes.Property(v => v.UserId)
                     .HasConversion(id => id.Value, value => UserId.Create(value).Value)
                     .IsRequired();
+                votes.Property(v => v.Direction)
+                    .HasConversion(direction => direction.Value, value => VoteDirection.Create(value).Value)
+                    .IsRequired();
                 votes.HasOne<User>()
                     .WithMany()
                     .HasForeignKey(v => v.UserId)
