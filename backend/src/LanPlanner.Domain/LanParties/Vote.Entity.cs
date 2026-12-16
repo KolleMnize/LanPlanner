@@ -5,11 +5,11 @@ namespace LanPlanner.Domain.LanParties;
 public class Vote
 {
     public required UserId UserId { get; init; }
-    public VoteDirection Direction { get; private set; }
+    public VoteDirection Direction { get; private set; } = null!;
     private Vote() { } // Required by EF Core or other ORMs
 
     internal static Vote Create(UserId userId, VoteDirection direction)
         => new Vote { UserId = userId, Direction = direction };
 
-    internal void Flip() => Direction = Direction == VoteDirection.Up ? VoteDirection.Down : VoteDirection.Up;
+    internal void Flip() => Direction = Direction.Opposite();
 }

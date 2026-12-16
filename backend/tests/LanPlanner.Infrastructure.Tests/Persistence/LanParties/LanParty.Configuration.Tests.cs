@@ -147,6 +147,24 @@ public class LanPartyConfigurationTests
     }
 
     [TestMethod]
+    public void Model_Votes_DirectionConvertedToInteger()
+    {
+        // Arrange
+        using var context = CreateContext();
+
+        // Act
+        var voteType = context.Model.FindEntityType(typeof(Vote))!;
+        var converter = voteType.FindProperty(nameof(Vote.Direction))!.GetValueConverter();
+
+        // Assert
+        Assert.IsNotNull(converter);
+        Assert.AreEqual(typeof(int), converter.ProviderClrType);
+        Assert.AreEqual(0, converter.ConvertToProvider(VoteDirection.Up));
+        Assert.AreEqual(1, converter.ConvertToProvider(VoteDirection.Down));
+        Assert.AreEqual(VoteDirection.Down, converter.ConvertFromProvider(1));
+    }
+
+    [TestMethod]
     public void Model_Vetos_MappedWithCompositeKey()
     {
         // Arrange
