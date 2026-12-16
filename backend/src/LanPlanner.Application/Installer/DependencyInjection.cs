@@ -36,6 +36,8 @@ using LanPlanner.Application.Features.LanParties.RemoveLanPartyProposal;
 using LanPlanner.Application.Features.LanParties.CastLanPartyVote;
 using LanPlanner.Application.Features.LanParties.ChangeLanPartyVote;
 using LanPlanner.Application.Features.LanParties.RemoveLanPartyVote;
+using LanPlanner.Application.Features.LanParties.CastLanPartyVeto;
+using LanPlanner.Application.Features.LanParties.RemoveLanPartyVeto;
 using LanPlanner.Application.Features.LanParties.GetLanParty;
 using LanPlanner.Application.Features.LanParties.GetLanPartyList;
 
@@ -79,6 +81,8 @@ public class DependencyInjection
         services.AddScoped<CastLanPartyVoteHandler>();
         services.AddScoped<ChangeLanPartyVoteHandler>();
         services.AddScoped<RemoveLanPartyVoteHandler>();
+        services.AddScoped<CastLanPartyVetoHandler>();
+        services.AddScoped<RemoveLanPartyVetoHandler>();
         services.AddScoped<GetLanPartyHandler>();
         services.AddScoped<GetLanPartyListHandler>();
     }

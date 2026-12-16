@@ -109,4 +109,24 @@ public static class LanPartyTestData
 
         return lanParty;
     }
+
+    public static LanParty CreateLanPartyWithVeto(UserId creator, GameModeId gameModeId)
+    {
+        LanParty lanParty = CreateLanPartyWithProposal(creator, gameModeId);
+        var vetoed = lanParty.CastVeto(creator, gameModeId);
+        if (vetoed.IsError)
+            throw new InvalidOperationException("Failed to cast veto");
+
+        return lanParty;
+    }
+
+    public static LanParty CreateLanPartyWithVetoAndClosedVoting(UserId creator, GameModeId gameModeId)
+    {
+        LanParty lanParty = CreateLanPartyWithVeto(creator, gameModeId);
+        var closed = lanParty.CloseVoting(creator);
+        if (closed.IsError)
+            throw new InvalidOperationException("Failed to close voting");
+
+        return lanParty;
+    }
 }
