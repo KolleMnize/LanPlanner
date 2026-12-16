@@ -201,6 +201,9 @@ public class LanParty : Aggregate<LanPartyId>
 
     public ErrorOr<Success> ChangeVote(UserId actor, GameModeId gameModeId)
     {
+        if (!IsParticipant(actor))
+            return LanPartyErrors.NotAParticipant;
+
         if (!VotingIsOpen)
             return LanPartyErrors.VotingNotOpen;
 
@@ -218,6 +221,9 @@ public class LanParty : Aggregate<LanPartyId>
 
     public ErrorOr<Success> RemoveVote(UserId actor, GameModeId gameModeId)
     {
+        if (!IsParticipant(actor))
+            return LanPartyErrors.NotAParticipant;
+
         if (!VotingIsOpen)
             return LanPartyErrors.VotingNotOpen;
 

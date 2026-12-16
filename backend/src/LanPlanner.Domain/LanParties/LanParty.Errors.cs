@@ -85,6 +85,10 @@ public static class LanPartyErrors
         description: "User has not voted."
     );
 
+    public static readonly Error InvalidVoteDirection = Error.Validation(
+        code: "LanParty.InvalidVoteDirection",
+        description: "Vote direction is missing or invalid.");
+
     // Proposal errors
     public static readonly Error GameModeAlreadyProposed = Error.Conflict(
         code: "LanParty.GameModeAlreadyProposed",

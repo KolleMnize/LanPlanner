@@ -89,4 +89,18 @@ public partial class LanPartyAggregateTests
         Assert.AreEqual(VoteDirection.Up, lanParty.GetVote(otherUser, gameMode));
         Assert.IsTrue(lanParty.DomainEvents[0] is VoteChanged vc && vc.UserId == creator && vc.NewDirection == VoteDirection.Down && vc.GameModeId == gameMode);
     }
+
+    [TestMethod]
+    public void ChangeVote_NotParticipant_ReturnsNotAParticipant()
+    {
+        var creator = UserId.Create(Guid.NewGuid()).Value;
+        var outsider = UserId.Create(Guid.NewGuid()).Value;
+        var gameMode = GameModeId.Create(Guid.NewGuid()).Value;
+        var lanParty = LanPartyTestData.CreateMockedLanPartyWithProposalAndVote(creator, gameMode, VoteDirection.Up);
+
+        var result = lanParty.ChangeVote(outsider, gameMode);
+
+        LanPartyAssert.FailedWith(result, lanParty, LanPartyErrors.NotAParticipant);
+        Assert.AreEqual(VoteDirection.Up, lanParty.GetVote(creator, gameMode));
+    }
 }
