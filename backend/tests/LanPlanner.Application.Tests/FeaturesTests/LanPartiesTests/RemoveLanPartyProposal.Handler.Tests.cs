@@ -227,7 +227,7 @@ public class RemoveLanPartyProposalHandlerTests
 
         // Assert
         Assert.IsFalse(result.IsError);
-        Assert.AreEqual(0, lanParty.Proposals.Count);
+        Assert.IsEmpty(lanParty.Proposals);
         Assert.AreEqual(1, unitOfWork.SaveChangesCalls);
     }
 
@@ -251,7 +251,7 @@ public class RemoveLanPartyProposalHandlerTests
 
         // Assert
         Assert.IsFalse(result.IsError);
-        Assert.AreEqual(0, lanParty.Proposals.Count);
+        Assert.IsEmpty(lanParty.Proposals);
         Assert.AreEqual(1, unitOfWork.SaveChangesCalls);
     }
 }
