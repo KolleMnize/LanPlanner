@@ -8,6 +8,8 @@ using LanPlanner.Application.Features.LanParties.DismissLanPartyModerator;
 using LanPlanner.Application.Features.LanParties.OpenLanPartyVoting;
 using LanPlanner.Application.Features.LanParties.CloseLanPartyVoting;
 using LanPlanner.Application.Features.LanParties.EndLanParty;
+using LanPlanner.Application.Features.LanParties.ProposeGameMode;
+using LanPlanner.Application.Features.LanParties.RemoveLanPartyProposal;
 using LanPlanner.Application.Features.LanParties.GetLanParty;
 using LanPlanner.Application.Features.LanParties.GetLanPartyList;
 using Microsoft.AspNetCore.Authorization;
@@ -29,7 +31,9 @@ public class LanPartiesController(
     DismissLanPartyModeratorHandler dismissLanPartyModeratorHandler,
     OpenLanPartyVotingHandler openLanPartyVotingHandler,
     CloseLanPartyVotingHandler closeLanPartyVotingHandler,
-    EndLanPartyHandler endLanPartyHandler
+    EndLanPartyHandler endLanPartyHandler,
+    ProposeGameModeHandler proposeGameModeHandler,
+    RemoveLanPartyProposalHandler removeLanPartyProposalHandler
     ) : ControllerBase
 {
     [HttpPost(Name = "CreateLanParty")]
@@ -108,6 +112,20 @@ public class LanPartiesController(
     public async Task<IActionResult> End(Guid id, CancellationToken ct)
     {
         var result = await endLanPartyHandler.Handle(new EndLanPartyCommand(id), ct);
+        return result.ToNoContent(this);
+    }
+
+    [HttpPut("{id:guid}/proposals/{gameModeId:guid}", Name = "ProposeGameMode")]
+    public async Task<IActionResult> ProposeGameMode(Guid id, Guid gameModeId, CancellationToken ct)
+    {
+        var result = await proposeGameModeHandler.Handle(new ProposeGameModeCommand(id, gameModeId), ct);
+        return result.ToNoContent(this);
+    }
+
+    [HttpDelete("{id:guid}/proposals/{gameModeId:guid}", Name = "RemoveLanPartyProposal")]
+    public async Task<IActionResult> RemoveProposal(Guid id, Guid gameModeId, CancellationToken ct)
+    {
+        var result = await removeLanPartyProposalHandler.Handle(new RemoveLanPartyProposalCommand(id, gameModeId), ct);
         return result.ToNoContent(this);
     }
 }

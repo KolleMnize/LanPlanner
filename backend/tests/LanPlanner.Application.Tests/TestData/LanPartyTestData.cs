@@ -1,3 +1,4 @@
+using LanPlanner.Domain.Games;
 using LanPlanner.Domain.LanParties;
 using LanPlanner.Domain.Users;
 
@@ -65,6 +66,16 @@ public static class LanPartyTestData
         var appointed = lanParty.AppointModerator(creator, moderator);
         if (appointed.IsError)
             throw new InvalidOperationException("Failed to appoint moderator");
+
+        return lanParty;
+    }
+
+    public static LanParty CreateLanPartyWithProposal(UserId creator, GameModeId gameModeId)
+    {
+        LanParty lanParty = CreateLanParty(creator);
+        var proposed = lanParty.Propose(creator, gameModeId);
+        if (proposed.IsError)
+            throw new InvalidOperationException("Failed to propose game mode");
 
         return lanParty;
     }
