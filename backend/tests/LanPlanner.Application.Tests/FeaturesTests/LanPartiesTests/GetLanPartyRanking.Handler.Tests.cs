@@ -125,7 +125,6 @@ public class GetLanPartyRankingHandlerTests
     {
         // arrange
         var actorProvider = new FakeActorProvider();
-        var actorId = actorProvider.ActorToReturn.Value.UserId;
 
         var creatorId = UserId.New();
         var lanParty = LanPartyTestData.CreateLanParty(creatorId);
@@ -182,8 +181,9 @@ public class GetLanPartyRankingHandlerTests
         var lanParty = LanPartyTestData.CreateLanPartyWithParticipant(creatorId, actorId);
         var lanPartyRepository = new InMemoryLanPartyRepository([lanParty]);
 
-        var highestRanked = new RankingEntry(
-            GameModeId.Create(Guid.NewGuid()).Value,
+        // score 4, in library
+        var rankedFirst = new RankingEntry(
+            GameModeId.Create(Guid.Parse($"00000000-0000-0000-0000-000000000001")).Value,
             "Game 1",
             "Mode 1",
             4.5,
@@ -194,8 +194,9 @@ public class GetLanPartyRankingHandlerTests
             VoteDirection.Up,
             true
         );
-        var middleRanked = new RankingEntry(
-            GameModeId.Create(Guid.NewGuid()).Value,
+        // score -4
+        var rankedThird = new RankingEntry(
+            GameModeId.Create(Guid.Parse($"00000000-0000-0000-0000-000000000002")).Value,
             "Game 2",
             null,
             3,
@@ -206,8 +207,9 @@ public class GetLanPartyRankingHandlerTests
             VoteDirection.Down,
             true
         );
-        var lowestRanked = new RankingEntry(
-            GameModeId.Create(Guid.NewGuid()).Value,
+        // score 4, not in library
+        var rankedSecond = new RankingEntry(
+            GameModeId.Create(Guid.Parse($"00000000-0000-0000-0000-000000000003")).Value,
             null,
             null,
             null,
@@ -219,7 +221,7 @@ public class GetLanPartyRankingHandlerTests
             false
         );
 
-        var entityList = new FakeRankingQuery(lowestRanked, middleRanked, highestRanked);
+        var entityList = new FakeRankingQuery(rankedThird, rankedSecond, rankedFirst);
         var query = new GetLanPartyRankingQuery(lanParty.Id.Value);
         var handler = new GetLanPartyRankingHandler(actorProvider, lanPartyRepository, entityList);
 
@@ -230,7 +232,7 @@ public class GetLanPartyRankingHandlerTests
         Assert.IsFalse(result.IsError);
         Assert.AreEqual(1, entityList.GetEntriesCalls);
 
-        var expectedOrder = LanPartyRanking.Sort([highestRanked, middleRanked, lowestRanked])
+        var expectedOrder = new[] { rankedFirst, rankedSecond, rankedThird }
             .Select(RankingEntryDtoMapper.RankingEntryToRankingEntryDto)
             .ToArray();
 
@@ -371,5 +373,23 @@ public class GetLanPartyRankingHandlerTests
         Assert.IsFalse(result.IsError);
         Assert.AreEqual(1, entityList.GetEntriesCalls);
         Assert.IsEmpty(result.Value.Entries);
+    }
+
+    [TestMethod]
+    public async Task Handle_Valid_PassesActorIdToRankingQuery()
+    {
+        var actorProvider = new FakeActorProvider();
+        var actorId = actorProvider.ActorToReturn.Value.UserId;
+
+        var lanParty = LanPartyTestData.CreateLanPartyWithParticipant(UserId.New(), actorId);
+        var lanPartyRepository = new InMemoryLanPartyRepository([lanParty]);
+
+        var entityList = new FakeRankingQuery([]);
+        var query = new GetLanPartyRankingQuery(lanParty.Id.Value);
+        var handler = new GetLanPartyRankingHandler(actorProvider, lanPartyRepository, entityList);
+
+        var result = await handler.Handle(query);
+
+        Assert.AreEqual(actorId, entityList.ReceivedActorId);
     }
 }
