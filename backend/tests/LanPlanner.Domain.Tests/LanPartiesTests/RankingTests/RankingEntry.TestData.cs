@@ -2,7 +2,7 @@ using LanPlanner.Domain.Games;
 using LanPlanner.Domain.LanParties;
 using LanPlanner.Domain.LanParties.Ranking;
 
-namespace LanPlanner.Domain.Tests.LanPartiesTests.Ranking;
+namespace LanPlanner.Domain.Tests.LanPartiesTests.RankingTests;
 
 public static class RankingEntryTestData
 {
@@ -10,16 +10,16 @@ public static class RankingEntryTestData
         int? lastGameModeIdDigit = null,
         string? gameName = "TestGame",
         string? gameModeName = "TestGameMode",
-        double? averageStars = 0,
-        int Ratingcount = 0,
-        int UpVotes = 0,
-        int DownVotes = 0,
-        int VetoCount = 0,
-        VoteDirection? MyVote = null,
-        bool VetoedByMe = false)
+        double? averageStars = null,
+        int ratingcount = 0,
+        int upVotes = 0,
+        int downVotes = 0,
+        int vetoCount = 0,
+        VoteDirection? myVote = null,
+        bool vetoedByMe = false)
     {
         GameModeId gameModeId;
-        if (lastGameModeIdDigit != null)
+        if (lastGameModeIdDigit != null && lastGameModeIdDigit > 0 && lastGameModeIdDigit <= 9)
             gameModeId = GameModeId.Create(Guid.Parse($"00000000-0000-0000-0000-00000000000{lastGameModeIdDigit}")).Value;
         else
             gameModeId = GameModeId.Create(Guid.NewGuid()).Value;
@@ -30,11 +30,11 @@ public static class RankingEntryTestData
            gameName,
            gameModeName,
            averageStars,
-           Ratingcount,
-           UpVotes,
-           DownVotes,
-           VetoCount,
-           MyVote,
-           VetoedByMe);
+           ratingcount,
+           upVotes,
+           downVotes,
+           vetoCount,
+           myVote,
+           vetoedByMe);
     }
 }

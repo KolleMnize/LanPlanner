@@ -1,7 +1,7 @@
 using LanPlanner.Domain.Games;
 using LanPlanner.Domain.LanParties.Ranking;
 
-namespace LanPlanner.Domain.Tests.LanPartiesTests.Ranking;
+namespace LanPlanner.Domain.Tests.LanPartiesTests.RankingTests;
 
 [TestClass]
 public sealed class RankingEntryReadModelTests
