@@ -19,6 +19,7 @@ using LanPlanner.Application.Features.LanParties.GetLanParty;
 using LanPlanner.Application.Features.LanParties.GetLanPartyList;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using LanPlanner.Application.Features.LanParties.GetLanPartyRanking;
 
 namespace LanPlanner.Api.Controllers;
 
@@ -43,7 +44,8 @@ public class LanPartiesController(
     ChangeLanPartyVoteHandler changeLanPartyVoteHandler,
     RemoveLanPartyVoteHandler removeLanPartyVoteHandler,
     CastLanPartyVetoHandler castLanPartyVetoHandler,
-    RemoveLanPartyVetoHandler removeLanPartyVetoHandler
+    RemoveLanPartyVetoHandler removeLanPartyVetoHandler,
+    GetLanPartyRankingHandler getLanPartyRankingHandler
     ) : ControllerBase
 {
     [HttpPost(Name = "CreateLanParty")]
@@ -73,6 +75,13 @@ public class LanPartiesController(
     public async Task<IActionResult> GetLanParties(CancellationToken ct)
     {
         var result = await getLanPartyListHandler.Handle(new GetLanPartyListQuery(), ct);
+        return result.ToOk(this);
+    }
+
+    [HttpGet("{id:guid}/ranking", Name = "GetLanPartyRanking")]
+    public async Task<IActionResult> GetRanking(Guid id, CancellationToken ct)
+    {
+        var result = await getLanPartyRankingHandler.Handle(new GetLanPartyRankingQuery(id), ct);
         return result.ToOk(this);
     }
 
