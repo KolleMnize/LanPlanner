@@ -121,7 +121,7 @@ Jede Zeile ist eine Session (1–2 h), endet mit grünen Tests und Commit. Ab Bl
 
 | S   | Branch                       | Inhalt                                                                               | Hängt ab von |
 | --- | ---------------------------- | ------------------------------------------------------------------------------------ | ------------ |
-| S21 | `feature/ranking-read-model` | Sortierregeln als reine Logik mit Tests (Score, Sterne, Namen, nicht mehr vorhanden) | S20          |
+| S21 | `feature/ranking-read-model` | **Erledigt 2026-12-18 (#118).** Read-Model `RankingEntry` (`sealed record`, `Score` = UpVotes − DownVotes, `IsInLibrary` = `GameName is not null`) und `static LanPartyRanking.Sort` im Domain-Ordner `LanParties/Ranking/`. Sortierung: Score absteigend, in der Bibliothek vor nicht mehr vorhanden, Sterne absteigend (unbewertet zuletzt), Spielname, Modusname (`de-DE`, ignoreCase), `GameModeId`. Veto, eigene Stimme und Anzahl Bewertungen ohne Einfluss. Mit Admin abgestimmte Abweichungen: Property `IsInLibrary` statt `IsAvailable` (eindeutiger, `IsAvailable` könnte auch den Erwerb des Spiels meinen); Testnamen entsprechend `…NotInLibrary…` statt `…Unavailable…`. Ursprünglicher Zuschnitt: Sortierregeln als reine Logik mit Tests (Score, Sterne, Namen, nicht mehr vorhanden) | S20          |
 | S22 | `feature/ranking-query`      | Daten per EF-Abfrage nach dem Muster aus S12 (Interface in Application, Umsetzung in Infrastructure), Endpunkt `GET …/ranking`                                       | S21          |
 
 ### Block F – Live-Updates
