@@ -15,7 +15,7 @@ public interface IRankingQuery
     /// </summary>
     /// <param name="lanPartyId">The unique identifier of the LAN party.</param>
     /// <param name="actorId">The unique identifier of the user making the request.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="ct">The cancellation token.</param>
     /// <returns>The list of ranking entries for the LAN party.</returns>
-    Task<ErrorOr<IReadOnlyList<RankingEntry>>> GetEntries(LanPartyId lanPartyId, UserId actorId, CancellationToken cancellationToken);
+    Task<ErrorOr<IReadOnlyList<RankingEntry>>> GetEntries(LanPartyId lanPartyId, UserId actorId, CancellationToken ct);
 }
