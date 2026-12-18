@@ -10,6 +10,7 @@ using LanPlanner.Domain.Games;
 using LanPlanner.Infrastructure.Persistence.Games;
 using LanPlanner.Application.Features.Games.GetGameCatalog;
 using LanPlanner.Application.Features.LanParties.GetLanPartyList;
+using LanPlanner.Application.Features.LanParties.GetLanPartyRanking;
 
 namespace LanPlanner.Infrastructure.Installer;
 
@@ -24,5 +25,6 @@ public static class DependencyInjection
         services.AddScoped<IGameCatalogQuery, GameCatalogQuery>();
         services.AddScoped<ILanPartyRepository, LanPartyRepository>();
         services.AddScoped<ILanPartyListQuery, LanPartyListQuery>();
+        services.AddScoped<IRankingQuery, RankingQuery>();
     }
 }
