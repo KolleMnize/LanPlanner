@@ -1,7 +1,6 @@
 using LanPlanner.Domain.Games;
-using LanPlanner.Domain.LanParties;
 
-namespace LanPlanner.Domain.Ranking;
+namespace LanPlanner.Domain.LanParties.Ranking;
 
 /// <summary>
 /// Represents a ranking entry in the context of a LAN party, including game details, rating information, and user-specific vote data.

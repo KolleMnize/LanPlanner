@@ -1,7 +1,6 @@
 using System.Globalization;
-using LanPlanner.Domain.Ranking;
 
-namespace LanPlanner.Domain.LanParties.Events;
+namespace LanPlanner.Domain.LanParties.Ranking;
 
 /// <summary>
 /// Provides sorting functionality for ranking entries in a LAN party context.
@@ -22,8 +21,8 @@ public static class LanPartyRanking
     public static IReadOnlyList<RankingEntry> Sort(IEnumerable<RankingEntry> entries)
     {
         return entries
-            .OrderByDescending(e => e.IsInLibrary)
-            .ThenByDescending(e => e.Score)
+            .OrderByDescending(e => e.Score)
+            .ThenByDescending(e => e.IsInLibrary)
             .ThenByDescending(e => e.AverageStars ?? double.MinValue)
             .ThenBy(e => e.GameName, GermanNameComparer)
             .ThenBy(e => e.GameModeName, GermanNameComparer)
