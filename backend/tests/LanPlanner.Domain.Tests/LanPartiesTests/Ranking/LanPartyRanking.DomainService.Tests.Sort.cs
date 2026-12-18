@@ -178,7 +178,7 @@ public sealed class LanPartyRankingDomainServiceTests
     }
 
     [TestMethod]
-    public void Sort_UnavailableWithHigherScore_StandsBeforeAvailable()
+    public void Sort_NotInLibraryWithHigherScore_StandsBeforeInLibrary()
     {
         // arrange
         var entryExpectedFirst = RankingEntryTestData.Create(1, UpVotes: 6, DownVotes: 3, averageStars: 4.5, gameName: null);
@@ -198,7 +198,7 @@ public sealed class LanPartyRankingDomainServiceTests
     }
 
     [TestMethod]
-    public void Sort_UnavailableWithSameScore_StandsBehindAvailable()
+    public void Sort_NotInLibraryWithSameScore_StandsBehindInLibrary()
     {
         // arrange
         var entryExpectedFirst = RankingEntryTestData.Create(1, UpVotes: 5, DownVotes: 3, averageStars: 4.5, gameName: "A Game");
@@ -218,7 +218,7 @@ public sealed class LanPartyRankingDomainServiceTests
     }
 
     [TestMethod]
-    public void Sort_UnavailableWithSameScore_StandsBehindUnratedAvailable()
+    public void Sort_NotInLibraryWithSameScore_StandsBehindUnratedInLibrary()
     {
         // arrange
         var entryExpectedFirst = RankingEntryTestData.Create(1, UpVotes: 5, DownVotes: 3, averageStars: null, gameName: "A Game");
@@ -238,7 +238,7 @@ public sealed class LanPartyRankingDomainServiceTests
     }
 
     [TestMethod]
-    public void Sort_SeveralUnavailableWithSameScore_OrderedByGameModeId()
+    public void Sort_SeveralNotInLibraryWithSameScore_OrderedByGameModeId()
     {
         // arrange
         var entryExpectedFirst = RankingEntryTestData.Create(1, UpVotes: 5, DownVotes: 3, averageStars: 4.5, gameName: null);
