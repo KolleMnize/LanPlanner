@@ -1,4 +1,5 @@
 using LanPlanner.Api.Authentication;
+using LanPlanner.Api.LiveNotifications;
 using LanPlanner.Application.Interfaces;
 using Microsoft.OpenApi;
 
@@ -12,6 +13,9 @@ builder.Services.AddProblemDetails();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
 builder.Services.AddAccessJwtAuthentication(builder.Configuration);
+
+builder.Services.AddSignalR();
+builder.Services.AddScoped<ILiveNotifier, SignalRLiveNotifier>();
 
 LanPlanner.Application.Installer.DependencyInjection.RegisterApplicationServices(builder.Services, builder.Environment);
 
@@ -59,5 +63,6 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHub<LiveHub>("/api/hubs/live");
 
 app.Run();
