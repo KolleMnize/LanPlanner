@@ -1,6 +1,6 @@
 # Pläne
 
-**Aktuelle Phase: Phase 6 – Frontend** (`phase6.md`, noch nicht angelegt)
+**Aktuelle Phase: Phase 6 – Frontend** (`phase6.md`)
 
 | Phase | Datei       | Inhalt                  | Stand                         |
 | ----- | ----------- | ----------------------- | ----------------------------- |

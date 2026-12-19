@@ -1,0 +1,141 @@
+# LanPlanner – Phase 6: Umsetzungsplan Frontend
+
+Stand: 2026-12-20 · Basis: `main` nach Abschluss von Phase 5 (#127) · Entscheidungen (F…) und Annahmen (A…) aus `phase5.md` gelten weiter. Dieser Plan ändert keine davon, er ergänzt F22–F34 und A15–A28. Aktuelle Phase: siehe `docs/plan/README.md`
+
+## 1. Entscheidungen (bestätigt am 2026-12-20)
+
+| Nr. | Thema                   | Entscheidung                                                                                                                                                                                                                     |
+| --- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F22 | Basis                   | Frontend wird neu aufgesetzt (aktuelles Angular, `angular-new-app`). `Dockerfile`, `nginx.conf` und `proxy.conf.mjs` werden übernommen, die alten Views (`home`, `events`, `catalog`) verworfen                                  |
+| F23 | Komponentenbibliothek   | Bootstrap + ng-bootstrap (Angular-Komponenten statt Bootstrap-JS und Popper). Aussehen über Sass-Variablen. Geprüft und verworfen: Siemens Element, Angular Material, Tailwind + Headless (Spartan/CDK)                            |
+| F24 | API-Client              | Generiert aus dem OpenAPI-Schema, keine handgeschriebenen DTOs                                                                                                                                                                   |
+| F25 | Schema                  | Das Backend schreibt `openapi.json` beim Build als Datei ins Repo. Die API muss dafür nicht laufen                                                                                                                                 |
+| F26 | Zustand                 | Signals + Services, ein Store-Service pro Feature. Kein NgRx                                                                                                                                                                      |
+| F27 | Live-Updates            | Wie A7: Bei `LanPartyChanged`/`CatalogChanged` lädt die betroffene Ansicht neu. Nach einem Reconnect tritt der Client der Gruppe der offenen LanParty wieder bei und lädt die offene Ansicht neu (verpasste Signale)               |
+| F28 | Zielgerät               | Desktop zuerst. Das Handy muss benutzbar sein                                                                                                                                                                                    |
+| F29 | Tests                   | Vitest für Unit- und Komponententests (ersetzt Karma/Jasmine), dazu wenige Playwright-E2E-Tests für den Abstimmungsablauf                                                                                                        |
+| F30 | KI-Grundlage            | Im Repo: offizielle Angular-Skills (`angular-developer`, `angular-new-app`) unter `.claude/skills/`, Angular CLI MCP-Server in `.mcp.json`, Frontend-Regeln in `frontend/CLAUDE.md`                                                |
+| F31 | Design                  | Design-Skill `frontend-design` (Anthropic-Plugin, jeder installiert ihn selbst). Weg: Vorbilder → Wegwerf-Prototypen (Katalog, Ranking) → `docs/design.md`. Jede Frontend-Karte verweist auf `docs/design.md`                   |
+| F32 | Namen von Personen      | Backend-Erweiterung in Phase 6: `ParticipantDto`, `RatingDto` und Besitzer bekommen den Namen, `UserDto` bekommt `Id` und `IsAdmin`                                                                                                 |
+| F33 | Schutzplanken           | In der CI: ESLint (angular-eslint), Prettier-Check, Schema-Check (`openapi.json` und Client neu erzeugen, Abweichung = Fehler). `pr-reviewer` prüft Frontend-PRs zusätzlich gegen `frontend/CLAUDE.md` und `docs/design.md`         |
+| F34 | Sprache                 | Oberfläche nur auf Deutsch, Texte fest im Template, kein i18n-Gerüst                                                                                                                                                               |
+
+Bereits aus Phase 5 entschieden und hier umgesetzt: F4 (Namensdialog beim ersten Login), A9 (30 Zeichen nur im Frontend), R1 (eingeschränkte Sicht für Nicht-Teilnehmer), F15 (Darstellung des Rankings), A7 (Signale statt Daten).
+
+## 2. Annahmen (offen, bitte bestätigen)
+
+| Nr. | Annahme                                                                                                                                                                                                                                                       | Blockiert |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| A15 | Der Generator für den API-Client wird in S3 gewählt. Bedingungen: erzeugt Angular-Services auf `HttpClient`, funktioniert mit Standalone-Komponenten, braucht kein Java. Kandidaten: `ng-openapi-gen`, `@hey-api/openapi-ts`. Der erzeugte Code liegt im Repo   | S3        |
+| A16 | Die Schema-Datei entsteht über das Build-Werkzeug des gewählten OpenAPI-Pakets (Swashbuckle CLI oder `Microsoft.Extensions.ApiDescription.Server`). Die Scheinwerte aus A8 (`AccessJwt`, Connection String) reichen, damit die API dafür startet          | S3        |
+| A17 | Die Anmeldung bleibt außerhalb des Frontends: Cloudflare setzt `Cf-Access-Jwt-Assertion`, lokal setzt der Proxy das Test-Token. Das Frontend kennt kein Token und hat keine Login-Seite                                                                         | S7        |
+| A18 | Erster Login: `GET api/users/me` liefert `User.ActorNotRegistered` (403) → das Frontend zeigt den Namensdialog, `POST api/users/me` registriert. `User.NameAlreadyTaken` (409) erscheint im Dialog am Feld                                                     | S7        |
+| A19 | Namen sieht jeder registrierte Gamer, soweit er die Daten ohnehin sehen darf. Teilnehmernamen nur für Teilnehmer (R1), Namen bei Bewertungen und Besitzern für alle. Eine Migration ist nicht nötig, die Namen kommen per Join                                 | S5, S6    |
+| A20 | Admin-Knöpfe (Spiel löschen, Modus entfernen) und Moderator-Knöpfe erscheinen nur bei passender Rolle (`IsAdmin` aus `/me`, `IsModerator` aus den Teilnehmern). Das Backend prüft weiter selbst                                                                | S12, S15  |
+| A21 | Beim Verlassen der Detailseite einer LanParty und beim Verlassen der LanParty ruft der Client `LeaveLanParty` am Hub auf. Damit ist L4 aus S24 auf Client-Seite abgedeckt, das Backend bleibt unverändert                                                     | S14       |
+| A22 | Fehler aus dem Backend (ProblemDetails) zeigt ein zentraler Baustein als Meldung an. Bei `…ConcurrentlyModified` (409) lautet die Meldung „Zwischenzeitlich geändert“, danach lädt die Ansicht neu. Fachliche 409 (Name vergeben) erscheinen am Feld           | S7, S10   |
+| A23 | Ordnerstruktur: `src/app/core/` (Live-Verbindung, Fehleranzeige, aktueller Nutzer), `src/app/api/` (generiert, nicht von Hand ändern), `src/app/features/<feature>/` mit Seiten (Smart), Komponenten (Dumb) und `<feature>.store.ts`. Wird in S1 festgelegt   | S1        |
+| A24 | `frontend/CLAUDE.md` folgt dem Muster im Repo-Wurzelordner: Die Regeln stehen in `frontend/AGENTS.md`, `frontend/CLAUDE.md` bindet sie per `@AGENTS.md` ein. So gelten sie für jedes Agent-Werkzeug                                                            | S2        |
+| A25 | `AGENTS.md` (Abschnitt 1: Stack und Befehle) und `.github/workflows/ci.yml` werden in S1 auf Vitest, Lint und Prettier umgestellt                                                                                                                              | S1        |
+| A26 | E2E-Tests laufen lokal gegen den Compose-Stack mit Test-Token, nicht in der CI. Ob sie später in die CI kommen, entscheidet Phase 7                                                                                                                             | S19       |
+| A27 | Die Wegwerf-Prototypen aus S4 werden nicht gemergt. Ins Repo kommen nur `docs/design.md` und die Sass-Variablen. Die Screenshots der Vorbilder liegen unter `docs/design/vorbilder/`                                                                            | S4        |
+| A28 | Phase 6 ändert `backend/src/LanPlanner.Domain/**` nicht und braucht keine Migration. Backend-Änderungen betreffen nur DTOs, Abfragen und den Build (S3, S5, S6)                                                                                                | S3, S5, S6 |
+
+## 3. Zielbild
+
+```text
+features/<feature>/
+  Seite (Smart) ──► <Feature>Store (Signals) ──► api/ (generiert) ──► HttpClient ──► /api ──► Backend
+        │                     ▲
+        ▼                     │ reload()
+  Komponenten (Dumb)    core/live (SignalR, /api/hubs/live)
+                          LanPartyChanged(id) → Store der offenen LanParty
+                          CatalogChanged(id)  → Katalog-, Spiel- und Ranking-Store
+                          Reconnect           → Gruppe neu beitreten, offene Ansicht neu laden
+```
+
+Ablauf einer Seite, immer gleich: Store lädt beim Öffnen → Seite zeigt Laden/Leer/Fehler/Daten → Aktion ruft den generierten Client → bei Erfolg kommt das Signal, der Store lädt neu → bei Fehler zeigt `core` die Meldung (A22).
+
+Schema-Kette (F24, F25, F33):
+
+```text
+Backend-Build ──► openapi.json (im Repo) ──► Generator ──► src/app/api/ (im Repo)
+CI: beides neu erzeugen → git diff leer, sonst rot
+```
+
+## 4. Reihenfolge
+
+Jede Zeile ist eine Session (1–2 h), endet mit grünen Tests und Commit. Frontend-Karten nennen die betroffenen Screens und verweisen auf `docs/design.md`. Jede Frontend-Session enthält Lade-, Leer- und Fehlerzustand ihrer Ansicht. Block H poliert nur noch nach.
+
+### Block A – Grundlage
+
+| S   | Branch                      | Inhalt                                                                                                                                                                                                                                                          | Hängt ab von |
+| --- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| S1  | `chore/frontend-reset`      | Neues Angular-Projekt per `angular-new-app` in `frontend/LanPlanner`, alte Views entfernen, `Dockerfile`/`nginx.conf`/`proxy.conf.mjs` übernehmen. Bootstrap + ng-bootstrap, Vitest, angular-eslint, Prettier. Ordnerstruktur (A23). CI und `AGENTS.md` anpassen (A25). Compose-Durchlauf grün | –            |
+| S2  | `chore/frontend-ai-tooling` | Angular-Skills unter `.claude/skills/`, Angular CLI MCP in `.mcp.json`, `frontend/AGENTS.md` + `frontend/CLAUDE.md` (A24), `pr-reviewer` um Frontend-Prüfung erweitern, `docs/claude-code-einrichten.md` um MCP und `frontend-design` ergänzen                  | S1           |
+| S3  | `chore/openapi-client`      | Backend schreibt `openapi.json` beim Build (A16), Generator wählen (A15), Client in `src/app/api/` erzeugen, npm-Skript `generate:api`, Schema-Check in der CI (F33)                                                                                             | S1           |
+
+### Block B – Design
+
+| S   | Branch                    | Inhalt                                                                                                                                                                                                                       | Hängt ab von |
+| --- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| S4  | `chore/design-direction`  | **Vorarbeit von dir:** 3–5 Screenshots von Vorbildern. Mit `frontend-design` und `prototype`: Wegwerf-Entwürfe von Katalog und Ranking (Desktop, dazu Handy-Kontrolle). Ergebnis: `docs/design.md` (Farben, Schriften, Abstände, Zustände) und Bootstrap-Sass-Variablen (A27) | S1, S2       |
+
+### Block C – Backend-Lücken (F32)
+
+| S   | Branch                     | Inhalt                                                                                                                                                                                    | Hängt ab von |
+| --- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| S5  | `feature/user-me-identity` | `UserDto` um `Id` und `IsAdmin` erweitern (`GET`/`POST api/users/me`), Handler-Tests anpassen, Client neu erzeugen                                                                       | S3           |
+| S6  | `feature/names-in-dtos`    | `ParticipantDto` + `Name`, `RatingDto` + `UserName`, Besitzer als `OwnerDto(UserId, Name)` statt `Guid`. Abfragen per Join (A19), Tests, Client neu erzeugen                                | S3           |
+
+### Block D – Durchstich
+
+| S   | Branch                          | Inhalt                                                                                                                                                                                                                     | Hängt ab von  |
+| --- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
+| S7  | `feature/app-shell-registration` | App-Shell (Navigation: Katalog, Veranstaltungen), `core/current-user` mit `/me`, Namensdialog beim ersten Login (F4, A18, max. 30 Zeichen nach A9), zentrale Fehleranzeige (A22)                                       | S3, S4, S5    |
+| S8  | `feature/game-catalog-view`     | Spielekatalog-Liste (Name, Sterne-Schnitt, Besitzer-Anzahl), `core/live` mit SignalR-Verbindung und Reconnect (F27), `CatalogChanged` → Katalog lädt neu. Prüfung von Hand mit zwei Browsern                          | S7            |
+
+### Block E – Spiele
+
+| S   | Branch                         | Inhalt                                                                                                                                       | Hängt ab von |
+| --- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
+| S9  | `feature/game-details-view`    | Spieldetails: Modi mit Spieleranzahl, Bewertungen mit Namen, Besitzer mit Namen; `CatalogChanged` für dieses Spiel → neu laden                | S6, S8       |
+| S10 | `feature/game-create-edit`     | Spiel anlegen, umbenennen, Modus hinzufügen/umbenennen, Spieleranzahl ändern. `Game.NameAlreadyTaken` am Feld, Sperrkonflikt nach A22      | S9           |
+| S11 | `feature/game-rating-ownership` | Eigene Bewertung abgeben/ändern/entfernen, Besitz melden/zurückziehen (eigene Einträge über `Id` aus `/me`)                                 | S9           |
+| S12 | `feature/game-admin-actions`   | Spiel löschen, Modus entfernen, nur für Admins sichtbar (A20), mit Bestätigung                                                             | S10          |
+
+### Block F – Veranstaltungen
+
+| S   | Branch                         | Inhalt                                                                                                                                                                                       | Hängt ab von |
+| --- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
+| S13 | `feature/lanparty-list`        | Liste der Veranstaltungen (Nicht-Teilnehmer sehen nur Namen, R1), anlegen, beitreten                                                                                                         | S7           |
+| S14 | `feature/lanparty-details`     | Details mit Teilnehmern (Namen, Moderatoren markiert), verlassen, Details ändern (Moderator); Hub-Gruppe beitreten/verlassen (A21), `LanPartyChanged` → neu laden                              | S6, S8, S13  |
+| S15 | `feature/lanparty-moderation`  | Moderatoren ernennen/entlassen, Abstimmung öffnen/schließen, Veranstaltung beenden (A20); `LanParty.LastModerator` und andere fachliche Fehler verständlich anzeigen                           | S14          |
+
+### Block G – Abstimmen
+
+| S   | Branch                         | Inhalt                                                                                                                                                                                                     | Hängt ab von |
+| --- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| S16 | `feature/lanparty-proposals`   | Spielmodus vorschlagen (Auswahl aus dem Katalog: Spiel → Modus), Vorschlag entfernen                                                                                                                        | S9, S14      |
+| S17 | `feature/ranking-view`         | Ranking-Ansicht nach F15: „Spielname (Modus)“, Score, Sterne-Schnitt, Anzahl Bewertungen, Veto ausgegraut, „nicht mehr vorhanden“ ohne Namen. Lädt bei `LanPartyChanged` und `CatalogChanged` neu (A7)          | S16          |
+| S18 | `feature/ranking-votes-vetos`  | Aus dem Ranking: Stimme abgeben/umdrehen/entfernen (`MyVote`), Veto setzen/entfernen (`VetoedByMe`, ein Veto pro Gamer). Gesperrt, wenn die Abstimmung geschlossen oder die Veranstaltung beendet ist          | S17          |
+
+### Block H – Abschluss
+
+| S   | Branch                      | Inhalt                                                                                                                                                          | Hängt ab von |
+| --- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| S19 | `feature/e2e-voting-flow`   | Playwright: Party anlegen → beitreten (zweiter Test-Gamer) → vorschlagen → abstimmen → Ranking prüfen (A26)                                                     | S18          |
+| S20 | `feature/frontend-polish`   | Durchgang über alle Screens: Lade-, Leer- und Fehlerzustände, Fokus- und Tastaturbedienung, Hover-Effekte, Handy-Kontrolle (F28), Abgleich mit `docs/design.md` | S18          |
+
+Parallel möglich: S2/S3 nach S1, S5/S6 nach S3, Block E und S13 nach dem Durchstich.
+
+## 5. Abhaken gegen die Vorbereitung
+
+- Angular-Grundlage (Skills, MCP, Regeldatei) → S1, S2
+- Design-Skill, Vorbilder, Entwürfe, `docs/design.md` → S2, S4
+- API-Client aus OpenAPI → S3 · Signals + Services → ab S7 · SignalR mit Neuladen → S8, S14, S17
+- Namensdialog (F4, A9) → S7 · eingeschränkte Ansicht (R1) → S13
+- Reihenfolge Katalog → Spiel bearbeiten/Bewertungen → Veranstaltungen → Vorschläge/Stimmen/Vetos → Ranking → Blöcke E–G
+- Feinschliff (Zustände, 409, Tastatur) → in jeder Karte, Durchgang in S20
+- Schutzplanken (ESLint, Prettier, Review-Agent) → S1, S2, S3
+- Neu gegenüber der Vorbereitung: Backend-Lücken bei Namen und `/me` (S5, S6), Schema-Check in der CI
