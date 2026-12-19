@@ -11,6 +11,8 @@ using LanPlanner.Application.Features.Games.RenameGameMode;
 using LanPlanner.Application.Features.Games.ChangeGameModeMaxPlayers;
 using LanPlanner.Application.Features.Games.RemoveGameMode;
 using LanPlanner.Application.Features.Games.DeleteGame;
+using LanPlanner.Domain.Games.Events;
+using LanPlanner.Domain.LanParties.Events;
 using LanPlanner.Domain.SharedKernel;
 using LanPlanner.Domain.Users.Events;
 using Microsoft.Extensions.DependencyInjection;
@@ -90,22 +92,35 @@ public class DependencyInjection
         services.AddScoped<GetLanPartyListHandler>();
         services.AddScoped<GetLanPartyRankingHandler>();
 
-        AddDomainEventHandlers<NotifyCatalogChangedHandler>(services);
-        AddDomainEventHandlers<NotifyLanPartyChangedHandler>(services);
-    }
+        services.AddScoped<IDomainEventHandler<GameCreated>, NotifyCatalogChangedHandler>();
+        services.AddScoped<IDomainEventHandler<GameRenamed>, NotifyCatalogChangedHandler>();
+        services.AddScoped<IDomainEventHandler<GameDeleted>, NotifyCatalogChangedHandler>();
+        services.AddScoped<IDomainEventHandler<GameModeAdded>, NotifyCatalogChangedHandler>();
+        services.AddScoped<IDomainEventHandler<GameModeRenamed>, NotifyCatalogChangedHandler>();
+        services.AddScoped<IDomainEventHandler<GameModeMaxPlayersChanged>, NotifyCatalogChangedHandler>();
+        services.AddScoped<IDomainEventHandler<GameModeRemoved>, NotifyCatalogChangedHandler>();
+        services.AddScoped<IDomainEventHandler<GameRated>, NotifyCatalogChangedHandler>();
+        services.AddScoped<IDomainEventHandler<GameRatingChanged>, NotifyCatalogChangedHandler>();
+        services.AddScoped<IDomainEventHandler<GameRatingRemoved>, NotifyCatalogChangedHandler>();
+        services.AddScoped<IDomainEventHandler<GameOwnershipReported>, NotifyCatalogChangedHandler>();
+        services.AddScoped<IDomainEventHandler<GameOwnershipWithdrawn>, NotifyCatalogChangedHandler>();
 
-    /// <summary>
-    /// Registers <typeparamref name="THandler"/> once for every <see cref="IDomainEventHandler{TEvent}"/>
-    /// it implements, so the dispatcher finds it via <c>GetServices(IDomainEventHandler&lt;TEvent&gt;)</c>.
-    /// </summary>
-    private static void AddDomainEventHandlers<THandler>(IServiceCollection services)
-        where THandler : class
-    {
-        var handlerInterfaces = typeof(THandler).GetInterfaces()
-            .Where(i => i.IsGenericType
-                     && i.GetGenericTypeDefinition() == typeof(IDomainEventHandler<>));
-
-        foreach (var handlerInterface in handlerInterfaces)
-            services.AddScoped(handlerInterface, typeof(THandler));
+        services.AddScoped<IDomainEventHandler<LanPartyCreated>, NotifyLanPartyChangedHandler>();
+        services.AddScoped<IDomainEventHandler<LanPartyDetailsChanged>, NotifyLanPartyChangedHandler>();
+        services.AddScoped<IDomainEventHandler<ParticipantJoined>, NotifyLanPartyChangedHandler>();
+        services.AddScoped<IDomainEventHandler<ParticipantLeft>, NotifyLanPartyChangedHandler>();
+        services.AddScoped<IDomainEventHandler<ModeratorAppointed>, NotifyLanPartyChangedHandler>();
+        services.AddScoped<IDomainEventHandler<ModeratorDismissed>, NotifyLanPartyChangedHandler>();
+        services.AddScoped<IDomainEventHandler<VotingOpened>, NotifyLanPartyChangedHandler>();
+        services.AddScoped<IDomainEventHandler<VotingClosed>, NotifyLanPartyChangedHandler>();
+        services.AddScoped<IDomainEventHandler<LanPartyEnded>, NotifyLanPartyChangedHandler>();
+        services.AddScoped<IDomainEventHandler<GameModeProposed>, NotifyLanPartyChangedHandler>();
+        services.AddScoped<IDomainEventHandler<ProposalRemoved>, NotifyLanPartyChangedHandler>();
+        services.AddScoped<IDomainEventHandler<GameModeUpvoted>, NotifyLanPartyChangedHandler>();
+        services.AddScoped<IDomainEventHandler<GameModeDownvoted>, NotifyLanPartyChangedHandler>();
+        services.AddScoped<IDomainEventHandler<VoteChanged>, NotifyLanPartyChangedHandler>();
+        services.AddScoped<IDomainEventHandler<VoteRemoved>, NotifyLanPartyChangedHandler>();
+        services.AddScoped<IDomainEventHandler<GameModeVetoed>, NotifyLanPartyChangedHandler>();
+        services.AddScoped<IDomainEventHandler<VetoRemoved>, NotifyLanPartyChangedHandler>();
     }
 }

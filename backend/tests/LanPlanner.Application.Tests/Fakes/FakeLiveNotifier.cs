@@ -6,16 +6,18 @@ namespace LanPlanner.Application.Tests.Fakes;
 
 public class FakeLiveNotifier : ILiveNotifier
 {
+    private readonly List<LanPartyId> _lanPartyChangedIds = [];
+    private readonly List<GameId> _catalogChangedIds = [];
 
-    public int LanPartyChangedCalls { get; private set; }
+    public IReadOnlyList<LanPartyId> LanPartyChangedIds => _lanPartyChangedIds;
 
-    public int CatalogChangedCalls { get; private set; }
+    public IReadOnlyList<GameId> CatalogChangedIds => _catalogChangedIds;
+
     public Exception? ExceptionToThrow { get; set; }
-
 
     public Task CatalogChanged(GameId gameId, CancellationToken ct)
     {
-        CatalogChangedCalls++;
+        _catalogChangedIds.Add(gameId);
         if (ExceptionToThrow != null)
         {
             throw ExceptionToThrow;
@@ -25,7 +27,7 @@ public class FakeLiveNotifier : ILiveNotifier
 
     public Task LanPartyChanged(LanPartyId lanPartyId, CancellationToken ct)
     {
-        LanPartyChangedCalls++;
+        _lanPartyChangedIds.Add(lanPartyId);
         if (ExceptionToThrow != null)
         {
             throw ExceptionToThrow;

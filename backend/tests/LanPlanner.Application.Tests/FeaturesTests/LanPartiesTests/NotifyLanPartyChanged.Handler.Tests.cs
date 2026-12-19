@@ -11,292 +11,326 @@ namespace LanPlanner.Application.Tests.FeaturesTests.LanPartiesTests;
 public class NotifyLanPartyChangedHandlerTests
 {
     [TestMethod]
-    public void Handle_LanPartyCreated_SendsLanPartyChanged()
+    public async Task Handle_LanPartyCreated_SendsLanPartyChanged()
     {
         // Arrange
         var notifier = new FakeLiveNotifier();
         var handler = new NotifyLanPartyChangedHandler(notifier);
 
-        var domainEvent = new LanPartyCreated(LanPartyId.New(), "Test Lan Party", DateOnly.MinValue, DateOnly.MinValue);
+        var lanPartyId = LanPartyId.New();
+        var domainEvent = new LanPartyCreated(lanPartyId, "Test Lan Party", DateOnly.MinValue, DateOnly.MinValue);
         var ct = CancellationToken.None;
 
         // Act
-        handler.Handle(domainEvent, ct).Wait();
+        await handler.Handle(domainEvent, ct);
 
         // Assert
-        Assert.AreEqual(1, notifier.LanPartyChangedCalls);
+        CollectionAssert.AreEqual(new[] { lanPartyId }, notifier.LanPartyChangedIds.ToArray());
+        Assert.AreEqual(0, notifier.CatalogChangedIds.Count);
     }
 
     [TestMethod]
-    public void Handle_LanPartyDetailsChanged_SendsLanPartyChanged()
+    public async Task Handle_LanPartyDetailsChanged_SendsLanPartyChanged()
     {
         // Arrange
         var notifier = new FakeLiveNotifier();
         var handler = new NotifyLanPartyChangedHandler(notifier);
 
-        var domainEvent = new LanPartyDetailsChanged(LanPartyId.New(), "Updated Lan Party", DateOnly.MinValue, DateOnly.MinValue);
+        var lanPartyId = LanPartyId.New();
+        var domainEvent = new LanPartyDetailsChanged(lanPartyId, "Updated Lan Party", DateOnly.MinValue, DateOnly.MinValue);
         var ct = CancellationToken.None;
 
         // Act
-        handler.Handle(domainEvent, ct).Wait();
+        await handler.Handle(domainEvent, ct);
 
         // Assert
-        Assert.AreEqual(1, notifier.LanPartyChangedCalls);
+        CollectionAssert.AreEqual(new[] { lanPartyId }, notifier.LanPartyChangedIds.ToArray());
+        Assert.AreEqual(0, notifier.CatalogChangedIds.Count);
     }
 
     [TestMethod]
-    public void Handle_ParticipantJoined_SendsLanPartyChanged()
+    public async Task Handle_ParticipantJoined_SendsLanPartyChanged()
     {
         // Arrange
         var notifier = new FakeLiveNotifier();
         var handler = new NotifyLanPartyChangedHandler(notifier);
 
-        var domainEvent = new ParticipantJoined(LanPartyId.New(), UserId.New());
+        var lanPartyId = LanPartyId.New();
+        var domainEvent = new ParticipantJoined(lanPartyId, UserId.New());
         var ct = CancellationToken.None;
 
         // Act
-        handler.Handle(domainEvent, ct).Wait();
+        await handler.Handle(domainEvent, ct);
 
         // Assert
-        Assert.AreEqual(1, notifier.LanPartyChangedCalls);
+        CollectionAssert.AreEqual(new[] { lanPartyId }, notifier.LanPartyChangedIds.ToArray());
+        Assert.AreEqual(0, notifier.CatalogChangedIds.Count);
     }
 
     [TestMethod]
-    public void Handle_ParticipantLeft_SendsLanPartyChanged()
+    public async Task Handle_ParticipantLeft_SendsLanPartyChanged()
     {
         // Arrange
         var notifier = new FakeLiveNotifier();
         var handler = new NotifyLanPartyChangedHandler(notifier);
 
-        var domainEvent = new ParticipantLeft(LanPartyId.New(), UserId.New());
+        var lanPartyId = LanPartyId.New();
+        var domainEvent = new ParticipantLeft(lanPartyId, UserId.New());
         var ct = CancellationToken.None;
 
         // Act
-        handler.Handle(domainEvent, ct).Wait();
+        await handler.Handle(domainEvent, ct);
 
         // Assert
-        Assert.AreEqual(1, notifier.LanPartyChangedCalls);
+        CollectionAssert.AreEqual(new[] { lanPartyId }, notifier.LanPartyChangedIds.ToArray());
+        Assert.AreEqual(0, notifier.CatalogChangedIds.Count);
     }
 
     [TestMethod]
-    public void Handle_ModeratorAppointed_SendsLanPartyChanged()
+    public async Task Handle_ModeratorAppointed_SendsLanPartyChanged()
     {
         // Arrange
         var notifier = new FakeLiveNotifier();
         var handler = new NotifyLanPartyChangedHandler(notifier);
 
-        var domainEvent = new ModeratorAppointed(LanPartyId.New(), UserId.New());
+        var lanPartyId = LanPartyId.New();
+        var domainEvent = new ModeratorAppointed(lanPartyId, UserId.New());
         var ct = CancellationToken.None;
 
         // Act
-        handler.Handle(domainEvent, ct).Wait();
+        await handler.Handle(domainEvent, ct);
 
         // Assert
-        Assert.AreEqual(1, notifier.LanPartyChangedCalls);
+        CollectionAssert.AreEqual(new[] { lanPartyId }, notifier.LanPartyChangedIds.ToArray());
+        Assert.AreEqual(0, notifier.CatalogChangedIds.Count);
     }
 
     [TestMethod]
-    public void Handle_ModeratorDismissed_SendsLanPartyChanged()
+    public async Task Handle_ModeratorDismissed_SendsLanPartyChanged()
     {
         // Arrange
         var notifier = new FakeLiveNotifier();
         var handler = new NotifyLanPartyChangedHandler(notifier);
 
-        var domainEvent = new ModeratorDismissed(LanPartyId.New(), UserId.New());
+        var lanPartyId = LanPartyId.New();
+        var domainEvent = new ModeratorDismissed(lanPartyId, UserId.New());
         var ct = CancellationToken.None;
 
         // Act
-        handler.Handle(domainEvent, ct).Wait();
+        await handler.Handle(domainEvent, ct);
 
         // Assert
-        Assert.AreEqual(1, notifier.LanPartyChangedCalls);
+        CollectionAssert.AreEqual(new[] { lanPartyId }, notifier.LanPartyChangedIds.ToArray());
+        Assert.AreEqual(0, notifier.CatalogChangedIds.Count);
     }
 
     [TestMethod]
-    public void Handle_VotingOpened_SendsLanPartyChanged()
+    public async Task Handle_VotingOpened_SendsLanPartyChanged()
     {
         // Arrange
         var notifier = new FakeLiveNotifier();
         var handler = new NotifyLanPartyChangedHandler(notifier);
 
-        var domainEvent = new VotingOpened(LanPartyId.New());
+        var lanPartyId = LanPartyId.New();
+        var domainEvent = new VotingOpened(lanPartyId);
         var ct = CancellationToken.None;
 
         // Act
-        handler.Handle(domainEvent, ct).Wait();
+        await handler.Handle(domainEvent, ct);
 
         // Assert
-        Assert.AreEqual(1, notifier.LanPartyChangedCalls);
+        CollectionAssert.AreEqual(new[] { lanPartyId }, notifier.LanPartyChangedIds.ToArray());
+        Assert.AreEqual(0, notifier.CatalogChangedIds.Count);
     }
 
     [TestMethod]
-    public void Handle_VotingClosed_SendsLanPartyChanged()
+    public async Task Handle_VotingClosed_SendsLanPartyChanged()
     {
         // Arrange
         var notifier = new FakeLiveNotifier();
         var handler = new NotifyLanPartyChangedHandler(notifier);
 
-        var domainEvent = new VotingClosed(LanPartyId.New());
+        var lanPartyId = LanPartyId.New();
+        var domainEvent = new VotingClosed(lanPartyId);
         var ct = CancellationToken.None;
 
         // Act
-        handler.Handle(domainEvent, ct).Wait();
+        await handler.Handle(domainEvent, ct);
 
         // Assert
-        Assert.AreEqual(1, notifier.LanPartyChangedCalls);
+        CollectionAssert.AreEqual(new[] { lanPartyId }, notifier.LanPartyChangedIds.ToArray());
+        Assert.AreEqual(0, notifier.CatalogChangedIds.Count);
     }
 
     [TestMethod]
-    public void Handle_LanPartyEnded_SendsLanPartyChanged()
+    public async Task Handle_LanPartyEnded_SendsLanPartyChanged()
     {
         // Arrange
         var notifier = new FakeLiveNotifier();
         var handler = new NotifyLanPartyChangedHandler(notifier);
 
-        var domainEvent = new LanPartyEnded(LanPartyId.New());
+        var lanPartyId = LanPartyId.New();
+        var domainEvent = new LanPartyEnded(lanPartyId);
         var ct = CancellationToken.None;
 
         // Act
-        handler.Handle(domainEvent, ct).Wait();
+        await handler.Handle(domainEvent, ct);
 
         // Assert
-        Assert.AreEqual(1, notifier.LanPartyChangedCalls);
+        CollectionAssert.AreEqual(new[] { lanPartyId }, notifier.LanPartyChangedIds.ToArray());
+        Assert.AreEqual(0, notifier.CatalogChangedIds.Count);
     }
 
     [TestMethod]
-    public void Handle_GameModeProposed_SendsLanPartyChanged()
+    public async Task Handle_GameModeProposed_SendsLanPartyChanged()
     {
         // Arrange
         var notifier = new FakeLiveNotifier();
         var handler = new NotifyLanPartyChangedHandler(notifier);
 
-        var domainEvent = new GameModeProposed(LanPartyId.New(), UserId.New(), GameModeId.Create(Guid.NewGuid()).Value);
+        var lanPartyId = LanPartyId.New();
+        var domainEvent = new GameModeProposed(lanPartyId, UserId.New(), GameModeId.Create(Guid.NewGuid()).Value);
         var ct = CancellationToken.None;
 
         // Act
-        handler.Handle(domainEvent, ct).Wait();
+        await handler.Handle(domainEvent, ct);
 
         // Assert
-        Assert.AreEqual(1, notifier.LanPartyChangedCalls);
+        CollectionAssert.AreEqual(new[] { lanPartyId }, notifier.LanPartyChangedIds.ToArray());
+        Assert.AreEqual(0, notifier.CatalogChangedIds.Count);
     }
 
     [TestMethod]
-    public void Handle_ProposalRemoved_SendsLanPartyChanged()
+    public async Task Handle_ProposalRemoved_SendsLanPartyChanged()
     {
         // Arrange
         var notifier = new FakeLiveNotifier();
         var handler = new NotifyLanPartyChangedHandler(notifier);
 
-        var domainEvent = new ProposalRemoved(LanPartyId.New(), UserId.New(), GameModeId.Create(Guid.NewGuid()).Value);
+        var lanPartyId = LanPartyId.New();
+        var domainEvent = new ProposalRemoved(lanPartyId, UserId.New(), GameModeId.Create(Guid.NewGuid()).Value);
         var ct = CancellationToken.None;
 
         // Act
-        handler.Handle(domainEvent, ct).Wait();
+        await handler.Handle(domainEvent, ct);
 
         // Assert
-        Assert.AreEqual(1, notifier.LanPartyChangedCalls);
+        CollectionAssert.AreEqual(new[] { lanPartyId }, notifier.LanPartyChangedIds.ToArray());
+        Assert.AreEqual(0, notifier.CatalogChangedIds.Count);
     }
 
     [TestMethod]
-    public void Handle_GameModeUpvoted_SendsLanPartyChanged()
+    public async Task Handle_GameModeUpvoted_SendsLanPartyChanged()
     {
         // Arrange
         var notifier = new FakeLiveNotifier();
         var handler = new NotifyLanPartyChangedHandler(notifier);
 
-        var domainEvent = new GameModeUpvoted(LanPartyId.New(), UserId.New(), GameModeId.Create(Guid.NewGuid()).Value);
+        var lanPartyId = LanPartyId.New();
+        var domainEvent = new GameModeUpvoted(lanPartyId, UserId.New(), GameModeId.Create(Guid.NewGuid()).Value);
         var ct = CancellationToken.None;
 
         // Act
-        handler.Handle(domainEvent, ct).Wait();
+        await handler.Handle(domainEvent, ct);
 
         // Assert
-        Assert.AreEqual(1, notifier.LanPartyChangedCalls);
+        CollectionAssert.AreEqual(new[] { lanPartyId }, notifier.LanPartyChangedIds.ToArray());
+        Assert.AreEqual(0, notifier.CatalogChangedIds.Count);
     }
 
     [TestMethod]
-    public void Handle_GameModeDownvoted_SendsLanPartyChanged()
+    public async Task Handle_GameModeDownvoted_SendsLanPartyChanged()
     {
         // Arrange
         var notifier = new FakeLiveNotifier();
         var handler = new NotifyLanPartyChangedHandler(notifier);
 
-        var domainEvent = new GameModeDownvoted(LanPartyId.New(), UserId.New(), GameModeId.Create(Guid.NewGuid()).Value);
+        var lanPartyId = LanPartyId.New();
+        var domainEvent = new GameModeDownvoted(lanPartyId, UserId.New(), GameModeId.Create(Guid.NewGuid()).Value);
         var ct = CancellationToken.None;
 
         // Act
-        handler.Handle(domainEvent, ct).Wait();
+        await handler.Handle(domainEvent, ct);
 
         // Assert
-        Assert.AreEqual(1, notifier.LanPartyChangedCalls);
+        CollectionAssert.AreEqual(new[] { lanPartyId }, notifier.LanPartyChangedIds.ToArray());
+        Assert.AreEqual(0, notifier.CatalogChangedIds.Count);
     }
 
     [TestMethod]
-    public void Handle_VoteChanged_SendsLanPartyChanged()
+    public async Task Handle_VoteChanged_SendsLanPartyChanged()
     {
         // Arrange
         var notifier = new FakeLiveNotifier();
         var handler = new NotifyLanPartyChangedHandler(notifier);
 
-        var domainEvent = new VoteChanged(LanPartyId.New(), UserId.New(), GameModeId.Create(Guid.NewGuid()).Value, VoteDirection.Down);
+        var lanPartyId = LanPartyId.New();
+        var domainEvent = new VoteChanged(lanPartyId, UserId.New(), GameModeId.Create(Guid.NewGuid()).Value, VoteDirection.Down);
         var ct = CancellationToken.None;
 
         // Act
-        handler.Handle(domainEvent, ct).Wait();
+        await handler.Handle(domainEvent, ct);
 
         // Assert
-        Assert.AreEqual(1, notifier.LanPartyChangedCalls);
+        CollectionAssert.AreEqual(new[] { lanPartyId }, notifier.LanPartyChangedIds.ToArray());
+        Assert.AreEqual(0, notifier.CatalogChangedIds.Count);
     }
 
     [TestMethod]
-    public void Handle_VoteRemoved_SendsLanPartyChanged()
+    public async Task Handle_VoteRemoved_SendsLanPartyChanged()
     {
         // Arrange
         var notifier = new FakeLiveNotifier();
         var handler = new NotifyLanPartyChangedHandler(notifier);
 
-        var domainEvent = new VoteRemoved(LanPartyId.New(), UserId.New(), GameModeId.Create(Guid.NewGuid()).Value, VoteDirection.Down);
+        var lanPartyId = LanPartyId.New();
+        var domainEvent = new VoteRemoved(lanPartyId, UserId.New(), GameModeId.Create(Guid.NewGuid()).Value, VoteDirection.Down);
         var ct = CancellationToken.None;
 
         // Act
-        handler.Handle(domainEvent, ct).Wait();
+        await handler.Handle(domainEvent, ct);
 
         // Assert
-        Assert.AreEqual(1, notifier.LanPartyChangedCalls);
+        CollectionAssert.AreEqual(new[] { lanPartyId }, notifier.LanPartyChangedIds.ToArray());
+        Assert.AreEqual(0, notifier.CatalogChangedIds.Count);
     }
 
     [TestMethod]
-    public void Handle_GameModeVetoed_SendsLanPartyChanged()
+    public async Task Handle_GameModeVetoed_SendsLanPartyChanged()
     {
         // Arrange
         var notifier = new FakeLiveNotifier();
         var handler = new NotifyLanPartyChangedHandler(notifier);
 
-        var domainEvent = new GameModeVetoed(LanPartyId.New(), UserId.New(), GameModeId.Create(Guid.NewGuid()).Value);
+        var lanPartyId = LanPartyId.New();
+        var domainEvent = new GameModeVetoed(lanPartyId, UserId.New(), GameModeId.Create(Guid.NewGuid()).Value);
         var ct = CancellationToken.None;
 
         // Act
-        handler.Handle(domainEvent, ct).Wait();
+        await handler.Handle(domainEvent, ct);
 
         // Assert
-        Assert.AreEqual(1, notifier.LanPartyChangedCalls);
+        CollectionAssert.AreEqual(new[] { lanPartyId }, notifier.LanPartyChangedIds.ToArray());
+        Assert.AreEqual(0, notifier.CatalogChangedIds.Count);
     }
 
     [TestMethod]
-    public void Handle_VetoRemoved_SendsLanPartyChanged()
+    public async Task Handle_VetoRemoved_SendsLanPartyChanged()
     {
         // Arrange
         var notifier = new FakeLiveNotifier();
         var handler = new NotifyLanPartyChangedHandler(notifier);
 
-        var domainEvent = new VetoRemoved(LanPartyId.New(), UserId.New(), GameModeId.Create(Guid.NewGuid()).Value);
+        var lanPartyId = LanPartyId.New();
+        var domainEvent = new VetoRemoved(lanPartyId, UserId.New(), GameModeId.Create(Guid.NewGuid()).Value);
         var ct = CancellationToken.None;
 
         // Act
-        handler.Handle(domainEvent, ct).Wait();
+        await handler.Handle(domainEvent, ct);
 
         // Assert
-        Assert.AreEqual(1, notifier.LanPartyChangedCalls);
+        CollectionAssert.AreEqual(new[] { lanPartyId }, notifier.LanPartyChangedIds.ToArray());
+        Assert.AreEqual(0, notifier.CatalogChangedIds.Count);
     }
 
     [TestMethod]
