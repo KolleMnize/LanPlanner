@@ -1,6 +1,6 @@
 ---
 name: weiter
-description: Pick the next work package for an admin from docs/plan/phase5.md, ask clarifying and comprehension questions, propose the mode ("Selbst" or "Agent") and create the issue after the admin's answers. Use when an admin types /weiter.
+description: Pick the next work package for an admin from the current plan (see docs/plan/README.md), ask clarifying and comprehension questions, propose the mode ("Selbst" or "Agent") and create the issue after the admin's answers. Use when an admin types /weiter.
 disable-model-invocation: true
 ---
 
@@ -10,9 +10,10 @@ Talk to the user in German (informal, du). Explain new concepts briefly before u
 
 ## 1. Read the current state
 
-- Read `docs/plan/phase5.md` (sections 1 "Entscheidungen", 2 "Annahmen", 4 "Reihenfolge") and `AGENTS.md`.
+- Read `docs/plan/README.md` to find the current plan, then read the current plan (decisions, assumptions, order of packages) and `AGENTS.md`. Decisions and assumptions in `docs/plan/phase5.md` stay valid unless the current plan overrides them.
+- If the current plan file does not exist yet, say so and stop: the plan for that phase has to be written first.
 - Run `gh issue list --state open`, `gh pr list --state open` and `gh pr list --state merged --limit 30`.
-- A package is done when its PR is merged (match by branch name from the plan or by `Closes #…`). `/review` normally sets the marker in the PR itself. If a merged package is still not marked in the plan, propose marking it `**Erledigt <date> (#<pr>).**` in `docs/plan/phase5.md`. Only edit the plan after the admin agrees, and only that marker.
+- A package is done when its PR is merged (match by branch name from the plan or by `Closes #…`). `/review` normally sets the marker in the PR itself. If a merged package is still not marked in the plan, propose marking it `**Erledigt <date> (#<pr>).**` in the current plan. Only edit the plan after the admin agrees, and only that marker.
 
 ## 2. Choose the next package
 

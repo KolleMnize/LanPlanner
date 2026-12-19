@@ -1,6 +1,6 @@
 ---
 name: review
-description: Pre-review a pull request with the read-only pr-reviewer subagent, summarize the result for the admin in German, write a complete PR title and description, and prepare the docs/plan/phase5.md change. Use when an admin types /review <pr-number>.
+description: Pre-review a pull request with the read-only pr-reviewer subagent, summarize the result for the admin in German, write a complete PR title and description, and prepare the change to the current plan (see docs/plan/README.md). Use when an admin types /review <pr-number>.
 argument-hint: <pr-number>
 disable-model-invocation: true
 ---
@@ -52,6 +52,6 @@ Argument: `$ARGUMENTS` – the PR number. If it is missing, run `gh pr list --st
    ```
 
    Ask the admin which "Muss" findings they accept as deviations instead of fixing them. Mark unclear points as assumptions.
-4. Prepare the `docs/plan/phase5.md` change for this package: show the new text of the package row (and of later rows that the accepted deviations affect) as a diff. Write the row in the done style, like S11: start it with the marker `**Erledigt <today> (#<pr>).**`, then a short summary of what was built, then the accepted deviations as "Mit Admin abgestimmte Abweichungen: …", then "Ursprünglicher Zuschnitt: <old row text>". The marker goes in with the PR, so the plan is up to date when it is merged.
+4. Prepare the change to the current plan (see `docs/plan/README.md`) for this package: show the new text of the package row (and of later rows that the accepted deviations affect) as a diff. Write the row in the done style, like S11: start it with the marker `**Erledigt <today> (#<pr>).**`, then a short summary of what was built, then the accepted deviations as "Mit Admin abgestimmte Abweichungen: …", then "Ursprünglicher Zuschnitt: <old row text>". The marker goes in with the PR, so the plan is up to date when it is merged.
 5. Change nothing yet. Do not commit, push, comment on the PR or merge.
-6. When the admin says the "Muss" findings are done (fixed or accepted): run `dotnet build backend/LanPlanner.slnx` and `dotnet test backend/LanPlanner.slnx`, report the result, update the PR description if needed, and apply the prepared change to `docs/plan/phase5.md` on the PR branch. Only that file. Do not commit or push unless the admin asks.
+6. When the admin says the "Muss" findings are done (fixed or accepted): run `dotnet build backend/LanPlanner.slnx` and `dotnet test backend/LanPlanner.slnx`, report the result, update the PR description if needed, and apply the prepared change to the current plan on the PR branch. Only that file. Do not commit or push unless the admin asks.
