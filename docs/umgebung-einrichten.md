@@ -41,7 +41,7 @@ Lokal hängt niemand einen Token an. Im ganzen Stack (Weg A) antwortet die API d
 
 ## Neuer Entwickler-PC
 
-**Installieren:** .NET 10 SDK, Node 22, Podman mit Compose (oder Docker), Git, Google Chrome (für die Frontend-Tests). Unter Windows nach jedem Neustart einmal `podman machine start`.
+**Installieren:** .NET 10 SDK, Node 22 (mindestens 22.22.3, verlangt Angular 22), Podman mit Compose (oder Docker), Git. Unter Windows nach jedem Neustart einmal `podman machine start`.
 
 **Node und Yarn unter Linux:** Node nicht über `apt` installieren (meist veraltet, oft ohne corepack), sondern über [nvm](https://github.com/nvm-sh/nvm):
 
@@ -98,16 +98,12 @@ Im Ordner `frontend/LanPlanner/`:
 
 1. **Pakete holen:** `yarn install`
 2. **Bauen:** `yarn build`
-3. **Tests:** `yarn test --watch=false --browsers=ChromeHeadless`
+3. **Tests:** `yarn test`
+4. **Lint und Format (nur lokal, noch nicht in der CI):** `yarn lint` und `yarn format:check`. `yarn format` formatiert alle Dateien.
 
-Die Tests laufen mit Karma in einem echten Chrome ohne Fenster, genauso wie in der CI (`.github/workflows/ci.yml`). Was lokal grün ist, sollte im PR auch grün sein.
+Die Tests laufen mit Vitest in Node (jsdom simuliert den Browser), ein Chrome ist nicht nötig. `yarn test` läuft einmal durch, genauso wie in der CI (`.github/workflows/ci.yml`). Was lokal grün ist, sollte im PR auch grün sein. Zum Weiterlaufen bei jeder Änderung: `yarn ng test`.
 
-Google Chrome unter Linux installieren (das `./` ist wichtig, sonst sucht apt im Internet):
-
-    wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
-    sudo apt install ./google-chrome-stable_current_amd64.deb
-
-Die Sass-Warnungen `@import rules are deprecated` beim Bauen sind bekannt und harmlos.
+Die Sass-Warnungen von Bootstrap (`@import rules are deprecated`) sind in `angular.json` unter `stylePreprocessorOptions` stummgeschaltet. Bootstrap 5.3 unterstützt `@use` noch nicht.
 
 ### Test-Token erzeugen
 
@@ -195,7 +191,6 @@ Das Bundle baut die Docker-Stufe `migrator-build`. Damit die API dabei starten k
 | `Failed to determine the https port for redirect`                  | API im Container spricht nur http                             | harmlos, ignorieren                                                                                |
 | `Der Befehl 'yarn' wurde nicht gefunden`                           | corepack nicht aktiviert                                      | `corepack enable` (Node 22 über nvm, siehe Neuer Entwickler-PC); nicht `cmdtest` installieren      |
 | `corepack enable`: Berechtigungsfehler                             | Node stammt aus `apt` (`which node` zeigt `/usr/bin/node`)    | Node 22 über nvm installieren, Terminal neu öffnen                                                 |
-| Karma: `No binary for Chrome browser`                              | Chrome fehlt                                                  | Google Chrome installieren (siehe Frontend bauen und testen) oder `CHROME_BIN` auf Chromium setzen |
 
 Nie die lokale `.env` auf den Server kopieren und nie eine `.env` committen.
 

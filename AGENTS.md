@@ -8,7 +8,7 @@ Talk to the user in German (informal, du). Code, identifiers, commit messages an
 
 LanPlanner is a web app for LAN parties: gamers propose, rate and vote on games before the event.
 
-Stack: .NET 10, ASP.NET Core, EF Core + PostgreSQL, ErrorOr, MSTest (backend); Angular, Karma (frontend); Podman Compose for local runs.
+Stack: .NET 10, ASP.NET Core, EF Core + PostgreSQL, ErrorOr, MSTest (backend); Angular, Bootstrap + ng-bootstrap, Vitest (frontend); Podman Compose for local runs.
 
 ```text
 backend/
@@ -41,7 +41,8 @@ dotnet ef migrations has-pending-model-changes --project src/LanPlanner.Infrastr
 podman compose up -d migrate   # compose.override.yaml is loaded automatically
 
 # frontend: run inside frontend/LanPlanner/
-yarn install && yarn build && yarn test --watch=false --browsers=ChromeHeadless
+yarn install && yarn build && yarn test   # Vitest, single run, no browser
+yarn lint && yarn format:check           # local only, not yet in CI
 ```
 
 Setup, ports and tokens: `docs/umgebung-einrichten.md`. Debugging and manual tests: `docs/debuggen-und-manuelle-tests.md`. CI (`.github/workflows/ci.yml`) runs the same build and test commands on every PR.
