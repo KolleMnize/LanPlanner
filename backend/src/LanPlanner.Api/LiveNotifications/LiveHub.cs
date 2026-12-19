@@ -35,6 +35,11 @@ public sealed class LiveHub(CheckLanPartyLiveAccessHandler handler) : Hub
         await Groups.AddToGroupAsync(Context.ConnectionId, LanPartyGroup(lanPartyId), Context.ConnectionAborted);
     }
 
+    /// <summary>
+    /// Leaves the client from the specified LAN party group.
+    /// </summary>
+    /// <param name="lanPartyId">The ID of the LAN party to leave.</param>
+    /// <returns>A task representing the asynchronous operation.</returns>
     public async Task LeaveLanParty(Guid lanPartyId)
         => await Groups.RemoveFromGroupAsync(Context.ConnectionId, LanPartyGroup(lanPartyId), Context.ConnectionAborted);
 }
