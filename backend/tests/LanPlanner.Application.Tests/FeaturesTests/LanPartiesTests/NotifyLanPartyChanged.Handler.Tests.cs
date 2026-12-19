@@ -298,4 +298,17 @@ public class NotifyLanPartyChangedHandlerTests
         // Assert
         Assert.AreEqual(1, notifier.LanPartyChangedCalls);
     }
+
+    [TestMethod]
+    public async Task Handle_NotifierThrows_PropagatesException()
+    {
+        // Arrange
+        var notifier = new FakeLiveNotifier { ExceptionToThrow = new InvalidOperationException() };
+        var handler = new NotifyLanPartyChangedHandler(notifier);
+        var domainEvent = new LanPartyCreated(LanPartyId.New(), "Test Lan Party", DateOnly.MinValue, DateOnly.MinValue);
+
+        // Act & Assert
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(
+            () => handler.Handle(domainEvent, CancellationToken.None));
+    }
 }
