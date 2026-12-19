@@ -88,7 +88,7 @@ So arbeitest du mit Anmeldung, Breakpoints und Hot Reload.
      `LANPLANNER_DEV_TOKEN=$(../../scripts/create-test-token.sh ich@test.de) yarn start`
    - PowerShell (Token vorher in Git Bash erzeugen und einsetzen):
      `$env:LANPLANNER_DEV_TOKEN="<token>"; yarn start`
-4. `http://localhost:4200` öffnen. Der Dev-Server leitet `/api` an die API weiter und hängt den Token als `Cf-Access-Jwt-Assertion` an (`proxy.conf.mjs`). Bei einer neuen E-Mail erscheint die Registrierung.
+4. `http://localhost:4200` öffnen. Der Dev-Server leitet `/api` an die API weiter und hängt den Token als `Cf-Access-Jwt-Assertion` an (`proxy.conf.mjs`). Prüfen lässt sich das mit `http://localhost:4200/api/users/me`: Jede Antwort außer 401 zeigt, dass Proxy und Token funktionieren. Für eine noch nicht registrierte E-Mail kommt 404 `User.NotFound`. Eine Registrierung in der App gibt es erst ab Phase 6, S7.
 
 Fehlt `LANPLANNER_DEV_TOKEN`, warnt `yarn start` in der Konsole, und die API antwortet mit 401.
 
@@ -191,6 +191,7 @@ Das Bundle baut die Docker-Stufe `migrator-build`. Damit die API dabei starten k
 | `Failed to determine the https port for redirect`                  | API im Container spricht nur http                             | harmlos, ignorieren                                                                                |
 | `Der Befehl 'yarn' wurde nicht gefunden`                           | corepack nicht aktiviert                                      | `corepack enable` (Node 22 über nvm, siehe Neuer Entwickler-PC); nicht `cmdtest` installieren      |
 | `corepack enable`: Berechtigungsfehler                             | Node stammt aus `apt` (`which node` zeigt `/usr/bin/node`)    | Node 22 über nvm installieren, Terminal neu öffnen                                                 |
+| `yarn start`: `http proxy error` … `ECONNREFUSED 127.0.0.1:5275`   | API läuft nicht lokal (die API im Container ist nicht erreichbar) | `podman compose stop api frontend`, dann `dotnet run --project backend/src/LanPlanner.Api` |
 
 Nie die lokale `.env` auf den Server kopieren und nie eine `.env` committen.
 
