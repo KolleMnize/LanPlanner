@@ -10,7 +10,7 @@ public class FakeLiveNotifier : ILiveNotifier
     public int LanPartyChangedCalls { get; private set; }
 
     public int CatalogChangedCalls { get; private set; }
-    public required Exception ExceptionToThrow { get; set; }
+    public Exception? ExceptionToThrow { get; set; }
 
 
     public Task CatalogChanged(GameId gameId, CancellationToken ct)
