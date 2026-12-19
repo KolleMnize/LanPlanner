@@ -90,7 +90,22 @@ public class DependencyInjection
         services.AddScoped<GetLanPartyListHandler>();
         services.AddScoped<GetLanPartyRankingHandler>();
 
-        services.AddScoped<NotifyCatalogChangedHandler>();
-        services.AddScoped<NotifyLanPartyChangedHandler>();
+        AddDomainEventHandlers<NotifyCatalogChangedHandler>(services);
+        AddDomainEventHandlers<NotifyLanPartyChangedHandler>(services);
+    }
+
+    /// <summary>
+    /// Registers <typeparamref name="THandler"/> once for every <see cref="IDomainEventHandler{TEvent}"/>
+    /// it implements, so the dispatcher finds it via <c>GetServices(IDomainEventHandler&lt;TEvent&gt;)</c>.
+    /// </summary>
+    private static void AddDomainEventHandlers<THandler>(IServiceCollection services)
+        where THandler : class
+    {
+        var handlerInterfaces = typeof(THandler).GetInterfaces()
+            .Where(i => i.IsGenericType
+                     && i.GetGenericTypeDefinition() == typeof(IDomainEventHandler<>));
+
+        foreach (var handlerInterface in handlerInterfaces)
+            services.AddScoped(handlerInterface, typeof(THandler));
     }
 }
