@@ -1,6 +1,6 @@
 ---
 name: Arbeitspaket
-about: Ein Paket aus docs/plan/phase5.md, für einen Admin (selbst), einen Agenten oder einen Contributor
+about: Ein Paket aus dem aktuellen Plan (siehe docs/plan/README.md), für einen Admin (selbst), einen Agenten oder einen Contributor
 title: "P5-S<nr>: <Titel>"
 labels: []
 ---
@@ -12,7 +12,7 @@ labels: []
 <Was nach dem Paket funktioniert, in zwei, drei Sätzen.>
 
 ## Hintergrund
-<Warum das Paket nötig ist. Verweise auf Entscheidungen (F…) und Annahmen (A…) in `docs/plan/phase5.md`. Vorlage im Repo, z. B. „wie `CreateGameHandler`".>
+<Warum das Paket nötig ist. Verweise auf Entscheidungen (F…) und Annahmen (A…) im aktuellen Plan oder in `docs/plan/phase5.md`. Vorlage im Repo, z. B. „wie `CreateGameHandler`".>
 
 ## Umfang
 

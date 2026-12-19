@@ -13,7 +13,7 @@ Arguments: `$ARGUMENTS` – first the package number (e.g. `S13`), optionally `c
 
 ## 1. Check the package
 
-- Read `docs/plan/phase5.md`, `AGENTS.md`, `gh issue list --state open`, `gh pr list --state open`.
+- Read `docs/plan/README.md` and the current plan it names (decisions and assumptions in `docs/plan/phase5.md` stay valid unless the current plan overrides them), `AGENTS.md`, `gh issue list --state open`, `gh pr list --state open`.
 - Check that the dependencies are done and that no issue or PR exists for the package yet.
 - Only packages whose pattern **already exists in the repo** qualify (e.g. a handler like `CreateGameHandler`, a fake like `InMemoryGameRepository`). If the package introduces a new concept, say so and stop: it belongs to `/weiter` with mode "Selbst".
 - Migration packages only if no other PR with label `migration` is open.

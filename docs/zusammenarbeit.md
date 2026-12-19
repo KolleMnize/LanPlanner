@@ -18,7 +18,8 @@ Alles Wissen steckt in Dateien im Repo, nicht in Gesprächsverläufen. Einrichtu
 |---|---|
 | `AGENTS.md` | Verbindliche Regeln für jeden Agenten: Architektur, Benennung, Fehlerkonvention, Tests, Persistenz, Git |
 | `CLAUDE.md` | Importiert `AGENTS.md`, dazu Hinweise nur für Claude Code |
-| `docs/plan/phase5.md` | Plan mit Entscheidungen, Annahmen und Reihenfolge der Pakete |
+| `docs/plan/README.md` | Einstieg: welche Phase aktuell ist und welcher Plan gilt |
+| `docs/plan/phase<n>.md` | Plan einer Phase mit Entscheidungen, Annahmen und Reihenfolge der Pakete (Entscheidungen und Annahmen aus `phase5.md` gelten weiter, solange ein späterer Plan sie nicht ändert) |
 | `.claude/skills/` | `/weiter`, `/paket`, `/review` |
 | `.claude/agents/pr-reviewer.md` | Subagent, der einen PR nur lesend prüft |
 | `.claude/settings.json` | Gemeinsame Erlaubnisse und Verbote für Claude Code |
@@ -45,8 +46,8 @@ Alles Wissen steckt in Dateien im Repo, nicht in Gesprächsverläufen. Einrichtu
 2. **Für Contributors:** `/paket S<nr> contributor`. Claude zeigt den Entwurf. Erst nach Freigabe durch den Admin entsteht das Issue mit Label `contributor`.
 3. **Umsetzen:** frischer Branch von aktuellem `main`, Plan-Modus, kleine Commits, Tests grün.
 4. **PR:** Beschreibung darf leer bleiben, `/review` schreibt sie.
-5. **Vorprüfung:** `/review <pr>`. Ergebnis in drei Abschnitten (Muss vor dem Merge, Empfohlen, Übernommen), dazu vollständiger PR-Titel und PR-Beschreibung (`Closes #<nr>`, Abweichungen vom Issue) und der vorbereitete Eintrag in `docs/plan/phase5.md`.
-6. **Nacharbeit:** Admin arbeitet die Muss-Punkte ein oder akzeptiert sie als Abweichung. Danach prüft Claude Build und Tests und trägt die Änderung in `docs/plan/phase5.md` auf dem PR-Branch ein.
+5. **Vorprüfung:** `/review <pr>`. Ergebnis in drei Abschnitten (Muss vor dem Merge, Empfohlen, Übernommen), dazu vollständiger PR-Titel und PR-Beschreibung (`Closes #<nr>`, Abweichungen vom Issue) und der vorbereitete Eintrag im aktuellen Plan.
+6. **Nacharbeit:** Admin arbeitet die Muss-Punkte ein oder akzeptiert sie als Abweichung. Danach prüft Claude Build und Tests und trägt die Änderung im aktuellen Plan auf dem PR-Branch ein.
 7. **Merge:** nur ein Admin, nach grüner CI und eigener Durchsicht.
 
 ## Spielregeln

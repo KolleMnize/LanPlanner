@@ -1,6 +1,6 @@
 ---
 name: pr-reviewer
-description: Read-only reviewer for one pull request. Checks the PR against its linked issue, docs/plan/phase5.md and AGENTS.md and returns findings with file and line. Use from the /review skill with a PR number.
+description: Read-only reviewer for one pull request. Checks the PR against its linked issue, the current plan (see docs/plan/README.md) and AGENTS.md and returns findings with file and line. Use from the /review skill with a PR number.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -20,7 +20,7 @@ The PR number from the prompt.
 2. `gh pr diff <nr>`
 3. `gh pr checks <nr>`
 4. The linked issue (`Closes #…`): `gh issue view <issue>`
-5. Read `AGENTS.md` and the relevant parts of `docs/plan/phase5.md` (decisions, assumptions, the package row).
+5. Read `AGENTS.md`, `docs/plan/README.md` and the relevant parts of the current plan it names (decisions, assumptions, the package row). Decisions and assumptions in `docs/plan/phase5.md` stay valid unless the current plan overrides them.
 6. To see a changed file in full: `git fetch origin <headRefName>` and `git show origin/<headRefName>:<path>`.
 
 ## Check
