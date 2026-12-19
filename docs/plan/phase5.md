@@ -128,7 +128,7 @@ Jede Zeile ist eine Session (1–2 h), endet mit grünen Tests und Commit. Ab Bl
 
 | S   | Branch                       | Inhalt                                                                                   | Hängt ab von |
 | --- | ---------------------------- | ---------------------------------------------------------------------------------------- | ------------ |
-| S23 | `feature/live-notifications` | `ILiveNotifier`, Event-Handler für Game- und LanParty-Events, Tests mit Fake-Notifier    | S4, S20      |
+| S23 | `feature/live-notifications` | **Erledigt 2026-12-19 (#124).** `ILiveNotifier` (`LanPartyChanged`, `CatalogChanged`, Rückgabe `Task`) in `Application/Interfaces`; `NotifyLanPartyChangedHandler` für alle 17 LanParty-Events, `NotifyCatalogChangedHandler` für alle 12 Game-Events, je Event eine `AddScoped`-Registrierung, kein Signal bei `UserCreated`, keine Deduplizierung; `NoOpLiveNotifier` (`internal sealed`) in Infrastructure loggt auf `Debug` und wird in S24 durch SignalR ersetzt; DI-Test über alle 29 Events. Mit Admin abgestimmte Abweichungen: `.vscode/launch.json` setzt das Log-Level von `LanPlanner.Infrastructure` auf `Debug` für die Prüfung von Hand. Ursprünglicher Zuschnitt: `ILiveNotifier`, Event-Handler für Game- und LanParty-Events, Tests mit Fake-Notifier | S4, S20      |
 | S24 | `feature/signalr-hub`        | Hub, Gruppen pro LanParty, SignalR-Implementierung von `ILiveNotifier`, Prüfung von Hand | S23          |
 
 ### Block G – Abschluss
