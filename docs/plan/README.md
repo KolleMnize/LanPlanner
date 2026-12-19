@@ -17,7 +17,7 @@
 
 Gesammelt beim Abschluss von Phase 5. Wird erst beim Planen von Phase 7 entschieden.
 
-- Deploy auf dem Server (offener Teil aus S25): Backup vor dem Deploy, Durchlauf mit Daten aus dem Betrieb
+- Deploy auf dem Server (offener Teil aus S25): **vorgezogen in Phase 6 (F35, MVP bis 25.12.)**. Für Phase 7 bleibt: Durchlauf mit Daten aus dem Betrieb
 - CD nach dem Merge auf `main`: self-hosted GitHub Runner auf dem Server oder Images in einer Registry, die der Server zieht
 - Zugriff auf die Datenbank mit DBeaver über einen SSH-Tunnel; Postgres lauscht auf dem Server nur auf `127.0.0.1`, nie öffentlich
 - Persistenz-Integrationstests mit Testcontainers (optionales Paket aus Phase 5)

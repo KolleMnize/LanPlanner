@@ -1,6 +1,6 @@
 # LanPlanner – Phase 6: Umsetzungsplan Frontend
 
-Stand: 2026-12-20 · Basis: `main` nach Abschluss von Phase 5 (#127) · Entscheidungen (F…) und Annahmen (A…) aus `phase5.md` gelten weiter. Dieser Plan ändert keine davon, er ergänzt F22–F34 und A15–A28. Aktuelle Phase: siehe `docs/plan/README.md`
+Stand: 2026-12-20 · Basis: `main` nach Abschluss von Phase 5 (#127) · Entscheidungen (F…) und Annahmen (A…) aus `phase5.md` gelten weiter. Dieser Plan ändert keine davon, er ergänzt F22–F36 und A15–A31. Aktuelle Phase: siehe `docs/plan/README.md`
 
 ## 1. Entscheidungen (bestätigt am 2026-12-20)
 
@@ -19,6 +19,8 @@ Stand: 2026-12-20 · Basis: `main` nach Abschluss von Phase 5 (#127) · Entschei
 | F32 | Namen von Personen      | Backend-Erweiterung in Phase 6: `ParticipantDto`, `RatingDto` und Besitzer bekommen den Namen, `UserDto` bekommt `Id` und `IsAdmin`                                                                                                 |
 | F33 | Schutzplanken           | In der CI: ESLint (angular-eslint), Prettier-Check, Schema-Check (`openapi.json` und Client neu erzeugen, Abweichung = Fehler). `pr-reviewer` prüft Frontend-PRs zusätzlich gegen `frontend/CLAUDE.md` und `docs/design.md`         |
 | F34 | Sprache                 | Oberfläche nur auf Deutsch, Texte fest im Template, kein i18n-Gerüst                                                                                                                                                               |
+| F35 | Liefertermin            | **Bestätigt 2026-12-20:** Ein MVP läuft spätestens am 25.12. auf dem Server und ist von den Gamern nutzbar. Umfang und Tagesplan in Abschnitt 4a. Der Deploy auf dem Server (S25 aus Phase 5) wird dafür aus Phase 7 vorgezogen. Steve hilft nicht mit, alles läuft nacheinander |
+| F36 | Schnitt für das MVP     | **Bestätigt 2026-12-20:** Nach dem 25.12. kommen S4 (Design-Prototypen, stattdessen ein Bootswatch-Theme), S6 (Namen in den DTOs), S9, S12, S19, S20, Umbenennen, Spieleranzahl ändern, Besitz melden, Moderatoren ernennen/entlassen sowie ESLint, Prettier und Schema-Check in der CI. Die Entscheidungen F23–F33 bleiben gültig, ihre Umsetzung verschiebt sich nur |
 
 Bereits aus Phase 5 entschieden und hier umgesetzt: F4 (Namensdialog beim ersten Login), A9 (30 Zeichen nur im Frontend), R1 (eingeschränkte Sicht für Nicht-Teilnehmer), F15 (Darstellung des Rankings), A7 (Signale statt Daten).
 
@@ -39,6 +41,9 @@ Bereits aus Phase 5 entschieden und hier umgesetzt: F4 (Namensdialog beim ersten
 | A25 | `AGENTS.md` (Abschnitt 1: Stack und Befehle) und `.github/workflows/ci.yml` werden in S1 auf Vitest, Lint und Prettier umgestellt                                                                                                                              | S1        |
 | A26 | E2E-Tests laufen lokal gegen den Compose-Stack mit Test-Token, nicht in der CI. Ob sie später in die CI kommen, entscheidet Phase 7                                                                                                                             | S19       |
 | A27 | Die Wegwerf-Prototypen aus S4 werden nicht gemergt. Ins Repo kommen nur `docs/design.md` und die Sass-Variablen. Die Screenshots der Vorbilder liegen unter `docs/design/vorbilder/`                                                                            | S4        |
+| A29 | **Offen:** Zeitbudget bis zum 25.12. ca. 17 h: Sonntag 20.12. ca. 6 h, zwei Nachmittage je ca. 3,5 h, 24.12. ca. 4 h. Das MVP braucht ca. 17–19 h, es gibt also keinen Puffer                                                                                  | 4a        |
+| A30 | **Offen:** Der erste Deploy auf den Server kommt am ersten Nachmittag direkt nach dem Durchstich und nicht erst am 24.12. So fallen Probleme mit Server, Cloudflare und Backup früh auf. Am 24.12. wird nur noch aktualisiert                                     | 4a        |
+| A31 | **Offen:** Reihenfolge beim Streichen, wenn die Zeit nicht reicht: 1. Bewerten (S11), 2. Abstimmung schließen (S15, nur öffnen bleibt), 3. Live-Updates in Details und Ranking (Knopf „Neu laden“ statt Signal), 4. Spiel anlegen im Frontend (S10, ein Admin legt Spiele über Swagger an) | 4a        |
 | A28 | Phase 6 ändert `backend/src/LanPlanner.Domain/**` nicht und braucht keine Migration. Backend-Änderungen betreffen nur DTOs, Abfragen und den Build (S3, S5, S6)                                                                                                | S3, S5, S6 |
 
 ## 3. Zielbild
@@ -62,6 +67,20 @@ Schema-Kette (F24, F25, F33):
 Backend-Build ──► openapi.json (im Repo) ──► Generator ──► src/app/api/ (im Repo)
 CI: beides neu erzeugen → git diff leer, sonst rot
 ```
+
+## 4a. MVP bis 25.12. (F35, F36)
+
+Gilt vor Abschnitt 4. Sessions sind nach Abschnitt 4 benannt, „schlank“ heißt: nur der genannte Teil. Wer hinter dem Plan liegt, streicht nach A31.
+
+| Termin             | Sessions                                                                                                                                                                                                                         | ca.   |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| So 20.12.          | S1 schlank (ohne ESLint/Prettier in der CI, Bootswatch-Theme wählen) · S2 schlank (nur Angular-Skills + CLI-MCP) · S3 schlank (ohne Schema-Check in der CI) · S5 · S7                                                              | 6 h   |
+| Nachmittag 1       | S8 · **Deploy auf dem Server** (S25-Rest aus Phase 5: Backup, `compose.homelab.yaml`, `.env`, Durchlauf), A30                                                                                                                       | 3,5 h |
+| Nachmittag 2       | S10 schlank (nur Spiel mit Modi anlegen) · S13 · S14 schlank (Teilnehmer ohne Namen, verlassen, Hub-Gruppe, `LanPartyChanged`)                                                                                                      | 3,5 h |
+| Do 24.12.          | S15 schlank (nur Abstimmung öffnen/schließen) · S16 · S17 + S18 · Deploy aktualisieren                                                                                                                                             | 4 h   |
+| Puffer (kein Slot) | S11 schlank (nur Bewerten). Erster Streichkandidat nach A31                                                                                                                                                                       | 1 h   |
+
+Ohne Namen (S6 verschoben) zeigen Teilnehmerlisten nur die Anzahl, die eigene Zeile wird über `Id` aus `/me` als „du“ markiert. Moderator-Knöpfe hängen an `IsModerator` des eigenen Eintrags.
 
 ## 4. Reihenfolge
 
