@@ -254,6 +254,24 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@angular/localize@npm:^22.3.4":
+  version: 22.3.4
+  resolution: "@angular/localize@npm:22.3.4"
+  dependencies:
+    "@babel/core": "npm:8.1.0"
+    tinyglobby: "npm:^0.2.12"
+    yargs: "npm:^18.0.0"
+  peerDependencies:
+    "@angular/compiler": 22.3.4
+    "@angular/compiler-cli": 22.3.4
+  bin:
+    localize-extract: tools/bundles/src/extract/cli.js
+    localize-migrate: tools/bundles/src/migrate/cli.js
+    localize-translate: tools/bundles/src/translate/cli.js
+  checksum: 10c0/ca29716bfca03d663c562d8b4c72d9095737e43217ce5e1b9b07fdb1f894e23e59911544d15d11ac85b812af55080fede6e6003ad0fcbf20952248fd774d849d
+  languageName: node
+  linkType: hard
+
 "@angular/platform-browser@npm:^22.3.0":
   version: 22.3.4
   resolution: "@angular/platform-browser@npm:22.3.4"
@@ -1330,6 +1348,22 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@ng-bootstrap/ng-bootstrap@npm:^21.0.0":
+  version: 21.0.0
+  resolution: "@ng-bootstrap/ng-bootstrap@npm:21.0.0"
+  dependencies:
+    tslib: "npm:^2.3.0"
+  peerDependencies:
+    "@angular/common": ^22.0.0
+    "@angular/core": ^22.0.0
+    "@angular/forms": ^22.0.0
+    "@angular/localize": ^22.0.0
+    "@popperjs/core": ^2.11.8
+    rxjs: ^6.5.3 || ^7.4.0
+  checksum: 10c0/8d26cca6afe801290352dcb36cec17ea22ec1a05ba3ed7ea678b7f6f7b6e5ece30d94d594ad3b006054d6e3db519f739372aec35f3ea2bbbd94b58d658790292
+  languageName: node
+  linkType: hard
+
 "@oxc-parser/binding-android-arm-eabi@npm:0.158.0":
   version: 0.158.0
   resolution: "@oxc-parser/binding-android-arm-eabi@npm:0.158.0"
@@ -1626,6 +1660,13 @@ __metadata:
     "@parcel/watcher-win32-x64":
       optional: true
   checksum: 10c0/0d6799bdf7d59a1ab5e4a79859035f387a66078586d9543eef0b9bd01c9d61cebe3b64eb96f0bd1f8bf50f07ed7266a1628604b66dc63025a3cee19be2e60d65
+  languageName: node
+  linkType: hard
+
+"@popperjs/core@npm:^2.11.8":
+  version: 2.11.8
+  resolution: "@popperjs/core@npm:2.11.8"
+  checksum: 10c0/4681e682abc006d25eb380d0cf3efc7557043f53b6aea7a5057d0d1e7df849a00e281cd8ea79c902a35a414d7919621fc2ba293ecec05f413598e0b23d5a1e63
   languageName: node
   linkType: hard
 
@@ -2138,6 +2179,22 @@ __metadata:
   version: 2.0.0
   resolution: "boolbase@npm:2.0.0"
   checksum: 10c0/08b2e79d3368fc7592cf3edb0a070a7288ece00ee2c5378f63c11dbf98c3a35386b65c368bd584a9e689c450070d2dae154df7ac42e9e8f64c6853507abcb8c4
+  languageName: node
+  linkType: hard
+
+"bootstrap@npm:^5.3.8":
+  version: 5.3.9
+  resolution: "bootstrap@npm:5.3.9"
+  peerDependencies:
+    "@popperjs/core": ^2.11.8
+  checksum: 10c0/6c707349e7db52b44f72c7b5e1e7973c9518adf3843748186d79fc6c38dd956cf0164be15192e3a1dfa8b2151cc6cb5dc13e74d1241e5666009bf651a631c0be
+  languageName: node
+  linkType: hard
+
+"bootswatch@npm:^5.3.8":
+  version: 5.3.8
+  resolution: "bootswatch@npm:5.3.8"
+  checksum: 10c0/dac5c0da1330d514ac1e6a95d62c04c2c1928516b6e6f7dfeceb3162f8e602b9082aa72746c133d213a8b74a3590de8bba1341a06d70ce632eda2d3c3d6326b8
   languageName: node
   linkType: hard
 
@@ -2916,8 +2973,13 @@ __metadata:
     "@angular/compiler-cli": "npm:^22.3.0"
     "@angular/core": "npm:^22.3.0"
     "@angular/forms": "npm:^22.3.0"
+    "@angular/localize": "npm:^22.3.4"
     "@angular/platform-browser": "npm:^22.3.0"
     "@angular/router": "npm:^22.3.0"
+    "@ng-bootstrap/ng-bootstrap": "npm:^21.0.0"
+    "@popperjs/core": "npm:^2.11.8"
+    bootstrap: "npm:^5.3.8"
+    bootswatch: "npm:^5.3.8"
     jsdom: "npm:^31.0.0"
     prettier: "npm:^3.8.1"
     rxjs: "npm:~7.8.0"
