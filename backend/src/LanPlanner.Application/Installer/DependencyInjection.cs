@@ -41,6 +41,8 @@ using LanPlanner.Application.Features.LanParties.RemoveLanPartyVeto;
 using LanPlanner.Application.Features.LanParties.GetLanParty;
 using LanPlanner.Application.Features.LanParties.GetLanPartyList;
 using LanPlanner.Application.Features.LanParties.GetLanPartyRanking;
+using LanPlanner.Application.Features.Games;
+using LanPlanner.Application.Features.LanParties;
 
 namespace LanPlanner.Application.Installer;
 
@@ -87,5 +89,8 @@ public class DependencyInjection
         services.AddScoped<GetLanPartyHandler>();
         services.AddScoped<GetLanPartyListHandler>();
         services.AddScoped<GetLanPartyRankingHandler>();
+
+        services.AddScoped<NotifyCatalogChangedHandler>();
+        services.AddScoped<NotifyLanPartyChangedHandler>();
     }
 }
