@@ -22,7 +22,7 @@ Stand: 2026-12-20 · Basis: `main` nach Abschluss von Phase 5 (#127) · Entschei
 
 Bereits aus Phase 5 entschieden und hier umgesetzt: F4 (Namensdialog beim ersten Login), A9 (30 Zeichen nur im Frontend), R1 (eingeschränkte Sicht für Nicht-Teilnehmer), F15 (Darstellung des Rankings), A7 (Signale statt Daten).
 
-## 2. Annahmen (offen, bitte bestätigen)
+## 2. Annahmen (bestätigt am 2026-12-20)
 
 | Nr. | Annahme                                                                                                                                                                                                                                                       | Blockiert |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
