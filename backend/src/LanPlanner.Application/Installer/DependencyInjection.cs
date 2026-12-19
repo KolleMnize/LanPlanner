@@ -45,6 +45,7 @@ using LanPlanner.Application.Features.LanParties.GetLanPartyList;
 using LanPlanner.Application.Features.LanParties.GetLanPartyRanking;
 using LanPlanner.Application.Features.Games;
 using LanPlanner.Application.Features.LanParties;
+using LanPlanner.Application.Features.LanParties.CheckLanPartyLiveAccess;
 
 namespace LanPlanner.Application.Installer;
 
@@ -91,6 +92,8 @@ public class DependencyInjection
         services.AddScoped<GetLanPartyHandler>();
         services.AddScoped<GetLanPartyListHandler>();
         services.AddScoped<GetLanPartyRankingHandler>();
+
+        services.AddScoped<CheckLanPartyLiveAccessHandler>();
 
         services.AddScoped<IDomainEventHandler<GameCreated>, NotifyCatalogChangedHandler>();
         services.AddScoped<IDomainEventHandler<GameRenamed>, NotifyCatalogChangedHandler>();
