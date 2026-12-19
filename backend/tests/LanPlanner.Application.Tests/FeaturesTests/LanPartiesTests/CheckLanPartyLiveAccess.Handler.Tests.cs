@@ -94,7 +94,7 @@ public class CheckLanPartyLiveAccessHandlerTests
 
         //assert
         Assert.IsTrue(result.IsError);
-        Assert.AreEqual(LanPartyErrors.NotFound, result.FirstError);
+        Assert.AreEqual(Error.Unexpected(), result.FirstError);
     }
 
     [TestMethod]
@@ -121,8 +121,9 @@ public class CheckLanPartyLiveAccessHandlerTests
     {
         //arrange
         var actorProvider = new FakeActorProvider();
-        var actorId = actorProvider.GetActor().Result.Value.UserId;
-        var lanParty = LanPartyTestData.CreateLanParty(actorId);
+        var actorId = actorProvider.ActorToReturn.Value.UserId;
+        var creatorId = UserId.New();
+        var lanParty = LanPartyTestData.CreateLanPartyWithParticipant(creatorId, actorId);
         var lanPartyRepo = new InMemoryLanPartyRepository(lanParty);
         var handler = new CheckLanPartyLiveAccessHandler(actorProvider, lanPartyRepo);
         var query = new CheckLanPartyLiveAccessQuery(lanParty.Id.Value);

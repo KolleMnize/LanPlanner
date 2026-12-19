@@ -32,7 +32,7 @@ public class CheckLanPartyLiveAccessHandler(IActorProvider actorProvider, ILanPa
 
         var lanParty = await lanPartyRepository.GetById(lanPartyId.Value, ct);
         if (lanParty.IsError)
-            return LanPartyErrors.NotFound;
+            return lanParty.Errors;
 
         if (!lanParty.Value.Participants.Contains(actor.Value.UserId))
             return LanPartyErrors.NotAParticipant;
