@@ -1,0 +1,26 @@
+<nav class="navbar navbar-expand-md bg-primary" data-bs-theme="dark">
+  <div class="container">
+    <a class="navbar-brand" routerLink="/">LanPlanner</a>
+    <button
+      class="navbar-toggler"
+      type="button"
+      aria-controls="main-menu"
+      [attr.aria-expanded]="!menuCollapsed()"
+      aria-label="Menü umschalten"
+      (click)="toggleMenu()"
+    >
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div id="main-menu" class="collapse navbar-collapse" [ngbCollapse]="menuCollapsed()">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/">Start</a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<main class="container py-4">
+  <router-outlet />
+</main>

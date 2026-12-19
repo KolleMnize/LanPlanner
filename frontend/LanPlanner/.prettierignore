@@ -1,0 +1,7 @@
+dist
+.angular
+node_modules
+.yarn
+yarn.lock
+# Generierter API-Client (ab S3), nicht von Hand formatieren
+src/app/api/**/*.ts
