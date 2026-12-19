@@ -34,7 +34,7 @@ Der Migrator läuft bei jedem Start einmal und muss mit Code 0 enden, sonst star
 
 1. **Lokal:** Der Browser ruft `http://localhost:8080` auf, Compose leitet das an Port 80 im Frontend-Container weiter.
    **Server:** Cloudflare Access meldet an und hängt den Header `Cf-Access-Jwt-Assertion` an. Der Tunnel bringt die Anfrage zu Caddy, Caddy findet das Frontend über das Netz `homelab-proxy` unter `lanplanner-web`.
-2. **nginx wählt nach Pfad:** `/` und Dateien gehen an die Angular-App, `/api/` geht unverändert an `api:8080`.
+2. **nginx wählt nach Pfad:** `/` und Dateien gehen an die Angular-App, `/api/` geht unverändert an `api:8080`. `/api/hubs/` (SignalR) geht ebenfalls an `api:8080`, nginx reicht dabei die Header für das WebSocket-Upgrade (`Upgrade`, `Connection`) weiter.
 3. **API:** prüft den Token (Signatur, Issuer, Audience, Ablauf), liest den Claim `email` und fragt die Datenbank unter `Host=db`.
 
 Lokal hängt niemand einen Token an. Im ganzen Stack (Weg A) antwortet die API darum mit 401. Das ist gewollt. Zum Arbeiten mit Anmeldung gibt es Weg B.
@@ -212,8 +212,8 @@ Nie die lokale `.env` auf den Server kopieren und nie eine `.env` committen.
 | `backend/Dockerfile`                                      | LanPlanner            | ja       | Stufen `build`, `migrator-build`, `migrator`, `runtime`                  |
 | `backend/.config/dotnet-tools.json`                       | LanPlanner            | ja       | `dotnet-ef` 10.0.13                                                      |
 | `backend/src/LanPlanner.Api/appsettings.Development.json` | LanPlanner            | ja       | reine Entwicklerwerte für `dotnet run` und `dotnet ef`                   |
-| `frontend/LanPlanner/nginx.conf`                          | LanPlanner            | ja       | Angular ausliefern, `/api/` an `api:8080`                                |
-| `frontend/LanPlanner/proxy.conf.mjs`                      | LanPlanner            | ja       | Weg B: `/api` an `localhost:5275`, Token aus `LANPLANNER_DEV_TOKEN`      |
+| `frontend/LanPlanner/nginx.conf`                          | LanPlanner            | ja       | Angular ausliefern, `/api/` an `api:8080`, `/api/hubs/` mit WebSocket-Upgrade |
+| `frontend/LanPlanner/proxy.conf.mjs`                      | LanPlanner            | ja       | Weg B: `/api` an `localhost:5275`, Token aus `LANPLANNER_DEV_TOKEN`, `ws: true` für SignalR |
 | `Caddyfile` + `compose.yaml`                              | HomeLabInfrastructure | ja       | nur Server: Caddy, legt das Netz `homelab-proxy` an                      |
 
 Die Entwicklerwerte stehen an drei Stellen: `scripts/create-test-token.sh` (Secret, Issuer, Audience), `appsettings.Development.json` (dazu das db-Passwort), `.env.example` (alles). Wer einen Wert ändert, ändert alle Stellen.

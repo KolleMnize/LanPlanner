@@ -11,8 +11,6 @@ using LanPlanner.Infrastructure.Persistence.Games;
 using LanPlanner.Application.Features.Games.GetGameCatalog;
 using LanPlanner.Application.Features.LanParties.GetLanPartyList;
 using LanPlanner.Application.Features.LanParties.GetLanPartyRanking;
-using LanPlanner.Application.Interfaces;
-using LanPlanner.Infrastructure.LiveNotifications;
 
 namespace LanPlanner.Infrastructure.Installer;
 
@@ -28,6 +26,5 @@ public static class DependencyInjection
         services.AddScoped<ILanPartyRepository, LanPartyRepository>();
         services.AddScoped<ILanPartyListQuery, LanPartyListQuery>();
         services.AddScoped<IRankingQuery, RankingQuery>();
-        services.AddScoped<ILiveNotifier, NoOpLiveNotifier>();
     }
 }

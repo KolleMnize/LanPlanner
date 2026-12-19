@@ -10,6 +10,7 @@ export default {
     target: 'http://localhost:5275',
     secure: false,
     changeOrigin: true,
+    ws: true,
     headers: token ? { 'Cf-Access-Jwt-Assertion': token } : {},
   },
 };
