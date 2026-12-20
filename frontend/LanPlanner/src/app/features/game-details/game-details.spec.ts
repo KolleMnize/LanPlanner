@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { GameDto, UserDto } from '../../api/models';
 import { CurrentUserService } from '../../core/current-user/current-user.service';
+import { CONCURRENTLY_MODIFIED_TEXT, ErrorService } from '../../core/errors/error.service';
 import { FakeLiveService } from '../../core/live/fake-live.service';
 import { LiveService } from '../../core/live/live.service';
 import { GameDetails } from './game-details';
@@ -117,5 +118,72 @@ describe('GameDetails', () => {
     const compiled = await answer('g1', { game: game('g1', 'Catan 2') });
 
     expect(compiled.querySelector('app-game-details-view h1')?.textContent).toContain('Catan 2');
+  });
+
+  /** Füllt „Modus hinzufügen“ aus und sendet ab. */
+  async function addMode(compiled: HTMLElement, name: string, maxPlayers: string): Promise<void> {
+    const nameInput = compiled.querySelector<HTMLInputElement>('#add-mode-name')!;
+    const maxPlayersInput = compiled.querySelector<HTMLInputElement>('#add-mode-max-players')!;
+    nameInput.value = name;
+    nameInput.dispatchEvent(new Event('input'));
+    maxPlayersInput.value = maxPlayers;
+    maxPlayersInput.dispatchEvent(new Event('input'));
+    harness.detectChanges();
+    compiled
+      .querySelector('app-add-game-mode-form form')!
+      .dispatchEvent(new Event('submit', { cancelable: true }));
+  }
+
+  /** Beantwortet den offenen POST für einen Modus und wartet, bis die Seite neu gezeichnet ist. */
+  async function answerAddMode(body: object, status: number, statusText: string): Promise<void> {
+    http
+      .expectOne({ method: 'POST', url: '/api/games/g1/modes' })
+      .flush(body, { status, statusText });
+    await new Promise((resolve) => setTimeout(resolve));
+    harness.detectChanges();
+  }
+
+  it('addMode_Success_ClearsForm', async () => {
+    await harness.navigateByUrl('/katalog/g1');
+    const compiled = await answer('g1', { game: game('g1', 'Catan') });
+
+    await addMode(compiled, 'Team', '8');
+    await answerAddMode({ gameModeId: 'm1' }, 201, 'Created');
+
+    expect(compiled.querySelector<HTMLInputElement>('#add-mode-name')!.value).toBe('');
+    expect(compiled.querySelector<HTMLInputElement>('#add-mode-max-players')!.value).toBe('1');
+  });
+
+  it('addMode_ModeNameAlreadyTaken_ShowsTextAtNameAndKeepsInput', async () => {
+    await harness.navigateByUrl('/katalog/g1');
+    const compiled = await answer('g1', { game: game('g1', 'Catan') });
+
+    await addMode(compiled, 'Standard', '4');
+    await answerAddMode(
+      { title: 'Game.GameModeNameAlreadyTaken', detail: 'Modus vergeben.' },
+      409,
+      'Conflict',
+    );
+
+    expect(compiled.querySelector('#add-mode-name-error')?.textContent).toContain(
+      'Modus vergeben.',
+    );
+    expect(compiled.querySelector<HTMLInputElement>('#add-mode-name')!.value).toBe('Standard');
+  });
+
+  it('addMode_ConcurrentlyModified_ShowsToast', async () => {
+    await harness.navigateByUrl('/katalog/g1');
+    const compiled = await answer('g1', { game: game('g1', 'Catan') });
+
+    await addMode(compiled, 'Team', '8');
+    await answerAddMode({ title: 'Game.ConcurrentlyModified' }, 409, 'Conflict');
+
+    expect(
+      TestBed.inject(ErrorService)
+        .messages()
+        .map((m) => m.text),
+    ).toEqual([CONCURRENTLY_MODIFIED_TEXT]);
+    expect(compiled.querySelector('#add-mode-name-error')).toBeNull();
+    http.expectOne({ method: 'GET', url: '/api/games/g1' }).flush({ game: game('g1', 'Catan') });
   });
 });

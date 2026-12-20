@@ -1,10 +1,11 @@
 import { DestroyRef, inject, Service, signal } from '@angular/core';
 import { Api } from '../../api/api';
-import { getGame } from '../../api/functions';
+import { addGameMode, getGame } from '../../api/functions';
 import { GameDto, GameModeDto } from '../../api/models';
 import { ErrorService } from '../../core/errors/error.service';
-import { readProblem } from '../../core/errors/problem-details';
+import { Problem, readProblem } from '../../core/errors/problem-details';
 import { LiveService } from '../../core/live/live.service';
+import { fieldErrorFor } from '../catalog/catalog.store';
 
 /** Zustand der Detailseite eines Spiels. `game.gameModes` ist nach Name sortiert. */
 export type GameDetailsState =
@@ -78,6 +79,32 @@ export class GameDetailsStore {
       if (!hasData) {
         this._state.set({ kind: 'failed' });
       }
+    }
+  }
+
+  /**
+   * Fügt dem geladenen Spiel einen Modus hinzu. Die Seite lädt danach `CatalogChanged` neu (F27).
+   * Bei `…ConcurrentlyModified` kommt kein Signal, darum lädt der Store dann selbst neu (A22).
+   * @returns `null` bei Erfolg, sonst das Problem. Feldfehler (siehe `fieldErrorFor`)
+   *   erzeugen keinen Toast, alle anderen erscheinen zusätzlich als Toast.
+   */
+  async addMode(name: string, maxPlayers: number): Promise<Problem | null> {
+    const gameId = this.gameId;
+    if (gameId === null) {
+      throw new Error('addMode vor load aufgerufen.');
+    }
+    try {
+      await this.api.invoke(addGameMode, { id: gameId, body: { gameModeName: name, maxPlayers } });
+      return null;
+    } catch (error) {
+      const problem = readProblem(error);
+      if (fieldErrorFor(problem) === null) {
+        this.errors.show(problem);
+      }
+      if (problem.code?.endsWith('ConcurrentlyModified')) {
+        void this.load(gameId);
+      }
+      return problem;
     }
   }
 }

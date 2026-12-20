@@ -6,7 +6,7 @@ import { GameCatalogItemDto } from '../../api/models';
 import { ErrorService } from '../../core/errors/error.service';
 import { FakeLiveService } from '../../core/live/fake-live.service';
 import { LiveService } from '../../core/live/live.service';
-import { CatalogStore } from './catalog.store';
+import { CatalogStore, fieldErrorFor } from './catalog.store';
 
 const CATALOG_URL = '/api/games';
 
@@ -132,5 +132,72 @@ describe('CatalogStore', () => {
     live.emitReconnected();
 
     http.expectNone(CATALOG_URL);
+  });
+
+  it('createGame_Ok_PostsNameAndMaxPlayersAndReturnsGameId', async () => {
+    const done = store.createGame('Catan', 4);
+    const request = http.expectOne({ method: 'POST', url: CATALOG_URL });
+    request.flush({ gameId: 'g1' }, { status: 201, statusText: 'Created' });
+
+    expect(request.request.body).toEqual({ name: 'Catan', maxPlayers: 4 });
+    expect(await done).toEqual({ gameId: 'g1' });
+  });
+
+  it('createGame_NameAlreadyTaken_ReturnsProblemWithoutToast', async () => {
+    const done = store.createGame('Catan', 4);
+    http
+      .expectOne({ method: 'POST', url: CATALOG_URL })
+      .flush(
+        { title: 'Game.NameAlreadyTaken', detail: 'Name vergeben.' },
+        { status: 409, statusText: 'Conflict' },
+      );
+
+    expect(await done).toEqual({
+      status: 409,
+      code: 'Game.NameAlreadyTaken',
+      message: 'Name vergeben.',
+    });
+    expect(errors.messages()).toEqual([]);
+  });
+
+  it('createGame_ServerError_ReturnsProblemAndShowsToast', async () => {
+    const done = store.createGame('Catan', 4);
+    http
+      .expectOne({ method: 'POST', url: CATALOG_URL })
+      .flush({ title: 'Game.Unexpected', detail: 'Kaputt.' }, { status: 500, statusText: 'Error' });
+
+    expect(await done).toEqual({ status: 500, code: 'Game.Unexpected', message: 'Kaputt.' });
+    expect(errors.messages().map((m) => m.text)).toEqual(['Kaputt.']);
+  });
+});
+
+describe('fieldErrorFor', () => {
+  it('fieldErrorFor_NameConflict_ReturnsNameField', () => {
+    expect(
+      fieldErrorFor({ status: 409, code: 'Game.NameAlreadyTaken', message: 'Vergeben.' }),
+    ).toEqual({ field: 'name', text: 'Vergeben.' });
+  });
+
+  it('fieldErrorFor_MaxPlayersInvalid_ReturnsMaxPlayersField', () => {
+    expect(
+      fieldErrorFor({ status: 400, code: 'Game.MaxPlayersInvalid', message: 'Zu klein.' }),
+    ).toEqual({ field: 'maxPlayers', text: 'Zu klein.' });
+  });
+
+  it('fieldErrorFor_NoMessage_ReturnsFallbackText', () => {
+    expect(fieldErrorFor({ status: 400, code: null, message: null })).toEqual({
+      field: 'name',
+      text: 'Dieser Name geht nicht.',
+    });
+  });
+
+  it('fieldErrorFor_ConcurrentlyModified_ReturnsNull', () => {
+    expect(
+      fieldErrorFor({ status: 409, code: 'Game.ConcurrentlyModified', message: 'Geändert.' }),
+    ).toBeNull();
+  });
+
+  it('fieldErrorFor_ServerError_ReturnsNull', () => {
+    expect(fieldErrorFor({ status: 500, code: null, message: 'Kaputt.' })).toBeNull();
   });
 });

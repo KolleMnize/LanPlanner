@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { GameDto } from '../../api/models';
-import { ErrorService } from '../../core/errors/error.service';
+import { CONCURRENTLY_MODIFIED_TEXT, ErrorService } from '../../core/errors/error.service';
 import { FakeLiveService } from '../../core/live/fake-live.service';
 import { LiveService } from '../../core/live/live.service';
 import { GameDetailsStore } from './game-details.store';
@@ -227,5 +227,60 @@ describe('GameDetailsStore', () => {
     live.emitReconnected();
 
     http.expectNone(gameUrl('g1'));
+  });
+
+  it('addMode_Ok_PostsToLoadedGameAndReturnsNull', async () => {
+    await answer(store.load('g1'), 'g1', { game: game('g1', 'Catan') });
+
+    const done = store.addMode('Team', 8);
+    const request = http.expectOne({ method: 'POST', url: `${gameUrl('g1')}/modes` });
+    request.flush({ gameModeId: 'm1' }, { status: 201, statusText: 'Created' });
+
+    expect(request.request.body).toEqual({ gameModeName: 'Team', maxPlayers: 8 });
+    expect(await done).toBeNull();
+  });
+
+  it('addMode_ModeNameAlreadyTaken_ReturnsProblemWithoutToast', async () => {
+    await answer(store.load('g1'), 'g1', { game: game('g1', 'Catan') });
+
+    const done = store.addMode('Team', 8);
+    http
+      .expectOne({ method: 'POST', url: `${gameUrl('g1')}/modes` })
+      .flush(
+        { title: 'Game.GameModeNameAlreadyTaken', detail: 'Modus vergeben.' },
+        { status: 409, statusText: 'Conflict' },
+      );
+
+    expect(await done).toEqual({
+      status: 409,
+      code: 'Game.GameModeNameAlreadyTaken',
+      message: 'Modus vergeben.',
+    });
+    expect(errors.messages()).toEqual([]);
+  });
+
+  it('addMode_ServerError_ReturnsProblemAndShowsToast', async () => {
+    await answer(store.load('g1'), 'g1', { game: game('g1', 'Catan') });
+
+    const done = store.addMode('Team', 8);
+    http
+      .expectOne({ method: 'POST', url: `${gameUrl('g1')}/modes` })
+      .flush({ title: 'Game.Unexpected', detail: 'Kaputt.' }, { status: 500, statusText: 'Error' });
+
+    expect((await done)?.status).toBe(500);
+    expect(errors.messages().map((m) => m.text)).toEqual(['Kaputt.']);
+  });
+
+  it('addMode_ConcurrentlyModified_ShowsToastAndLoadsAgain', async () => {
+    await answer(store.load('g1'), 'g1', { game: game('g1', 'Catan') });
+
+    const done = store.addMode('Team', 8);
+    http
+      .expectOne({ method: 'POST', url: `${gameUrl('g1')}/modes` })
+      .flush({ title: 'Game.ConcurrentlyModified' }, { status: 409, statusText: 'Conflict' });
+
+    expect((await done)?.code).toBe('Game.ConcurrentlyModified');
+    expect(errors.messages().map((m) => m.text)).toEqual([CONCURRENTLY_MODIFIED_TEXT]);
+    http.expectOne({ method: 'GET', url: gameUrl('g1') }).flush({ game: game('g1', 'Catan') });
   });
 });

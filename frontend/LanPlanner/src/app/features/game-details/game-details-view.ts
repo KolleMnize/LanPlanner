@@ -5,6 +5,7 @@ import { formatStars } from '../catalog/catalog-table';
 /**
  * Details eines Spiels: Modi, Bewertungen, Besitzer. Zeigt nur an und lädt nicht.
  * Ohne Namen (S6 kommt nach dem MVP): eigene Einträge werden über `myUserId` erkannt.
+ * Projizierter Inhalt erscheint direkt unter der Modus-Tabelle.
  */
 @Component({
   selector: 'app-game-details-view',
@@ -38,6 +39,8 @@ import { formatStars } from '../catalog/catalog-table';
           </tbody>
         </table>
       </div>
+      <!-- Platz für Aktionen unter der Tabelle, z. B. „Modus hinzufügen“ der Seite. -->
+      <ng-content />
     </section>
 
     <section class="mb-4" aria-labelledby="ratings-heading">
