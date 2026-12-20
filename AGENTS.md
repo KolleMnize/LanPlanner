@@ -129,7 +129,7 @@ Glossary (German → code):
 - Change `backend/src/LanPlanner.Domain/**` and migrations only in packages that explicitly allow it.
 - Make no domain decisions. Open points become a question to the user or a marked assumption in the PR.
 - Change only the files the issue allows. If you need more, justify it in the PR.
-- Caddy, the network `homelab-proxy` and the repo HomeLabInfrastructure are off-limits for development. Local runs never need them.
+- The Cloudflare tunnel and the Cloudflare dashboard are off-limits for development. Local runs never need them.
 - Change `compose.homelab.yaml` only after agreeing with the repo owner. It is the server setup.
 
 ## 9. Known pitfalls

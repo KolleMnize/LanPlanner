@@ -1,9 +1,15 @@
+# compose.homelab.yaml
+# Nur für den Server. Start dort immer mit: -f compose.yaml -f compose.homelab.yaml
+# Lokal wird sie nicht geladen (dort gilt compose.override.yaml).
+# Der Tunnel-Container bringt Anfragen von Cloudflare zum Frontend. Keine offenen Ports.
+# Die Route (lan.suchtisamwerk.com -> http://frontend:80) pflegt der Admin im Cloudflare-Dashboard.
+
 services:
-  frontend:
-    networks:
-      proxy:
-        aliases: [lanplanner-web]
-networks:
-  proxy:
-    external: true
-    name: homelab-proxy
+  tunnel:
+    image: docker.io/cloudflare/cloudflared:2026.12.2
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?TUNNEL_TOKEN fehlt in .env}
+    depends_on:
+      - frontend
+    restart: unless-stopped
