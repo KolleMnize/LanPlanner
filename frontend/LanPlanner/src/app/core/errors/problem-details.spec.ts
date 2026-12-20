@@ -34,6 +34,19 @@ describe('readProblem', () => {
     });
   });
 
+  it('readProblem_ProblemDetailsAsText_ReadsCodeAndText', () => {
+    const error = new HttpErrorResponse({
+      status: 409,
+      error: JSON.stringify({ title: 'LanParty.Ended', detail: 'Schon beendet.', status: 409 }),
+    });
+
+    expect(readProblem(error)).toEqual({
+      status: 409,
+      code: 'LanParty.Ended',
+      message: 'Schon beendet.',
+    });
+  });
+
   it('readProblem_NoProblemDetailsBody_ReturnsNullCode', () => {
     const error = new HttpErrorResponse({ status: 502, error: 'Bad Gateway' });
 
