@@ -1,2 +1,23 @@
-<h1 class="mb-3">Willkommen bei LanPlanner</h1>
+<h1 class="mb-3">
+  Willkommen bei LanPlanner
+  <span class="badge text-bg-warning ms-2 fs-6 align-middle" data-testid="early-access-badge"
+    >Early Access</span
+  >
+</h1>
 <p class="lead">Spiele vorschlagen, bewerten und für die nächste LAN-Party abstimmen.</p>
+
+<div class="alert alert-info" role="note" data-testid="early-access-note">
+  Der LanPlanner ist noch im Aufbau. Es fehlen noch Funktionen, und es kann Fehler geben.
+</div>
+
+<h2 class="h4 mt-4">Neu im LanPlanner</h2>
+@for (entry of changelog; track entry.date) {
+  <section class="mt-3" data-testid="changelog-entry">
+    <h3 class="h6" data-testid="changelog-date">{{ formatDate(entry.date) }}</h3>
+    <ul>
+      @for (item of entry.items; track $index) {
+        <li>{{ item }}</li>
+      }
+    </ul>
+  </section>
+}

@@ -27,6 +27,7 @@ The PR number from the prompt.
 
 - Does the PR meet the goals, test cases and "Fertig, wenn" of the issue? List each missing item.
 - Does the code contradict an assumption or decision from the issue or the plan?
+- Changelog: if the issue has a "Changelog" section with items, `frontend/LanPlanner/src/app/features/home/changelog.ts` contains them with the expected merge date, newest entry first, same-day items appended to the existing entry. A visible UI change without an entry is a MUST finding.
 - Does every test test what its name says? Would it turn red if the line its name describes were removed? Name the line.
 - Handler check order (rights → state → inputs → input vs. state → domain logic → Create/Remove → SaveChanges), error convention (type, central `<Aggregate>Errors`, code format), `SaveChanges` exactly once at the end, `CancellationToken` passed on.
 - Failure tests assert "nothing stored" and `SaveChangesCalls == 0`; one pass-through test per repository call.

@@ -36,6 +36,10 @@ Nur diese Dateien anlegen oder ändern. Braucht es mehr, im PR begründen.
 // …
 ```
 
+## Changelog
+<Stichpunkte für die Startseite (`features/home/changelog.ts`), aus Sicht der Gamer. „–“, wenn ein Gamer in der Oberfläche nichts bemerkt.>
+- …
+
 ## Testfälle
 - `Method_Situation_Result`
 - Pro Repository-Aufruf ein Durchreich-Test
