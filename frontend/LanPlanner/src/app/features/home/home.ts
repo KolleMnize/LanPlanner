@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 
-/** Platzhalter-Startseite, an der man das Theme erkennt. Wird in S7 ersetzt. */
+/** Startseite, fürs MVP leer. Später kommt hier ein Dashboard hin. */
 @Component({
   selector: 'app-home',
   templateUrl: './home.html',
