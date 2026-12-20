@@ -19,12 +19,7 @@ export const MAX_GAME_NAME_LENGTH = 100;
     <form (submit)="send($event)" novalidate>
       <div class="modal-header">
         <h2 class="modal-title h5" id="create-game-dialog-title">Spiel anlegen</h2>
-        <button
-          type="button"
-          class="btn-close"
-          aria-label="Schließen"
-          (click)="cancel()"
-        ></button>
+        <button type="button" class="btn-close" aria-label="Schließen" (click)="cancel()"></button>
       </div>
       <div class="modal-body">
         <div class="mb-3">
@@ -37,7 +32,9 @@ export const MAX_GAME_NAME_LENGTH = 100;
             [formField]="gameForm.name"
             [class.is-invalid]="nameError()"
             [attr.aria-invalid]="nameError() ? 'true' : null"
-            [attr.aria-describedby]="nameError() ? 'create-game-name-error' : 'create-game-name-hint'"
+            [attr.aria-describedby]="
+              nameError() ? 'create-game-name-error' : 'create-game-name-hint'
+            "
             (input)="nameError.set(null)"
           />
           @if (nameError(); as error) {

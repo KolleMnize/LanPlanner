@@ -1,15 +1,17 @@
-import { Component, computed, effect, inject, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { CurrentUserService } from '../../core/current-user/current-user.service';
+import { FieldError, fieldErrorFor } from '../catalog/catalog.store';
+import { AddGameModeForm, NewGameMode } from './add-game-mode-form';
 import { GameDetailsView } from './game-details-view';
 import { GameDetailsStore } from './game-details.store';
 
 /** Seite „Spieldetails“ (`katalog/:id`): lädt bei Live-Signalen für dieses Spiel von selbst neu. */
 @Component({
   selector: 'app-game-details',
-  imports: [GameDetailsView, RouterLink],
+  imports: [AddGameModeForm, GameDetailsView, RouterLink],
   providers: [GameDetailsStore],
   template: `
     <a routerLink="/katalog" class="d-inline-block mb-3">Zurück zum Katalog</a>
@@ -36,7 +38,13 @@ import { GameDetailsStore } from './game-details.store';
         @let game = readyGame();
         @let me = myUserId();
         @if (game && me) {
-          <app-game-details-view [game]="game" [myUserId]="me" />
+          <app-game-details-view [game]="game" [myUserId]="me">
+            <app-add-game-mode-form
+              [fieldError]="modeFieldError()"
+              [sending]="addingMode()"
+              (add)="addMode($event)"
+            />
+          </app-game-details-view>
         }
       }
     }
@@ -50,7 +58,12 @@ export class GameDetails {
     { requireSync: true },
   );
 
+  private readonly addModeForm = viewChild(AddGameModeForm);
+
   protected readonly state = this.store.state;
+  protected readonly addingMode = signal(false);
+  /** Fachlicher Fehler vom Backend für das Formular „Modus hinzufügen“. */
+  protected readonly modeFieldError = signal<FieldError | null>(null);
   /** Eigene Id aus `/me`. Die Shell zeigt Features nur bei `ready`, `null` kommt hier nicht vor. */
   protected readonly myUserId = computed(() => this.currentUser.user()?.id ?? null);
 
@@ -70,5 +83,19 @@ export class GameDetails {
 
   protected retry(): void {
     void this.store.load(this.gameId());
+  }
+
+  /** Fügt den Modus hinzu. Die Tabelle aktualisiert sich über `CatalogChanged` (F27). */
+  protected async addMode(mode: NewGameMode): Promise<void> {
+    this.modeFieldError.set(null);
+    this.addingMode.set(true);
+    const problem = await this.store.addMode(mode.name, mode.maxPlayers);
+    this.addingMode.set(false);
+
+    if (problem === null) {
+      this.addModeForm()?.reset();
+      return;
+    }
+    this.modeFieldError.set(fieldErrorFor(problem));
   }
 }
