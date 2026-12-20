@@ -5,6 +5,7 @@ import { NgbModal, NgbModalOptions } from '@ng-bootstrap/ng-bootstrap';
 import { App } from './app';
 import { CurrentUserService, CurrentUserState } from './core/current-user/current-user.service';
 import { NameDialog } from './core/current-user/name-dialog';
+import { FakeLiveService } from './core/live/fake-live.service';
 import { LiveService } from './core/live/live.service';
 
 /** Fake für `NgbModal`: merkt sich die Aufrufe; `closeLast()` schließt den zuletzt geöffneten Dialog. */
@@ -35,16 +36,6 @@ class FakeCurrentUserService {
 
   load(): Promise<void> {
     this.loadCalls++;
-    return Promise.resolve();
-  }
-}
-
-/** Fake für die Live-Verbindung: zählt nur die Starts. */
-class FakeLiveService {
-  startCalls = 0;
-
-  start(): Promise<void> {
-    this.startCalls++;
     return Promise.resolve();
   }
 }
