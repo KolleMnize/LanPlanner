@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
-import { CHANGELOG, formatDate } from './changelog';
+import { formatDate } from '../../core/dates/format-date';
+import { CHANGELOG } from './changelog';
 
 /** Startseite: Hinweis „Early Access“ und Changelog, neueste Einträge zuerst. */
 @Component({

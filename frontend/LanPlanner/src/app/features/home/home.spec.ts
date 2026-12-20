@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { CHANGELOG, formatDate } from './changelog';
+import { CHANGELOG } from './changelog';
 import { Home } from './home';
 
 describe('Home', () => {
@@ -49,9 +49,5 @@ describe('Home', () => {
     for (const entry of CHANGELOG) {
       expect(entry.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
-  });
-
-  it('formatDate_IsoDate_ReturnsGermanFormat', () => {
-    expect(formatDate('2026-01-05')).toBe('05.01.2026');
   });
 });
