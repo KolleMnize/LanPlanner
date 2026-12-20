@@ -104,7 +104,7 @@ Jede Zeile ist eine Session (1–2 h), endet mit grünen Tests und Commit. Front
 
 | S   | Branch                     | Inhalt                                                                                                                                                                                    | Hängt ab von |
 | --- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| S5  | `feature/user-me-identity` | `UserDto` um `Id` und `IsAdmin` erweitern (`GET`/`POST api/users/me`), Handler-Tests anpassen, Client neu erzeugen                                                                       | S3           |
+| S5  | `feature/user-me-identity` | **Erledigt 2026-12-20 (#137).** `UserDto(Guid Id, string Name, bool IsAdmin)` für `GET`/`POST api/users/me`, `GET api/users/me` liefert für nicht Registrierte 403 `User.ActorNotRegistered` statt 404 `User.NotFound` (A18), Handler-Tests angepasst, `openapi.json` und Client neu erzeugt. Mit Admin abgestimmte Abweichungen: `Email` aus `UserDto` entfernt; Umdeutung 404 → 403 in S5 statt offen für S7; kein `ProducesResponseType` für Fehler (kommt mit S7); `docs/umgebung-einrichten.md` korrigiert. Ursprünglicher Zuschnitt: `UserDto` um `Id` und `IsAdmin` erweitern (`GET`/`POST api/users/me`), Handler-Tests anpassen, Client neu erzeugen | S3           |
 | S6  | `feature/names-in-dtos`    | `ParticipantDto` + `Name`, `RatingDto` + `UserName`, Besitzer als `OwnerDto(UserId, Name)` statt `Guid`. Abfragen per Join (A19), Tests, Client neu erzeugen                                | S3           |
 
 ### Block D – Durchstich
