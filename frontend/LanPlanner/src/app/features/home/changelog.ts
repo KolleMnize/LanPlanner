@@ -16,15 +16,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       'Katalog: alle Spiele mit Bewertungsschnitt, Anzahl der Bewertungen, Besitzern und Spielmodi. Änderungen von anderen erscheinen sofort.',
       'Spieldetails: Spielmodi mit Spieleranzahl, Bewertungsschnitt und ob du das Spiel besitzt.',
       'Du kannst Spiele anlegen und Spielmodi hinzufügen.',
+      'Veranstaltungen: Du siehst alle Veranstaltungen, kannst eine neue anlegen und einer Veranstaltung beitreten.',
     ],
   },
 ];
-
-/**
- * Formatiert `yyyy-MM-dd` als `dd.MM.yyyy`. Arbeitet nur mit dem Text, ohne `Date`,
- * damit das Datum in keiner Zeitzone um einen Tag verrutscht.
- */
-export function formatDate(isoDate: string): string {
-  const [year, month, day] = isoDate.split('-');
-  return `${day}.${month}.${year}`;
-}

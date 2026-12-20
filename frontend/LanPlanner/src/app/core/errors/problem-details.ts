@@ -16,13 +16,16 @@ export interface Problem {
  * Das Backend liefert zwei Formen (siehe `ErrorOrExtensions.cs`):
  * - ein Fehler: Code in `title`, Text in `detail`
  * - mehrere Fehler: `errors[]` mit `{ code, message }`, hier zählt der erste
+ *
+ * Bei Endpunkten ohne Antwort-Body (204) fordert der generierte Client Text an. Dann kommt auch der
+ * Fehler-Body als Text und wird hier als JSON gelesen.
  */
 export function readProblem(error: unknown): Problem {
   if (!(error instanceof HttpErrorResponse)) {
     return { status: 0, code: null, message: null };
   }
 
-  const body: unknown = error.error;
+  const body = parseIfText(error.error);
   if (!isObject(body)) {
     return { status: error.status, code: null, message: null };
   }
@@ -46,6 +49,18 @@ export function readProblem(error: unknown): Problem {
     code: asString(body['title']),
     message: asString(body['detail']),
   };
+}
+
+/** Liest einen Text als JSON. Kein gültiges JSON (z. B. „Bad Gateway“): der Text bleibt, wie er ist. */
+function parseIfText(body: unknown): unknown {
+  if (typeof body !== 'string') {
+    return body;
+  }
+  try {
+    return JSON.parse(body) as unknown;
+  } catch {
+    return body;
+  }
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
