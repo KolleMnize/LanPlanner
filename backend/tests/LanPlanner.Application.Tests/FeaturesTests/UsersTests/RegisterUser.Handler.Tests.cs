@@ -42,9 +42,11 @@ public class RegisterUserHandlerTests
         UserDto resultUser = result.Value.User;
 
         // Assert
+        var storedUser = userRepository.Users.Single(u => u.Email == "test@example.com");
         Assert.IsNotNull(resultUser);
-        Assert.AreEqual("test@example.com", resultUser.Email);
+        Assert.AreEqual(storedUser.Id.Value, resultUser.Id);
         Assert.AreEqual("TestUser", resultUser.Name);
+        Assert.IsFalse(resultUser.IsAdmin);
     }
 
     [TestMethod]
