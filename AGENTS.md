@@ -123,6 +123,7 @@ Glossary (German → code):
 - One branch per issue, created from the current `main`: `feature/…`, `refactor/…`, `chore/…`.
 - Small commits. Every session ends with green tests.
 - Never push to `main`. Never `--force` on branches you did not create. PR description contains `Closes #<nr>`.
+- Changelog: a package with a change a gamer notices in the UI adds the text from the issue section "Changelog" to `frontend/LanPlanner/src/app/features/home/changelog.ts`. Date is the expected merge date (`yyyy-MM-dd`); the merger adjusts it if the merge happens later. Same day: append the items to the existing entry. Newest entry first. Pure backend, test or docs packages get no entry.
 
 ## 8. Boundaries
 
