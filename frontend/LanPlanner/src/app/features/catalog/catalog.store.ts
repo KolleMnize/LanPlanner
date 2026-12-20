@@ -1,9 +1,9 @@
 import { DestroyRef, inject, Service, signal } from '@angular/core';
 import { Api } from '../../api/api';
-import { getGameCatalog } from '../../api/functions';
+import { createGame, getGameCatalog } from '../../api/functions';
 import { GameCatalogItemDto } from '../../api/models';
 import { ErrorService } from '../../core/errors/error.service';
-import { readProblem } from '../../core/errors/problem-details';
+import { Problem, readProblem } from '../../core/errors/problem-details';
 import { LiveService } from '../../core/live/live.service';
 
 /** Zustand des Spielekatalogs. `games` ist nach Name sortiert. */
@@ -11,6 +11,34 @@ export type CatalogState =
   | { kind: 'loading' }
   | { kind: 'failed' }
   | { kind: 'ready'; games: readonly GameCatalogItemDto[] };
+
+/** Text am Feld, wenn das Backend keinen Text mitschickt (wie im Namensdialog). */
+export const FALLBACK_FIELD_ERROR_TEXT = 'Dieser Name geht nicht.';
+
+/** Fachlicher Fehler, der an einem Formularfeld erscheint (A22). */
+export interface FieldError {
+  field: 'name' | 'maxPlayers';
+  text: string;
+}
+
+/**
+ * Ordnet ein Problem beim Anlegen eines Spiels oder Modus einem Feld zu.
+ * Nur fachliche 400/409 gehören ans Feld, `…ConcurrentlyModified` nicht (Toast, A22).
+ * `Game.MaxPlayersInvalid` gehört zur Spieleranzahl, alles andere zum Namen.
+ * @returns `null`, wenn das Problem als Toast erscheinen soll.
+ */
+export function fieldErrorFor(problem: Problem): FieldError | null {
+  if (problem.status !== 400 && problem.status !== 409) {
+    return null;
+  }
+  if (problem.code?.endsWith('ConcurrentlyModified')) {
+    return null;
+  }
+  return {
+    field: problem.code === 'Game.MaxPlayersInvalid' ? 'maxPlayers' : 'name',
+    text: problem.message ?? FALLBACK_FIELD_ERROR_TEXT,
+  };
+}
 
 /**
  * Store der Katalogseite (F26). Wird in `providers` der Seite bereitgestellt und lebt so lange wie sie.
@@ -60,6 +88,24 @@ export class CatalogStore {
       if (!hasData) {
         this._state.set({ kind: 'failed' });
       }
+    }
+  }
+
+  /**
+   * Legt ein Spiel mit Standardmodus an. Den Katalog lädt danach `CatalogChanged` neu (F27).
+   * @returns die neue `gameId` bei Erfolg, sonst das Problem. Feldfehler (siehe `fieldErrorFor`)
+   *   erzeugen keinen Toast, alle anderen erscheinen zusätzlich als Toast.
+   */
+  async createGame(name: string, maxPlayers: number): Promise<{ gameId: string } | Problem> {
+    try {
+      const result = await this.api.invoke(createGame, { body: { name, maxPlayers } });
+      return { gameId: result.gameId };
+    } catch (error) {
+      const problem = readProblem(error);
+      if (fieldErrorFor(problem) === null) {
+        this.errors.show(problem);
+      }
+      return problem;
     }
   }
 }
