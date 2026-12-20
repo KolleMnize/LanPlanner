@@ -1,0 +1,30 @@
+/** Ein Stand im Changelog. `date` im Format `yyyy-MM-dd`, Datum des Merges. */
+export interface ChangelogEntry {
+  date: string;
+  items: readonly string[];
+}
+
+/**
+ * Neueste Einträge zuerst. Jedes Paket mit sichtbarer Änderung fügt hier seinen Eintrag ein
+ * (Text aus dem Abschnitt „Changelog“ im Issue). Gleicher Tag: Stichpunkte unten anhängen.
+ */
+export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    date: '2026-12-20',
+    items: [
+      'Beim ersten Besuch wählst du deinen Namen.',
+      'Katalog: alle Spiele mit Bewertungsschnitt, Anzahl der Bewertungen, Besitzern und Spielmodi. Änderungen von anderen erscheinen sofort.',
+      'Spieldetails: Spielmodi mit Spieleranzahl, Bewertungsschnitt und ob du das Spiel besitzt.',
+      'Du kannst Spiele anlegen und Spielmodi hinzufügen.',
+    ],
+  },
+];
+
+/**
+ * Formatiert `yyyy-MM-dd` als `dd.MM.yyyy`. Arbeitet nur mit dem Text, ohne `Date`,
+ * damit das Datum in keiner Zeitzone um einen Tag verrutscht.
+ */
+export function formatDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-');
+  return `${day}.${month}.${year}`;
+}
