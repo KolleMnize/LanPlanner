@@ -1,26 +1,78 @@
 <nav class="navbar navbar-expand-md bg-primary" data-bs-theme="dark">
   <div class="container">
     <a class="navbar-brand" routerLink="/">LanPlanner</a>
-    <button
-      class="navbar-toggler"
-      type="button"
-      aria-controls="main-menu"
-      [attr.aria-expanded]="!menuCollapsed()"
-      aria-label="Menü umschalten"
-      (click)="toggleMenu()"
-    >
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div id="main-menu" class="collapse navbar-collapse" [ngbCollapse]="menuCollapsed()">
-      <ul class="navbar-nav me-auto">
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/">Start</a>
-        </li>
-      </ul>
-    </div>
+    @if (user(); as user) {
+      <button
+        class="navbar-toggler"
+        type="button"
+        aria-controls="main-menu"
+        [attr.aria-expanded]="!menuCollapsed()"
+        aria-label="Menü umschalten"
+        (click)="toggleMenu()"
+      >
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div id="main-menu" class="collapse navbar-collapse" [ngbCollapse]="menuCollapsed()">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item">
+            <a
+              class="nav-link"
+              routerLink="/"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="{ exact: true }"
+              >Start</a
+            >
+          </li>
+          <li class="nav-item">
+            <a
+              class="nav-link"
+              routerLink="/katalog"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              >Katalog</a
+            >
+          </li>
+          <li class="nav-item">
+            <a
+              class="nav-link"
+              routerLink="/veranstaltungen"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              >Veranstaltungen</a
+            >
+          </li>
+        </ul>
+        <span class="navbar-text" data-testid="user-name">{{ user.name }}</span>
+      </div>
+    }
   </div>
 </nav>
 
 <main class="container py-4">
-  <router-outlet />
+  @switch (state().kind) {
+    @case ('loading') {
+      <div class="d-flex justify-content-center py-5">
+        <div class="spinner-border" role="status">
+          <span class="visually-hidden">Lädt …</span>
+        </div>
+      </div>
+    }
+    @case ('unauthenticated') {
+      <app-no-access />
+    }
+    @case ('failed') {
+      <div class="alert alert-danger" role="alert">
+        <p>LanPlanner konnte nicht geladen werden.</p>
+        <button type="button" class="btn btn-outline-light" (click)="retry()">
+          Erneut versuchen
+        </button>
+      </div>
+    }
+    @case ('ready') {
+      <router-outlet />
+    }
+  }
 </main>
+
+<app-toast-container />
