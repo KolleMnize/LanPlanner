@@ -8,11 +8,21 @@ import { CreateGameDialog } from './create-game-dialog';
 /** Fake für den Store: merkt sich Aufrufe und liefert `result`. */
 class FakeCatalogStore {
   result: { gameId: string } | Problem = { gameId: 'g1' };
+  /** `true`: die Antwort bleibt aus, bis `answer()` aufgerufen wird. */
+  hold = false;
   readonly calls: { name: string; maxPlayers: number }[] = [];
+  private release: (() => void) | null = null;
 
   createGame(name: string, maxPlayers: number): Promise<{ gameId: string } | Problem> {
     this.calls.push({ name, maxPlayers });
-    return Promise.resolve(this.result);
+    if (!this.hold) {
+      return Promise.resolve(this.result);
+    }
+    return new Promise((resolve) => (this.release = () => resolve(this.result)));
+  }
+
+  answer(): void {
+    this.release?.();
   }
 }
 
@@ -184,5 +194,33 @@ describe('CreateGameDialog', () => {
 
     expect(activeModal.dismissCalls).toBe(1);
     expect(store.calls).toEqual([]);
+  });
+
+  it('send_WhileSending_DisablesSendCancelAndClose', async () => {
+    store.hold = true;
+    await type(nameInput(), 'Catan');
+
+    await submit();
+
+    expect(sendButton().disabled).toBe(true);
+    expect(cancelButton().disabled).toBe(true);
+    expect(element.querySelector<HTMLButtonElement>('.btn-close')!.disabled).toBe(true);
+    store.answer();
+    await fixture.whenStable();
+  });
+
+  it('send_AfterNameError_ClearsOldErrorBeforeNextResult', async () => {
+    store.result = { status: 409, code: 'Game.NameAlreadyTaken', message: 'Name vergeben.' };
+    await type(nameInput(), 'Catan');
+    await submit();
+
+    store.result = { status: 400, code: 'Game.MaxPlayersInvalid', message: 'Zu klein.' };
+    await type(maxPlayersInput(), '2');
+    await submit();
+
+    expect(element.querySelector('#create-game-name-error')).toBeNull();
+    expect(element.querySelector('#create-game-max-players-error')?.textContent).toContain(
+      'Zu klein.',
+    );
   });
 });

@@ -19,7 +19,13 @@ export const MAX_GAME_NAME_LENGTH = 100;
     <form (submit)="send($event)" novalidate>
       <div class="modal-header">
         <h2 class="modal-title h5" id="create-game-dialog-title">Spiel anlegen</h2>
-        <button type="button" class="btn-close" aria-label="Schließen" (click)="cancel()"></button>
+        <button
+          type="button"
+          class="btn-close"
+          aria-label="Schließen"
+          [disabled]="sending()"
+          (click)="cancel()"
+        ></button>
       </div>
       <div class="modal-body">
         <div class="mb-3">
@@ -70,7 +76,14 @@ export const MAX_GAME_NAME_LENGTH = 100;
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-outline-light" (click)="cancel()">Abbrechen</button>
+        <button
+          type="button"
+          class="btn btn-outline-light"
+          [disabled]="sending()"
+          (click)="cancel()"
+        >
+          Abbrechen
+        </button>
         <button type="submit" class="btn btn-primary" [disabled]="!canSend()">Anlegen</button>
       </div>
     </form>
@@ -96,7 +109,9 @@ export class CreateGameDialog {
       return maxPlayers === null || Number.isInteger(maxPlayers) ? null : { kind: 'integer' };
     });
   });
-  protected readonly sending = signal(false);
+  private readonly _sending = signal(false);
+  /** Ob gerade gesendet wird. Öffentlich, damit der Katalog Esc/Hintergrund dann sperren kann. */
+  readonly sending = this._sending.asReadonly();
   /** Fehlertexte vom Backend (z. B. Name vergeben), am jeweiligen Feld angezeigt. */
   protected readonly nameError = signal<string | null>(null);
   protected readonly maxPlayersError = signal<string | null>(null);
@@ -113,9 +128,11 @@ export class CreateGameDialog {
       return;
     }
 
-    this.sending.set(true);
+    this.nameError.set(null);
+    this.maxPlayersError.set(null);
+    this._sending.set(true);
     const result = await this.store.createGame(name, maxPlayers);
-    this.sending.set(false);
+    this._sending.set(false);
 
     if ('gameId' in result) {
       this.activeModal.close();

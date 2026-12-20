@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NgbModal, NgbModalOptions } from '@ng-bootstrap/ng-bootstrap';
@@ -14,9 +15,15 @@ import { CreateGameDialog } from './create-game-dialog';
 class FakeModal {
   readonly calls: { content: unknown; options: NgbModalOptions | undefined }[] = [];
 
+  /** Stellt den geöffneten Dialog dar; `sending` lässt sich setzen. */
+  readonly componentInstance = { sending: signal(false) };
+
   open(content: unknown, options?: NgbModalOptions) {
     this.calls.push({ content, options });
-    return { result: new Promise<void>(() => undefined) };
+    return {
+      result: new Promise<void>(() => undefined),
+      componentInstance: this.componentInstance,
+    };
   }
 }
 
@@ -127,5 +134,17 @@ describe('Catalog', () => {
     expect(modal.calls[0].options?.injector?.get(CatalogStore)).toBe(
       fixture.debugElement.injector.get(CatalogStore),
     );
+  });
+
+  it('createGameDialog_DismissWhileSending_IsPrevented', async () => {
+    const compiled = await answer({ games: [] });
+    Array.from(compiled.querySelectorAll('button'))
+      .find((b) => b.textContent?.includes('Spiel anlegen'))!
+      .click();
+    const beforeDismiss = modal.calls[0].options!.beforeDismiss!;
+
+    expect(beforeDismiss()).toBe(true);
+    modal.componentInstance.sending.set(true);
+    expect(beforeDismiss()).toBe(false);
   });
 });

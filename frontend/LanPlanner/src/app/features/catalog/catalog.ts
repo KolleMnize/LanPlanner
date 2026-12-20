@@ -1,5 +1,5 @@
 import { Component, computed, inject, Injector } from '@angular/core';
-import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { CatalogStore } from './catalog.store';
 import { CatalogTable } from './catalog-table';
 import { CreateGameDialog } from './create-game-dialog';
@@ -63,11 +63,15 @@ export class Catalog {
     void this.store.load();
   }
 
-  /** Öffnet „Spiel anlegen“. Der Injector der Seite reicht ihren `CatalogStore` an den Dialog weiter. */
+  /**
+   * Öffnet „Spiel anlegen“. Der Injector der Seite reicht ihren `CatalogStore` an den Dialog weiter.
+   * Während gesendet wird, lässt sich der Dialog nicht per Esc oder Hintergrund schließen.
+   */
   protected openCreateGame(): void {
-    this.modal.open(CreateGameDialog, {
+    const ref: NgbModalRef = this.modal.open(CreateGameDialog, {
       injector: this.injector,
       ariaLabelledBy: 'create-game-dialog-title',
+      beforeDismiss: () => !(ref.componentInstance as CreateGameDialog).sending(),
     });
   }
 }
