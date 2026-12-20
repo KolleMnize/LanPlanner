@@ -5,6 +5,7 @@ import { LIVE_CONNECTION_FACTORY, LiveConnection, LiveService } from './live.ser
 class FakeConnection implements LiveConnection {
   readonly handlers = new Map<string, (...args: unknown[]) => void>();
   reconnected: (() => void) | null = null;
+  closed: ((error?: Error) => void) | null = null;
   startCalls = 0;
   /** So viele `start()`-Aufrufe scheitern, bevor einer gelingt. */
   failingStarts = 0;
@@ -15,6 +16,10 @@ class FakeConnection implements LiveConnection {
 
   onreconnected(callback: () => void): void {
     this.reconnected = callback;
+  }
+
+  onclose(callback: (error?: Error) => void): void {
+    this.closed = callback;
   }
 
   start(): Promise<void> {
@@ -51,7 +56,10 @@ describe('LiveService', () => {
     service = TestBed.inject(LiveService);
   });
 
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   it('start_CatalogChangedReceived_ForwardsGameId', async () => {
     const received: string[] = [];
@@ -118,5 +126,38 @@ describe('LiveService', () => {
 
     expect(createdConnections).toBe(1);
     expect(connection.startCalls).toBe(1);
+  });
+
+  it('onclose_AfterStart_StartsAgainAndForwardsReconnect', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let reconnects = 0;
+    service.onReconnected(() => reconnects++);
+    await service.start();
+
+    connection.closed?.(new Error('Server hat geschlossen'));
+    await vi.waitFor(() => expect(reconnects).toBe(1));
+
+    expect(connection.startCalls).toBe(2);
+  });
+
+  it('onclose_RestartFails_RetriesAfterDelays', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let reconnects = 0;
+    service.onReconnected(() => reconnects++);
+    await service.start();
+    connection.failingStarts = 3;
+
+    connection.closed?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(connection.startCalls).toBe(3);
+
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(connection.startCalls).toBe(3);
+    expect(reconnects).toBe(0);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(connection.startCalls).toBe(4);
+    expect(reconnects).toBe(1);
   });
 });
