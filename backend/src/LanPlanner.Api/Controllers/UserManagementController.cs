@@ -12,6 +12,7 @@ namespace LanPlanner.Api.Controllers;
 public class UserManagementController(GetCurrentUserHandler getCurrentUserHandler, RegisterUserHandler registerUserHandler) : ControllerBase
 {
     [HttpGet("me", Name = "GetCurrentUser")]
+    [ProducesResponseType<GetCurrentUserQueryResult>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetCurrentUser(CancellationToken ct)
     {
         var result = await getCurrentUserHandler.Handle(new GetCurrentUserQuery(), ct);
@@ -19,6 +20,7 @@ public class UserManagementController(GetCurrentUserHandler getCurrentUserHandle
     }
 
     [HttpPost("me", Name = "RegisterUser")]
+    [ProducesResponseType<RegisterUserCommandResult>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Register([FromBody] RegisterUserRequest request, CancellationToken ct)
     {
         var result = await registerUserHandler.Handle(

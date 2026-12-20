@@ -32,6 +32,9 @@ Commands (backend from the repo root):
 dotnet build backend/LanPlanner.slnx
 dotnet test backend/LanPlanner.slnx
 
+# OpenAPI: every backend build writes backend/src/LanPlanner.Api/openapi.json (commit it).
+# After changing endpoints or DTOs: build, then `yarn generate:api` in the frontend. Never edit src/app/api/ by hand.
+
 # migrations: run inside backend/
 dotnet tool restore
 dotnet ef migrations add <Name> --project src/LanPlanner.Infrastructure --startup-project src/LanPlanner.Api
@@ -42,6 +45,7 @@ podman compose up -d migrate   # compose.override.yaml is loaded automatically
 
 # frontend: run inside frontend/LanPlanner/
 yarn install && yarn build && yarn test   # Vitest, single run, no browser
+yarn generate:api                         # API client from backend/src/LanPlanner.Api/openapi.json
 yarn lint && yarn format:check           # local only, not yet in CI
 ```
 

@@ -1,0 +1,1867 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "LanPlanner.Api | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/games": {
+      "post": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "CreateGame",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateGameCommandResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "GetGameCatalog",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetGameCatalogQueryResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/games/{id}": {
+      "get": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "GetGame",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetGameQueryResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "DeleteGame",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/games/{id}/name": {
+      "put": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "RenameGame",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameGameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/games/{id}/modes": {
+      "post": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "AddGameMode",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddGameModeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddGameModeCommandResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/games/{id}/modes/{gameModeId}/name": {
+      "put": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "RenameGameMode",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "gameModeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameGameModeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/games/{id}/modes/{gameModeId}/max-players": {
+      "put": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "ChangeGameModeMaxPlayers",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "gameModeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeGameModeMaxPlayersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/games/{id}/modes/{gameModeId}": {
+      "delete": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "RemoveGameMode",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "gameModeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/games/{id}/my-rating": {
+      "post": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "RateGame",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateGameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "ChangeGameRating",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeGameRatingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "RemoveGameRating",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/games/{id}/my-ownership": {
+      "put": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "ReportGameOwnership",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Games"
+        ],
+        "operationId": "WithdrawGameOwnership",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/lan-parties": {
+      "post": {
+        "tags": [
+          "LanParties"
+        ],
+        "operationId": "CreateLanParty",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLanPartyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateLanPartyCommandResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "LanParties"
+        ],
+        "operationId": "GetLanParties",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetLanPartyListQueryResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/lan-parties/{id}": {
+      "put": {
+        "tags": [
+          "LanParties"
+        ],
+        "operationId": "ChangeLanPartyDetails",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeLanPartyDetailsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "LanParties"
+        ],
+        "operationId": "GetLanParty",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetLanPartyQueryResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/lan-parties/{id}/ranking": {
+      "get": {
+        "tags": [
+          "LanParties"
+        ],
+        "operationId": "GetLanPartyRanking",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetLanPartyRankingQueryResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/lan-parties/{id}/my-participation": {
+      "put": {
+        "tags": [
+          "LanParties"
+        ],
+        "operationId": "JoinLanParty",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "LanParties"
+        ],
+        "operationId": "LeaveLanParty",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/lan-parties/{id}/moderators/{userId}": {
+      "put": {
+        "tags": [
+          "LanParties"
+        ],
+        "operationId": "AppointLanPartyModerator",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "LanParties"
+        ],
+        "operationId": "DismissLanPartyModerator",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/lan-parties/{id}/voting/open": {
+      "post": {
+        "tags": [
+          "LanParties"
+        ],
+        "operationId": "OpenLanPartyVoting",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/lan-parties/{id}/voting/close": {
+      "post": {
+        "tags": [
+          "LanParties"
+        ],
+        "operationId": "CloseLanPartyVoting",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/lan-parties/{id}/end": {
+      "post": {
+        "tags": [
+          "LanParties"
+        ],
+        "operationId": "EndLanParty",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/lan-parties/{id}/proposals/{gameModeId}": {
+      "put": {
+        "tags": [
+          "LanParties"
+        ],
+        "operationId": "ProposeGameMode",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "gameModeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "LanParties"
+        ],
+        "operationId": "RemoveLanPartyProposal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "gameModeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/lan-parties/{id}/proposals/{gameModeId}/my-vote": {
+      "post": {
+        "tags": [
+          "LanParties"
+        ],
+        "operationId": "CastLanPartyVote",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "gameModeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CastLanPartyVoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "LanParties"
+        ],
+        "operationId": "ChangeLanPartyVote",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "gameModeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "LanParties"
+        ],
+        "operationId": "RemoveLanPartyVote",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "gameModeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/lan-parties/{id}/my-veto": {
+      "put": {
+        "tags": [
+          "LanParties"
+        ],
+        "operationId": "CastLanPartyVeto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CastLanPartyVetoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "LanParties"
+        ],
+        "operationId": "RemoveLanPartyVeto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    },
+    "/api/users/me": {
+      "get": {
+        "tags": [
+          "UserManagement"
+        ],
+        "operationId": "GetCurrentUser",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetCurrentUserQueryResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "UserManagement"
+        ],
+        "operationId": "RegisterUser",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterUserCommandResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AccessJwt": [ ]
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AddGameModeCommandResult": {
+        "required": [
+          "gameModeId"
+        ],
+        "type": "object",
+        "properties": {
+          "gameModeId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "AddGameModeRequest": {
+        "required": [
+          "gameModeName",
+          "maxPlayers"
+        ],
+        "type": "object",
+        "properties": {
+          "gameModeName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maxPlayers": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CastLanPartyVetoRequest": {
+        "required": [
+          "gameModeId"
+        ],
+        "type": "object",
+        "properties": {
+          "gameModeId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "CastLanPartyVoteRequest": {
+        "required": [
+          "voteDirection"
+        ],
+        "type": "object",
+        "properties": {
+          "voteDirection": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ChangeGameModeMaxPlayersRequest": {
+        "required": [
+          "maxPlayers"
+        ],
+        "type": "object",
+        "properties": {
+          "maxPlayers": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ChangeGameRatingRequest": {
+        "required": [
+          "newStars"
+        ],
+        "type": "object",
+        "properties": {
+          "newStars": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ChangeLanPartyDetailsRequest": {
+        "required": [
+          "name",
+          "start",
+          "end"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "end": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "CreateGameCommandResult": {
+        "required": [
+          "gameId"
+        ],
+        "type": "object",
+        "properties": {
+          "gameId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "CreateGameRequest": {
+        "required": [
+          "name",
+          "maxPlayers"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maxPlayers": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CreateLanPartyCommandResult": {
+        "required": [
+          "lanPartyId"
+        ],
+        "type": "object",
+        "properties": {
+          "lanPartyId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "CreateLanPartyRequest": {
+        "required": [
+          "name",
+          "start",
+          "end"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "end": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "GameCatalogItemDto": {
+        "required": [
+          "id",
+          "name",
+          "averageStars",
+          "ratingCount",
+          "ownerCount",
+          "gameModeCount",
+          "isOwnedByMe"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "averageStars": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "ratingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ownerCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "gameModeCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isOwnedByMe": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GameDto": {
+        "required": [
+          "id",
+          "name",
+          "gameModes",
+          "ratings",
+          "owners"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "gameModes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GameModeDto"
+            }
+          },
+          "ratings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RatingDto"
+            }
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "GameModeDto": {
+        "required": [
+          "id",
+          "name",
+          "maxPlayers"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "maxPlayers": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "GetCurrentUserQueryResult": {
+        "required": [
+          "user"
+        ],
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserDto"
+          }
+        }
+      },
+      "GetGameCatalogQueryResult": {
+        "required": [
+          "games"
+        ],
+        "type": "object",
+        "properties": {
+          "games": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GameCatalogItemDto"
+            }
+          }
+        }
+      },
+      "GetGameQueryResult": {
+        "required": [
+          "game"
+        ],
+        "type": "object",
+        "properties": {
+          "game": {
+            "$ref": "#/components/schemas/GameDto"
+          }
+        }
+      },
+      "GetLanPartyListQueryResult": {
+        "required": [
+          "lanParties"
+        ],
+        "type": "object",
+        "properties": {
+          "lanParties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LanPartyListItemDto"
+            }
+          }
+        }
+      },
+      "GetLanPartyQueryResult": {
+        "required": [
+          "lanParty"
+        ],
+        "type": "object",
+        "properties": {
+          "lanParty": {
+            "$ref": "#/components/schemas/LanPartyDto"
+          }
+        }
+      },
+      "GetLanPartyRankingQueryResult": {
+        "required": [
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RankingEntryDto"
+            }
+          }
+        }
+      },
+      "LanPartyDto": {
+        "required": [
+          "id",
+          "name",
+          "start",
+          "end",
+          "votingIsOpen",
+          "isEnded",
+          "participants",
+          "proposedGameModeIds"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "end": {
+            "type": "string",
+            "format": "date"
+          },
+          "votingIsOpen": {
+            "type": "boolean"
+          },
+          "isEnded": {
+            "type": "boolean"
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParticipantDto"
+            }
+          },
+          "proposedGameModeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "LanPartyListItemDto": {
+        "required": [
+          "id",
+          "name",
+          "isParticipant",
+          "isEnded",
+          "start",
+          "end",
+          "votingIsOpen"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isParticipant": {
+            "type": "boolean"
+          },
+          "isEnded": {
+            "type": "boolean"
+          },
+          "start": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "end": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "votingIsOpen": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "ParticipantDto": {
+        "required": [
+          "userId",
+          "isModerator"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isModerator": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RankingEntryDto": {
+        "required": [
+          "gameModeId",
+          "gameName",
+          "gameModeName",
+          "averageStars",
+          "ratingCount",
+          "upVotes",
+          "downVotes",
+          "score",
+          "isInLibrary",
+          "vetoCount",
+          "myVote",
+          "vetoedByMe"
+        ],
+        "type": "object",
+        "properties": {
+          "gameModeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "gameName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gameModeName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "averageStars": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "ratingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "upVotes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "downVotes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isInLibrary": {
+            "type": "boolean"
+          },
+          "vetoCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "myVote": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "vetoedByMe": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RateGameRequest": {
+        "required": [
+          "stars"
+        ],
+        "type": "object",
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RatingDto": {
+        "required": [
+          "userId",
+          "stars"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stars": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RegisterUserCommandResult": {
+        "required": [
+          "user"
+        ],
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserDto"
+          }
+        }
+      },
+      "RegisterUserRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RenameGameModeRequest": {
+        "required": [
+          "newGameModeName"
+        ],
+        "type": "object",
+        "properties": {
+          "newGameModeName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RenameGameRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "UserDto": {
+        "required": [
+          "email",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "AccessJwt": {
+        "type": "apiKey",
+        "description": "JWT, wie es Cloudflare Access im Header mitschickt (lokal: Test-Token).",
+        "name": "Cf-Access-Jwt-Assertion",
+        "in": "header"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Games"
+    },
+    {
+      "name": "LanParties"
+    },
+    {
+      "name": "UserManagement"
+    }
+  ]
+}

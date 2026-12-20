@@ -6,6 +6,8 @@ const angular = require('angular-eslint');
 const prettier = require('eslint-config-prettier/flat');
 
 module.exports = defineConfig([
+  // Generated API client (yarn generate:api), never edited by hand
+  { ignores: ['src/app/api/**'] },
   {
     files: ['**/*.ts'],
     extends: [

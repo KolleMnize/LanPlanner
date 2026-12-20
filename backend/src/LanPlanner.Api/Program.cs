@@ -1,12 +1,34 @@
+using System.Reflection;
+using System.Text.Json.Serialization;
 using LanPlanner.Api.Authentication;
 using LanPlanner.Api.LiveNotifications;
+using LanPlanner.Api.OpenApi;
 using LanPlanner.Application.Interfaces;
-using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// During the build, Microsoft.Extensions.ApiDescription.Server starts the app via the tool
+// "GetDocument.Insider" only to write openapi.json. There are no user secrets and no database then.
+// Dummy values let the startup checks below pass; a normal start still fails on missing configuration.
+var isGeneratingOpenApiDocument = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
+if (isGeneratingOpenApiDocument)
+{
+    builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["ConnectionStrings:LanPlanner"] = "Host=localhost;Database=openapi-document",
+        ["AccessJwt:Issuer"] = "openapi-document",
+        ["AccessJwt:Audience"] = "openapi-document",
+        ["AccessJwt:SigningKey"] = "openapi-document-openapi-document-dummy"
+    });
+}
+
 // Add services to the container.
-builder.Services.AddControllers();
+// Numbers only as JSON numbers: the web defaults also accept "5" for 5, which makes every number
+// in openapi.json "integer or string" and the generated client type "number | string".
+// AddJsonOptions applies to the controllers, ConfigureHttpJsonOptions to the OpenAPI schema; keep both in sync.
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict);
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 
 builder.Services.AddProblemDetails();
 
@@ -24,25 +46,11 @@ var connectionString = builder.Configuration.GetConnectionString("LanPlanner")
 
 LanPlanner.Infrastructure.Installer.DependencyInjection.RegisterInfrastructureServices(builder.Services, connectionString);
 
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-//builder.Services.AddOpenApi();
-
-builder.Services.AddSwaggerGen(options =>
+builder.Services.AddOpenApi(options =>
 {
-    options.AddSecurityDefinition("AccessJwt", new OpenApiSecurityScheme
-    {
-        Type = SecuritySchemeType.ApiKey,
-        In = ParameterLocation.Header,
-        Name = AuthenticationExtensions.AccessJwtHeader,
-        Description = "JWT, wie es Cloudflare Access im Header mitschickt (lokal: Test-Token)."
-    });
-
-    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
-    {
-        [new OpenApiSecuritySchemeReference("AccessJwt", document)] = []
-    });
+    options.AddDocumentTransformer<AccessJwtSecuritySchemeTransformer>();
+    options.AddOperationTransformer<JsonOnlyMediaTypeTransformer>();
 });
-
 
 var app = builder.Build();
 app.UseExceptionHandler();
@@ -50,13 +58,8 @@ app.UseExceptionHandler();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    //app.MapOpenApi();
-    app.UseSwagger();
-    app.UseSwaggerUI();
-    //(c =>
-    //{
-    //    c.SwaggerEndpoint("/openapi/v1.json", "OpenAPI V1");
-    //});
+    app.MapOpenApi();
+    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "LanPlanner API"));
 }
 
 app.UseHttpsRedirection();
