@@ -81,6 +81,31 @@ describe('CurrentUserService', () => {
     expect(errors.messages().map((m) => m.text)).toEqual(['Datenbank weg.']);
   });
 
+  it('load_ForbiddenOtherCode_SetsFailedAndShowsToast', async () => {
+    await loadWith({ title: 'User.ActorNotAuthenticated', detail: 'Kein Recht.' }, 403);
+
+    expect(service.state()).toEqual({ kind: 'failed' });
+    expect(errors.messages().map((m) => m.text)).toEqual(['Kein Recht.']);
+  });
+
+  it('register_ValidationError_ReturnsProblemWithoutToast', async () => {
+    await loadWith({ title: 'User.ActorNotRegistered' }, 403);
+
+    const problem = await registerWith(
+      'Alice',
+      { title: 'User.NameInvalid', detail: 'Name ist ungültig.' },
+      400,
+    );
+
+    expect(problem).toEqual({
+      status: 400,
+      code: 'User.NameInvalid',
+      message: 'Name ist ungültig.',
+    });
+    expect(service.state()).toEqual({ kind: 'unregistered' });
+    expect(errors.messages()).toEqual([]);
+  });
+
   it('register_Ok_SetsReadyAndReturnsNull', async () => {
     await loadWith({ title: 'User.ActorNotRegistered' }, 403);
 

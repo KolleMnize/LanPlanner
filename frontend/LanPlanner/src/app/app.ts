@@ -34,6 +34,9 @@ export class App {
           keyboard: false,
           ariaLabelledBy: 'name-dialog-title',
         });
+        // Zu ist zu: Fällt der Zustand später wieder auf `unregistered`, öffnet sich ein neuer Dialog.
+        const reset = () => (this.nameDialog = null);
+        this.nameDialog.result.then(reset, reset);
       }
     });
   }

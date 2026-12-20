@@ -1,8 +1,27 @@
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { NgbModal, NgbModalOptions } from '@ng-bootstrap/ng-bootstrap';
 import { App } from './app';
 import { CurrentUserService, CurrentUserState } from './core/current-user/current-user.service';
+import { NameDialog } from './core/current-user/name-dialog';
+
+/** Fake für `NgbModal`: merkt sich die Aufrufe; `closeLast()` schließt den zuletzt geöffneten Dialog. */
+class FakeModal {
+  readonly calls: { content: unknown; options: NgbModalOptions | undefined }[] = [];
+  private closeCurrent: (() => void) | null = null;
+
+  open(content: unknown, options?: NgbModalOptions) {
+    this.calls.push({ content, options });
+    const result = new Promise<void>((resolve) => (this.closeCurrent = resolve));
+    return { result };
+  }
+
+  closeLast(): Promise<void> {
+    this.closeCurrent?.();
+    return Promise.resolve();
+  }
+}
 
 /** Fake für den Service: Zustand von außen setzbar, `load()` tut nichts. */
 class FakeCurrentUserService {
@@ -21,12 +40,18 @@ class FakeCurrentUserService {
 
 describe('App', () => {
   let currentUser: FakeCurrentUserService;
+  let modal: FakeModal;
 
   beforeEach(async () => {
     currentUser = new FakeCurrentUserService();
+    modal = new FakeModal();
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([]), { provide: CurrentUserService, useValue: currentUser }],
+      providers: [
+        provideRouter([]),
+        { provide: CurrentUserService, useValue: currentUser },
+        { provide: NgbModal, useValue: modal },
+      ],
     }).compileComponents();
   });
 
@@ -48,8 +73,8 @@ describe('App', () => {
     expect(currentUser.loadCalls).toBe(1);
   });
 
-  it('render_Ready_ShowsNavbarWithLanPlanner', async () => {
-    const compiled = await render(readyAlice);
+  it('render_AnyState_ShowsNavbarWithLanPlanner', async () => {
+    const compiled = await render({ kind: 'loading' });
 
     expect(compiled.querySelector('nav .navbar-brand')?.textContent).toContain('LanPlanner');
   });
@@ -87,5 +112,27 @@ describe('App', () => {
     retry!.click();
 
     expect(currentUser.loadCalls).toBe(2);
+  });
+
+  it('render_Unregistered_OpensNameDialogNotClosable', async () => {
+    await render({ kind: 'unregistered' });
+
+    expect(modal.calls.length).toBe(1);
+    expect(modal.calls[0].content).toBe(NameDialog);
+    expect(modal.calls[0].options).toMatchObject({ backdrop: 'static', keyboard: false });
+  });
+
+  it('render_UnregisteredAgainAfterDialogClosed_OpensDialogAgain', async () => {
+    const fixture = TestBed.createComponent(App);
+    currentUser.state.set({ kind: 'unregistered' });
+    await fixture.whenStable();
+
+    await modal.closeLast();
+    currentUser.state.set(readyAlice);
+    await fixture.whenStable();
+    currentUser.state.set({ kind: 'unregistered' });
+    await fixture.whenStable();
+
+    expect(modal.calls.length).toBe(2);
   });
 });

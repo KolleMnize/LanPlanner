@@ -36,6 +36,11 @@ export function readProblem(error: unknown): Problem {
     };
   }
 
+  // ASP.NET-ModelState (`errors` als Objekt): `title` ist ein englischer Satz, kein Fehlercode.
+  if (isObject(errors) && !Array.isArray(errors)) {
+    return { status: error.status, code: null, message: asString(body['detail']) };
+  }
+
   return {
     status: error.status,
     code: asString(body['title']),

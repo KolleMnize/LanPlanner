@@ -40,17 +40,13 @@ describe('readProblem', () => {
     expect(readProblem(error)).toEqual({ status: 502, code: null, message: null });
   });
 
-  it('readProblem_ModelStateErrorsObject_FallsBackToTitleAndDetail', () => {
+  it('readProblem_ModelStateErrorsObject_ReturnsNullCode', () => {
     const error = new HttpErrorResponse({
       status: 400,
       error: { title: 'One or more validation errors occurred.', errors: { Name: ['required'] } },
     });
 
-    expect(readProblem(error)).toEqual({
-      status: 400,
-      code: 'One or more validation errors occurred.',
-      message: null,
-    });
+    expect(readProblem(error)).toEqual({ status: 400, code: null, message: null });
   });
 
   it('readProblem_NotAnHttpError_ReturnsStatusZero', () => {
