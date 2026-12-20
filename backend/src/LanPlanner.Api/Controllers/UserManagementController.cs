@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace LanPlanner.Api.Controllers;
 
 [ApiController]
+[Produces("application/json")]
 [Authorize]
 [Route("api/users")]
 public class UserManagementController(GetCurrentUserHandler getCurrentUserHandler, RegisterUserHandler registerUserHandler) : ControllerBase

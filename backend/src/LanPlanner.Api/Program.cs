@@ -47,7 +47,10 @@ var connectionString = builder.Configuration.GetConnectionString("LanPlanner")
 LanPlanner.Infrastructure.Installer.DependencyInjection.RegisterInfrastructureServices(builder.Services, connectionString);
 
 builder.Services.AddOpenApi(options =>
-    options.AddDocumentTransformer<AccessJwtSecuritySchemeTransformer>());
+{
+    options.AddDocumentTransformer<AccessJwtSecuritySchemeTransformer>();
+    options.AddOperationTransformer<JsonOnlyRequestBodyTransformer>();
+});
 
 var app = builder.Build();
 app.UseExceptionHandler();

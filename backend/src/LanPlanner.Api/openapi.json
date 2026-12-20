@@ -17,16 +17,6 @@
               "schema": {
                 "$ref": "#/components/schemas/CreateGameRequest"
               }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateGameRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateGameRequest"
-              }
             }
           },
           "required": true
@@ -35,17 +25,7 @@
           "201": {
             "description": "Created",
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/CreateGameCommandResult"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CreateGameCommandResult"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CreateGameCommandResult"
                 }
@@ -68,17 +48,7 @@
           "200": {
             "description": "OK",
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetGameCatalogQueryResult"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetGameCatalogQueryResult"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GetGameCatalogQueryResult"
                 }
@@ -114,17 +84,7 @@
           "200": {
             "description": "OK",
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetGameQueryResult"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetGameQueryResult"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GetGameQueryResult"
                 }
@@ -156,7 +116,10 @@
         ],
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -189,23 +152,16 @@
               "schema": {
                 "$ref": "#/components/schemas/RenameGameRequest"
               }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RenameGameRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/RenameGameRequest"
-              }
             }
           },
           "required": true
         },
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -238,16 +194,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AddGameModeRequest"
               }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddGameModeRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddGameModeRequest"
-              }
             }
           },
           "required": true
@@ -256,17 +202,7 @@
           "201": {
             "description": "Created",
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/AddGameModeCommandResult"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AddGameModeCommandResult"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AddGameModeCommandResult"
                 }
@@ -313,23 +249,16 @@
               "schema": {
                 "$ref": "#/components/schemas/RenameGameModeRequest"
               }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RenameGameModeRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/RenameGameModeRequest"
-              }
             }
           },
           "required": true
         },
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -371,23 +300,16 @@
               "schema": {
                 "$ref": "#/components/schemas/ChangeGameModeMaxPlayersRequest"
               }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChangeGameModeMaxPlayersRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChangeGameModeMaxPlayersRequest"
-              }
             }
           },
           "required": true
         },
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -425,7 +347,10 @@
         ],
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -458,23 +383,16 @@
               "schema": {
                 "$ref": "#/components/schemas/RateGameRequest"
               }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RateGameRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/RateGameRequest"
-              }
             }
           },
           "required": true
         },
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -505,23 +423,16 @@
               "schema": {
                 "$ref": "#/components/schemas/ChangeGameRatingRequest"
               }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChangeGameRatingRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChangeGameRatingRequest"
-              }
             }
           },
           "required": true
         },
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -548,7 +459,10 @@
         ],
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -577,7 +491,10 @@
         ],
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -604,7 +521,10 @@
         ],
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -626,16 +546,6 @@
               "schema": {
                 "$ref": "#/components/schemas/CreateLanPartyRequest"
               }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateLanPartyRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateLanPartyRequest"
-              }
             }
           },
           "required": true
@@ -644,17 +554,7 @@
           "201": {
             "description": "Created",
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/CreateLanPartyCommandResult"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CreateLanPartyCommandResult"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CreateLanPartyCommandResult"
                 }
@@ -677,17 +577,7 @@
           "200": {
             "description": "OK",
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetLanPartyListQueryResult"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetLanPartyListQueryResult"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GetLanPartyListQueryResult"
                 }
@@ -725,23 +615,16 @@
               "schema": {
                 "$ref": "#/components/schemas/ChangeLanPartyDetailsRequest"
               }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChangeLanPartyDetailsRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChangeLanPartyDetailsRequest"
-              }
             }
           },
           "required": true
         },
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -770,17 +653,7 @@
           "200": {
             "description": "OK",
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetLanPartyQueryResult"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetLanPartyQueryResult"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GetLanPartyQueryResult"
                 }
@@ -816,17 +689,7 @@
           "200": {
             "description": "OK",
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetLanPartyRankingQueryResult"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetLanPartyRankingQueryResult"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GetLanPartyRankingQueryResult"
                 }
@@ -860,7 +723,10 @@
         ],
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -887,7 +753,10 @@
         ],
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -925,7 +794,10 @@
         ],
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -961,7 +833,10 @@
         ],
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -990,7 +865,10 @@
         ],
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -1019,7 +897,10 @@
         ],
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -1048,7 +929,10 @@
         ],
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -1086,7 +970,10 @@
         ],
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -1122,7 +1009,10 @@
         ],
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -1164,23 +1054,16 @@
               "schema": {
                 "$ref": "#/components/schemas/CastLanPartyVoteRequest"
               }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CastLanPartyVoteRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CastLanPartyVoteRequest"
-              }
             }
           },
           "required": true
         },
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -1216,7 +1099,10 @@
         ],
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -1252,7 +1138,10 @@
         ],
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -1285,23 +1174,16 @@
               "schema": {
                 "$ref": "#/components/schemas/CastLanPartyVetoRequest"
               }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CastLanPartyVetoRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CastLanPartyVetoRequest"
-              }
             }
           },
           "required": true
         },
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -1328,7 +1210,10 @@
         ],
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
           }
         },
         "security": [
@@ -1348,17 +1233,7 @@
           "200": {
             "description": "OK",
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetCurrentUserQueryResult"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetCurrentUserQueryResult"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GetCurrentUserQueryResult"
                 }
@@ -1383,16 +1258,6 @@
               "schema": {
                 "$ref": "#/components/schemas/RegisterUserRequest"
               }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterUserRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterUserRequest"
-              }
             }
           },
           "required": true
@@ -1401,17 +1266,7 @@
           "200": {
             "description": "OK",
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/RegisterUserCommandResult"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RegisterUserCommandResult"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RegisterUserCommandResult"
                 }
