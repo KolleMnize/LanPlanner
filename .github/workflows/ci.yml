@@ -68,7 +68,7 @@ jobs:
         run: yarn test
 
   # Startet den ganzen Stack wie ein frischer Klon (mit compose.override.yaml,
-  # ohne homelab-proxy) und prüft, ob Frontend und API antworten.
+  # ohne compose.homelab.yaml) und prüft, ob Frontend und API antworten.
   compose-smoke:
     name: Compose-Smoke
     runs-on: ubuntu-latest

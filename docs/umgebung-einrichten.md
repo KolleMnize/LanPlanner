@@ -1,17 +1,18 @@
 # LanPlanner – Umgebung einrichten (Dev & Prod)
 
-Stand: 2026-12-06
+Stand: 2026-12-20
 
 ## Überblick
 
-Der LanPlanner startet lokal mit einem einzigen Befehl, ohne Caddy, Cloudflare oder das Repo HomeLabInfrastructure. Nur auf dem Server hängt das Frontend zusätzlich hinter Caddy.
+Der LanPlanner startet lokal mit einem einzigen Befehl, ohne Cloudflare. Nur auf dem Server kommt der Tunnel-Container dazu: Er läuft im selben Stack und bringt Anfragen von Cloudflare zum Frontend.
 
 ```text
 Lokal:   Browser ──▶ localhost:8080 ──▶ ┌─ LanPlanner-Compose ───────────────────┐
                                         │ Frontend ──/api──▶ API                 │
-Server:  Browser ──▶ Cloudflare ──▶     │ nginx :80          ASP.NET :8080       │
-                     Caddy ────────▶    │                      │                 │
-                     (homelab-proxy)    │ Migrator ─────────▶ Datenbank          │
+                                        │ nginx :80          ASP.NET :8080       │
+                                        │   ▲                  │                 │
+Server:  Browser ──▶ Cloudflare ──────▶ │ Tunnel-Container     │                 │
+                                        │ Migrator ─────────▶ Datenbank          │
                                         │ einmal vor API      Postgres 17        │
                                         └────────────────────────────────────────┘
 ```
@@ -22,7 +23,7 @@ Drei Compose-Dateien teilen sich die Arbeit:
 | ----------------------- | ----------------------------------------------- | ----------------------------------------------------------------------- |
 | `compose.yaml`          | immer                                           | db, migrate, api, frontend; keine Ports, kein fremdes Netz              |
 | `compose.override.yaml` | automatisch bei `podman compose …` **ohne** `-f` | nur lokal: Ports `127.0.0.1:8080` (Frontend) und `127.0.0.1:5432` (db)  |
-| `compose.homelab.yaml`  | nur auf dem Server per `-f`                     | Frontend im externen Netz `homelab-proxy` mit Alias `lanplanner-web`    |
+| `compose.homelab.yaml`  | nur auf dem Server per `-f`                     | Dienst `tunnel` (Tunnel-Container), keine Ports                         |
 
 Compose lädt `compose.override.yaml` von selbst, sobald kein `-f` angegeben ist. Mit `-f` lädt es nur die genannten Dateien. Darum bekommt der Server keine offenen Ports.
 
@@ -33,7 +34,7 @@ Der Migrator läuft bei jedem Start einmal und muss mit Code 0 enden, sonst star
 ## Weg einer Anfrage
 
 1. **Lokal:** Der Browser ruft `http://localhost:8080` auf, Compose leitet das an Port 80 im Frontend-Container weiter.
-   **Server:** Cloudflare Access meldet an und hängt den Header `Cf-Access-Jwt-Assertion` an. Der Tunnel bringt die Anfrage zu Caddy, Caddy findet das Frontend über das Netz `homelab-proxy` unter `lanplanner-web`.
+   **Server:** Cloudflare Access meldet an und hängt den Header `Cf-Access-Jwt-Assertion` an. Der Tunnel-Container im Stack holt die Anfrage ab und gibt sie an `frontend:80`. Die Route dafür steht im Cloudflare-Dashboard, nicht im Repo.
 2. **nginx wählt nach Pfad:** `/` und Dateien gehen an die Angular-App, `/api/` geht unverändert an `api:8080`. `/api/hubs/` (SignalR) geht ebenfalls an `api:8080`, nginx reicht dabei die Header für das WebSocket-Upgrade (`Upgrade`, `Connection`) weiter.
 3. **API:** prüft den Token (Signatur, Issuer, Audience, Ablauf), liest den Claim `email` und fragt die Datenbank unter `Host=db`.
 
@@ -51,7 +52,7 @@ Lokal hängt niemand einen Token an. Im ganzen Stack (Weg A) antwortet die API d
 
 Yarn kommt über corepack in der Version aus `packageManager` in `package.json`. `yarn --version` im Frontend-Ordner zeigt dann `4.18.1`. **Nie `apt install cmdtest`**, auch wenn Ubuntu es vorschlägt: Das ist ein anderes Programm, das zufällig auch `yarn` heißt.
 
-1. **Repo klonen:** `LanPlanner`. HomeLabInfrastructure brauchst du nicht.
+1. **Repo klonen:** `LanPlanner`.
 2. **EF-Werkzeug holen**, im Ordner `backend/`:
    `dotnet tool restore`
 3. **`.env` anlegen**, im Wurzelordner:
@@ -121,32 +122,31 @@ Secret, Issuer und Audience im Skript müssen zu `AccessJwt` in `appsettings.Dev
 
 ## Server (Prod)
 
-Auf dem Server läuft dasselbe Setup ohne Entwicklerwerte: kein Test-Token, keine offenen Ports, echte Cloudflare-Werte.
+Auf dem Server läuft dasselbe Setup ohne Entwicklerwerte: kein Test-Token, keine offenen Ports, echte Cloudflare-Werte. Dazu kommt der Tunnel-Container (Dienst `tunnel` aus `compose.homelab.yaml`).
 
 Startbefehl für den Server: `podman compose -f compose.yaml -f compose.homelab.yaml up -d --build`. Wegen `-f` lädt Compose die Override-Datei nicht.
 
 **Alle** `podman compose`-Befehle auf dem Server brauchen diese beiden `-f`, auch `ps`, `logs` und `exec`. Sonst lädt Compose die Override-Datei und öffnet Ports.
 
-**Voraussetzung:** Docker oder Podman mit Compose, Git, und der Cloudflare-Tunnel zeigt wie beim Durchstich auf Caddy. Caddy (HomeLabInfrastructure) läuft und hat das Netz `homelab-proxy` angelegt.
+**Voraussetzung:** Docker oder Podman mit Compose, Git. Im Cloudflare-Dashboard gibt es den Tunnel `lanplanner` mit dem Public Hostname `lan.suchtisamwerk.com` → `HTTP` `frontend:80`. Das Token des Tunnels hat der Admin.
 
 ### Erstes Einrichten
 
-1. **Repos klonen:** `LanPlanner` und `HomeLabInfrastructure`.
-2. **Caddyfile:** den Block `http://localhost { … }` löschen. Nur `http://lan.suchtisamwerk.com` bleibt.
-3. **LanPlanner-`.env` neu schreiben, nicht aus `.env.example` kopieren.** Die Vorlage enthält öffentliche Entwicklerwerte; mit ihnen könnte sich jeder per Skript einen gültigen Token bauen. Die Server-`.env` enthält genau diese Zeilen:
+1. **Repo klonen:** `LanPlanner`.
+2. **`.env` neu schreiben, nicht aus `.env.example` kopieren.** Die Vorlage enthält öffentliche Entwicklerwerte; mit ihnen könnte sich jeder per Skript einen gültigen Token bauen. Die Server-`.env` enthält genau diese Zeilen:
    - `POSTGRES_USER=lanplanner`
    - `POSTGRES_DB=lanplanner`
    - `POSTGRES_PASSWORD=<eigenes langes Passwort, nur Buchstaben und Ziffern>`
    - `ACCESSJWT_ISSUER=https://vertraumirbruder.cloudflareaccess.com`
    - `ACCESSJWT_AUDIENCE=<AUD-Tag der Access-App>`
    - `ACCESSJWT_JWKSURL=https://vertraumirbruder.cloudflareaccess.com/cdn-cgi/access/certs`
-4. **`.env` prüfen**, im LanPlanner-Ordner:
+   - `TUNNEL_TOKEN=<Token aus dem Cloudflare-Dashboard>`
+3. **`.env` prüfen**, im LanPlanner-Ordner:
    `grep -nE 'SIGNINGKEY|Gj3X95bqAMoC|local-dev|lanplanner-local' .env`
    Die Ausgabe muss **leer** sein. Jede Zeile, die erscheint, ist ein Entwicklerwert und muss raus.
-5. **Caddy starten**, im Caddy-Ordner: `podman compose up -d`
-6. **LanPlanner starten**, im LanPlanner-Ordner:
+4. **LanPlanner starten**, im LanPlanner-Ordner:
    `podman compose -f compose.yaml -f compose.homelab.yaml up -d --build`
-7. **Prüfen:** `podman compose -f compose.yaml -f compose.homelab.yaml ps -a` zeigt `migrate` mit `Exited (0)`, `api` und `frontend` laufen. Dann `https://lan.suchtisamwerk.com` im Browser.
+5. **Prüfen:** `podman compose -f compose.yaml -f compose.homelab.yaml ps -a` zeigt `migrate` mit `Exited (0)`, `api`, `frontend` und `tunnel` laufen. Dann `https://lan.suchtisamwerk.com` im Browser.
 
 ### Neue Version einspielen
 
@@ -182,7 +182,7 @@ Das Bundle baut die Docker-Stufe `migrator-build`. Damit die API dabei starten k
 | Weg B: `/api` nicht erreichbar (Proxy-Fehler)                      | API läuft nicht auf `localhost:5275`                          | `dotnet run` starten, Ausgabe `Now listening on` prüfen                                            |
 | Firefox: `SSL_ERROR_RX_RECORD_TOO_LONG`                            | Firefox ruft `https://` auf, lokal gibt es nur `http://`      | `http://localhost:8080` komplett eintippen                                                         |
 | `bind: address already in use` (8080 oder 5432)                    | Port belegt, z. B. durch einen anderen Stack                  | anderen Dienst stoppen, dann `podman compose up -d`                                                |
-| `network homelab-proxy not found`                                  | `compose.homelab.yaml` geladen, aber Caddy läuft nicht        | lokal ohne `-f` starten; auf dem Server zuerst Caddy hochfahren                                    |
+| `TUNNEL_TOKEN fehlt in .env`                                       | `compose.homelab.yaml` geladen, aber kein Token in der `.env` | lokal ohne `-f` starten; auf dem Server `TUNNEL_TOKEN` in die `.env` eintragen                     |
 | `migrate` endet mit 1: `PendingModelChangesWarning`                | Modell geändert, Migration fehlt                              | `dotnet ef migrations add <Name> …`, dann `up -d --build`                                          |
 | `password authentication failed`                                   | Volume wurde mit anderem Passwort angelegt                    | lokal: `podman compose down -v` (löscht Testdaten); auf dem Server nie                             |
 | `dotnet ef`: `ConnectionStrings:LanPlanner ist nicht konfiguriert` | `appsettings.Development.json` fehlt oder ist leer            | Datei aus dem Repo holen bzw. Connection String eintragen                                          |
@@ -201,15 +201,14 @@ Nie die lokale `.env` auf den Server kopieren und nie eine `.env` committen.
 | --------------------------------------------------------- | --------------------- | -------- | ------------------------------------------------------------------------ |
 | `compose.yaml`                                            | LanPlanner            | ja       | db, migrate, api, frontend; ohne Ports und ohne fremdes Netz             |
 | `compose.override.yaml`                                   | LanPlanner            | ja       | nur lokal: Ports `127.0.0.1:8080` und `127.0.0.1:5432`                   |
-| `compose.homelab.yaml`                                    | LanPlanner            | ja       | nur Server: Frontend im Netz `homelab-proxy` als `lanplanner-web`        |
+| `compose.homelab.yaml`                                    | LanPlanner            | ja       | nur Server: Dienst `tunnel` (Tunnel-Container), keine Ports              |
 | `.env.example`                                            | LanPlanner            | ja       | fertige Entwicklerwerte; auf dem Server nie kopieren                     |
-| `.env`                                                    | LanPlanner            | **nein** | Datenbank-Zugang, `ACCESSJWT_*`                                          |
+| `.env`                                                    | LanPlanner            | **nein** | Datenbank-Zugang, `ACCESSJWT_*`, nur Server: `TUNNEL_TOKEN`              |
 | `scripts/create-test-token.sh`                            | LanPlanner            | ja       | lokaler Test-Token, 1 Stunde gültig                                      |
 | `backend/Dockerfile`                                      | LanPlanner            | ja       | Stufen `build`, `migrator-build`, `migrator`, `runtime`                  |
 | `backend/.config/dotnet-tools.json`                       | LanPlanner            | ja       | `dotnet-ef` 10.0.13                                                      |
 | `backend/src/LanPlanner.Api/appsettings.Development.json` | LanPlanner            | ja       | reine Entwicklerwerte für `dotnet run` und `dotnet ef`                   |
 | `frontend/LanPlanner/nginx.conf`                          | LanPlanner            | ja       | Angular ausliefern, `/api/` an `api:8080`, `/api/hubs/` mit WebSocket-Upgrade |
 | `frontend/LanPlanner/proxy.conf.mjs`                      | LanPlanner            | ja       | Weg B: `/api` an `localhost:5275`, Token aus `LANPLANNER_DEV_TOKEN`, `ws: true` für SignalR |
-| `Caddyfile` + `compose.yaml`                              | HomeLabInfrastructure | ja       | nur Server: Caddy, legt das Netz `homelab-proxy` an                      |
 
 Die Entwicklerwerte stehen an drei Stellen: `scripts/create-test-token.sh` (Secret, Issuer, Audience), `appsettings.Development.json` (dazu das db-Passwort), `.env.example` (alles). Wer einen Wert ändert, ändert alle Stellen.
