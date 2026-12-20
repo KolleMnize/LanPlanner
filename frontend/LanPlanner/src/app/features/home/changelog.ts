@@ -16,6 +16,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       'Katalog: alle Spiele mit Bewertungsschnitt, Anzahl der Bewertungen, Besitzern und Spielmodi. Änderungen von anderen erscheinen sofort.',
       'Spieldetails: Spielmodi mit Spieleranzahl, Bewertungsschnitt und ob du das Spiel besitzt.',
       'Du kannst Spiele anlegen und Spielmodi hinzufügen.',
+      'Veranstaltungen: Du siehst alle Veranstaltungen, kannst eine neue anlegen und einer Veranstaltung beitreten.',
     ],
   },
 ];
