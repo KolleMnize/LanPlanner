@@ -14,5 +14,10 @@ export const routes: Routes = [
     path: 'veranstaltungen',
     loadComponent: () => import('./features/lan-parties/lan-parties').then((m) => m.LanParties),
   },
+  {
+    path: 'veranstaltungen/:id',
+    loadComponent: () =>
+      import('./features/lan-party-details/lan-party-details').then((m) => m.LanPartyDetails),
+  },
   { path: '**', redirectTo: '' },
 ];
