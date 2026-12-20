@@ -5,6 +5,7 @@ import { CurrentUserService } from './core/current-user/current-user.service';
 import { NameDialog } from './core/current-user/name-dialog';
 import { NoAccess } from './core/current-user/no-access';
 import { ToastContainer } from './core/errors/toast-container';
+import { LiveService } from './core/live/live.service';
 
 @Component({
   selector: 'app-root',
@@ -15,6 +16,7 @@ import { ToastContainer } from './core/errors/toast-container';
 export class App {
   private readonly currentUser = inject(CurrentUserService);
   private readonly modal = inject(NgbModal);
+  private readonly live = inject(LiveService);
   private nameDialog: NgbModalRef | null = null;
 
   protected readonly state = this.currentUser.state;
@@ -37,6 +39,13 @@ export class App {
         // Zu ist zu: Fällt der Zustand später wieder auf `unregistered`, öffnet sich ein neuer Dialog.
         const reset = () => (this.nameDialog = null);
         this.nameDialog.result.then(reset, reset);
+      }
+    });
+
+    // Eine Live-Verbindung für die ganze Sitzung, erst wenn der Gamer registriert ist.
+    effect(() => {
+      if (this.state().kind === 'ready') {
+        void this.live.start();
       }
     });
   }

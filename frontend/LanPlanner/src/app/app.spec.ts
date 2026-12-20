@@ -5,6 +5,7 @@ import { NgbModal, NgbModalOptions } from '@ng-bootstrap/ng-bootstrap';
 import { App } from './app';
 import { CurrentUserService, CurrentUserState } from './core/current-user/current-user.service';
 import { NameDialog } from './core/current-user/name-dialog';
+import { LiveService } from './core/live/live.service';
 
 /** Fake für `NgbModal`: merkt sich die Aufrufe; `closeLast()` schließt den zuletzt geöffneten Dialog. */
 class FakeModal {
@@ -38,19 +39,32 @@ class FakeCurrentUserService {
   }
 }
 
+/** Fake für die Live-Verbindung: zählt nur die Starts. */
+class FakeLiveService {
+  startCalls = 0;
+
+  start(): Promise<void> {
+    this.startCalls++;
+    return Promise.resolve();
+  }
+}
+
 describe('App', () => {
   let currentUser: FakeCurrentUserService;
   let modal: FakeModal;
+  let live: FakeLiveService;
 
   beforeEach(async () => {
     currentUser = new FakeCurrentUserService();
     modal = new FakeModal();
+    live = new FakeLiveService();
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
         provideRouter([]),
         { provide: CurrentUserService, useValue: currentUser },
         { provide: NgbModal, useValue: modal },
+        { provide: LiveService, useValue: live },
       ],
     }).compileComponents();
   });
@@ -134,5 +148,23 @@ describe('App', () => {
     await fixture.whenStable();
 
     expect(modal.calls.length).toBe(2);
+  });
+
+  it('render_Ready_StartsLiveConnection', async () => {
+    await render(readyAlice);
+
+    expect(live.startCalls).toBe(1);
+  });
+
+  it('render_Unregistered_DoesNotStartLiveConnection', async () => {
+    await render({ kind: 'unregistered' });
+
+    expect(live.startCalls).toBe(0);
+  });
+
+  it('render_Unauthenticated_DoesNotStartLiveConnection', async () => {
+    await render({ kind: 'unauthenticated' });
+
+    expect(live.startCalls).toBe(0);
   });
 });
