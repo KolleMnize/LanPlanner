@@ -1,4 +1,5 @@
 import { Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { GameCatalogItemDto } from '../../api/models';
 
 const STARS_FORMAT = new Intl.NumberFormat('de-DE', {
@@ -14,6 +15,7 @@ export function formatStars(averageStars: number | null): string {
 /** Tabelle der Spiele im Katalog. Zeigt nur an, sortiert und lädt nicht. */
 @Component({
   selector: 'app-catalog-table',
+  imports: [RouterLink],
   template: `
     <div class="table-responsive">
       <table class="table table-hover align-middle">
@@ -33,7 +35,7 @@ export function formatStars(averageStars: number | null): string {
           @for (game of games(); track game.id) {
             <tr>
               <td>
-                {{ game.name }}
+                <a [routerLink]="['/katalog', game.id]">{{ game.name }}</a>&ngsp;
                 @if (game.isOwnedByMe) {
                   <span class="badge text-bg-success ms-2" data-testid="owned-badge"
                     >besitze ich</span

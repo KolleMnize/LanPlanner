@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { GameCatalogItemDto } from '../../api/models';
 import { CatalogTable, formatStars } from './catalog-table';
 
@@ -22,6 +23,10 @@ const anno: GameCatalogItemDto = {
 };
 
 describe('CatalogTable', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  });
+
   async function render(games: GameCatalogItemDto[]): Promise<HTMLElement> {
     const fixture = TestBed.createComponent(CatalogTable);
     fixture.componentRef.setInput('games', games);
@@ -38,6 +43,14 @@ describe('CatalogTable', () => {
 
     const row = compiled.querySelector('tbody tr')!;
     expect(cells(row)).toEqual(['Catan besitze ich', '4,3', '4', '3', '2']);
+  });
+
+  it('render_Games_NameLinksToDetails', async () => {
+    const compiled = await render([catan]);
+
+    const link = compiled.querySelector('tbody tr td a');
+    expect(link?.textContent?.trim()).toBe('Catan');
+    expect(link?.getAttribute('href')).toBe('/katalog/id-catan');
   });
 
   it('render_AverageStarsNull_ShowsDash', async () => {
