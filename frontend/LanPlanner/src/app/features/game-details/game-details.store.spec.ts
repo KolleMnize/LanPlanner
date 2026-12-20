@@ -138,6 +138,36 @@ describe('GameDetailsStore', () => {
     expect(store.state()).toEqual({ kind: 'ready', game: game('g1', 'Neu') });
   });
 
+  it('load_OlderErrorArrivesLast_KeepsNewerDataWithoutToast', async () => {
+    const first = store.load('g1');
+    const second = store.load('g1');
+    const [firstRequest, secondRequest] = http.match(gameUrl('g1'));
+
+    secondRequest.flush({ game: game('g1', 'Neu') });
+    await second;
+    firstRequest.flush(
+      { title: 'Game.Unexpected', detail: 'Kaputt.' },
+      { status: 500, statusText: 'Error' },
+    );
+    await first;
+
+    expect(store.state()).toEqual({ kind: 'ready', game: game('g1', 'Neu') });
+    expect(errors.messages()).toEqual([]);
+  });
+
+  it('load_OlderNotFoundArrivesLast_KeepsNewerData', async () => {
+    const first = store.load('g1');
+    const second = store.load('g1');
+    const [firstRequest, secondRequest] = http.match(gameUrl('g1'));
+
+    secondRequest.flush({ game: game('g1', 'Neu') });
+    await second;
+    firstRequest.flush({ title: 'Game.NotFound' }, { status: 404, statusText: 'Not Found' });
+    await first;
+
+    expect(store.state()).toEqual({ kind: 'ready', game: game('g1', 'Neu') });
+  });
+
   it('load_OtherGameId_SetsLoading', async () => {
     await answer(store.load('g1'), 'g1', { game: game('g1', 'Catan') });
 
