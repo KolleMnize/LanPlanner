@@ -20,13 +20,15 @@ const catan: GameCatalogItemDto = {
 describe('Catalog', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<Catalog>;
+  let live: FakeLiveService;
 
   beforeEach(() => {
+    live = new FakeLiveService();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: LiveService, useValue: new FakeLiveService() },
+        { provide: LiveService, useValue: live },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -70,13 +72,27 @@ describe('Catalog', () => {
 
   it('load_Failed_RetryButtonLoadsAgain', async () => {
     const compiled = await answer({ title: 'Game.Unexpected' }, 500, 'Error');
+    expect(compiled.querySelector('[role="alert"]')?.textContent).toContain(
+      'Der Katalog konnte nicht geladen werden.',
+    );
     const retry = Array.from(compiled.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Erneut versuchen'),
     );
+    expect(retry).toBeDefined();
 
     retry!.click();
     const reloaded = await answer({ games: [catan] });
 
     expect(reloaded.querySelector('tbody tr td')?.textContent).toContain('Catan');
+  });
+
+  it('destroy_ThenSignals_DoesNotLoadAgain', async () => {
+    await answer({ games: [catan] });
+
+    fixture.destroy();
+    live.emitCatalogChanged('id-catan');
+    live.emitReconnected();
+
+    http.expectNone(CATALOG_URL);
   });
 });
