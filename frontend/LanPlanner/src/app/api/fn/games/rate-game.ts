@@ -14,7 +14,7 @@ export interface RateGame$Params {
       body: RateGameRequest
 }
 
-export function rateGame(http: HttpClient, rootUrl: string, params: RateGame$Params, context?: HttpContext): Observable<StrictHttpResponse<any>> {
+export function rateGame(http: HttpClient, rootUrl: string, params: RateGame$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
   const rb = new RequestBuilder(rootUrl, rateGame.PATH, 'post');
   if (params) {
     rb.path('id', params.id, {});
@@ -22,11 +22,11 @@ export function rateGame(http: HttpClient, rootUrl: string, params: RateGame$Par
   }
 
   return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
+    rb.build({ responseType: 'text', accept: '*/*', context })
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<any>;
+      return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
     })
   );
 }

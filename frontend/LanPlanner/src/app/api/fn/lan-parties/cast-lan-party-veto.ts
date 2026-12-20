@@ -14,7 +14,7 @@ export interface CastLanPartyVeto$Params {
       body: CastLanPartyVetoRequest
 }
 
-export function castLanPartyVeto(http: HttpClient, rootUrl: string, params: CastLanPartyVeto$Params, context?: HttpContext): Observable<StrictHttpResponse<any>> {
+export function castLanPartyVeto(http: HttpClient, rootUrl: string, params: CastLanPartyVeto$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
   const rb = new RequestBuilder(rootUrl, castLanPartyVeto.PATH, 'put');
   if (params) {
     rb.path('id', params.id, {});
@@ -22,11 +22,11 @@ export function castLanPartyVeto(http: HttpClient, rootUrl: string, params: Cast
   }
 
   return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
+    rb.build({ responseType: 'text', accept: '*/*', context })
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<any>;
+      return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
     })
   );
 }

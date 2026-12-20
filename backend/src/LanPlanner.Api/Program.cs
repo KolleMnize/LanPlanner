@@ -49,7 +49,7 @@ LanPlanner.Infrastructure.Installer.DependencyInjection.RegisterInfrastructureSe
 builder.Services.AddOpenApi(options =>
 {
     options.AddDocumentTransformer<AccessJwtSecuritySchemeTransformer>();
-    options.AddOperationTransformer<JsonOnlyRequestBodyTransformer>();
+    options.AddOperationTransformer<JsonOnlyMediaTypeTransformer>();
 });
 
 var app = builder.Build();

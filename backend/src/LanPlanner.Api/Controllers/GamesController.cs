@@ -19,7 +19,6 @@ using LanPlanner.Application.Features.Games.GetGameCatalog;
 namespace LanPlanner.Api.Controllers;
 
 [ApiController]
-[Produces("application/json")]
 [Authorize]
 [Route("api/games")]
 public class GamesController(

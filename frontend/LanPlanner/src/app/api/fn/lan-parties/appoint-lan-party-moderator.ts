@@ -13,7 +13,7 @@ export interface AppointLanPartyModerator$Params {
   userId: string;
 }
 
-export function appointLanPartyModerator(http: HttpClient, rootUrl: string, params: AppointLanPartyModerator$Params, context?: HttpContext): Observable<StrictHttpResponse<any>> {
+export function appointLanPartyModerator(http: HttpClient, rootUrl: string, params: AppointLanPartyModerator$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
   const rb = new RequestBuilder(rootUrl, appointLanPartyModerator.PATH, 'put');
   if (params) {
     rb.path('id', params.id, {});
@@ -21,11 +21,11 @@ export function appointLanPartyModerator(http: HttpClient, rootUrl: string, para
   }
 
   return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
+    rb.build({ responseType: 'text', accept: '*/*', context })
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<any>;
+      return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
     })
   );
 }

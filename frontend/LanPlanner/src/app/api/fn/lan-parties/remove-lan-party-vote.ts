@@ -13,7 +13,7 @@ export interface RemoveLanPartyVote$Params {
   gameModeId: string;
 }
 
-export function removeLanPartyVote(http: HttpClient, rootUrl: string, params: RemoveLanPartyVote$Params, context?: HttpContext): Observable<StrictHttpResponse<any>> {
+export function removeLanPartyVote(http: HttpClient, rootUrl: string, params: RemoveLanPartyVote$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
   const rb = new RequestBuilder(rootUrl, removeLanPartyVote.PATH, 'delete');
   if (params) {
     rb.path('id', params.id, {});
@@ -21,11 +21,11 @@ export function removeLanPartyVote(http: HttpClient, rootUrl: string, params: Re
   }
 
   return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
+    rb.build({ responseType: 'text', accept: '*/*', context })
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<any>;
+      return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
     })
   );
 }

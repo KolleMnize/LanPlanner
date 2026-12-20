@@ -24,7 +24,6 @@ using LanPlanner.Application.Features.LanParties.GetLanPartyRanking;
 namespace LanPlanner.Api.Controllers;
 
 [ApiController]
-[Produces("application/json")]
 [Authorize]
 [Route("api/lan-parties")]
 public class LanPartiesController(
