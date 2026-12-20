@@ -1830,16 +1830,21 @@
       },
       "UserDto": {
         "required": [
-          "email",
-          "name"
+          "id",
+          "name",
+          "isAdmin"
         ],
         "type": "object",
         "properties": {
-          "email": {
-            "type": "string"
+          "id": {
+            "type": "string",
+            "format": "uuid"
           },
           "name": {
             "type": "string"
+          },
+          "isAdmin": {
+            "type": "boolean"
           }
         }
       }

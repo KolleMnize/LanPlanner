@@ -16,7 +16,12 @@ public class GetCurrentUserHandler(ICurrentUser currentUser, IUserRepository use
         var existing = await userRepository.GetByEmail(email, ct);
 
         if (existing.IsError)
+        {
+            if (existing.FirstError.Type == ErrorType.NotFound)
+                return UserErrors.ActorNotRegistered;
+
             return existing.Errors;
+        }
 
         var user = existing.Value;
         return new GetCurrentUserQueryResult(UserDtoMapper.UserToUserDto(user));
