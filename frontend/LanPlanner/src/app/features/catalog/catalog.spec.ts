@@ -2,10 +2,23 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { NgbModal, NgbModalOptions } from '@ng-bootstrap/ng-bootstrap';
 import { GameCatalogItemDto } from '../../api/models';
 import { FakeLiveService } from '../../core/live/fake-live.service';
 import { LiveService } from '../../core/live/live.service';
 import { Catalog } from './catalog';
+import { CatalogStore } from './catalog.store';
+import { CreateGameDialog } from './create-game-dialog';
+
+/** Fake für `NgbModal`: merkt sich die Aufrufe. */
+class FakeModal {
+  readonly calls: { content: unknown; options: NgbModalOptions | undefined }[] = [];
+
+  open(content: unknown, options?: NgbModalOptions) {
+    this.calls.push({ content, options });
+    return { result: new Promise<void>(() => undefined) };
+  }
+}
 
 const CATALOG_URL = '/api/games';
 const catan: GameCatalogItemDto = {
@@ -22,15 +35,18 @@ describe('Catalog', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<Catalog>;
   let live: FakeLiveService;
+  let modal: FakeModal;
 
   beforeEach(() => {
     live = new FakeLiveService();
+    modal = new FakeModal();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: LiveService, useValue: live },
+        { provide: NgbModal, useValue: modal },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -96,5 +112,20 @@ describe('Catalog', () => {
     live.emitReconnected();
 
     http.expectNone(CATALOG_URL);
+  });
+
+  it('createGameButton_Click_OpensDialogWithStoreOfPage', async () => {
+    const compiled = await answer({ games: [] });
+    const button = Array.from(compiled.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Spiel anlegen'),
+    );
+
+    button!.click();
+
+    expect(modal.calls.length).toBe(1);
+    expect(modal.calls[0].content).toBe(CreateGameDialog);
+    expect(modal.calls[0].options?.injector?.get(CatalogStore)).toBe(
+      fixture.debugElement.injector.get(CatalogStore),
+    );
   });
 });

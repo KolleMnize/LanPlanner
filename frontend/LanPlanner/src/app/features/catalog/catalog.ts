@@ -1,6 +1,8 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, Injector } from '@angular/core';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { CatalogStore } from './catalog.store';
 import { CatalogTable } from './catalog-table';
+import { CreateGameDialog } from './create-game-dialog';
 
 /** Seite „Katalog“: alle Spiele, lädt bei Live-Signalen von selbst neu. */
 @Component({
@@ -8,7 +10,12 @@ import { CatalogTable } from './catalog-table';
   imports: [CatalogTable],
   providers: [CatalogStore],
   template: `
-    <h1 class="h3 mb-3">Katalog</h1>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h1 class="h3 mb-0">Katalog</h1>
+      <button type="button" class="btn btn-primary" (click)="openCreateGame()">
+        Spiel anlegen
+      </button>
+    </div>
     @switch (state().kind) {
       @case ('loading') {
         <div class="d-flex justify-content-center py-5">
@@ -38,6 +45,8 @@ import { CatalogTable } from './catalog-table';
 })
 export class Catalog {
   private readonly store = inject(CatalogStore);
+  private readonly modal = inject(NgbModal);
+  private readonly injector = inject(Injector);
 
   protected readonly state = this.store.state;
 
@@ -52,5 +61,13 @@ export class Catalog {
 
   protected retry(): void {
     void this.store.load();
+  }
+
+  /** Öffnet „Spiel anlegen“. Der Injector der Seite reicht ihren `CatalogStore` an den Dialog weiter. */
+  protected openCreateGame(): void {
+    this.modal.open(CreateGameDialog, {
+      injector: this.injector,
+      ariaLabelledBy: 'create-game-dialog-title',
+    });
   }
 }
