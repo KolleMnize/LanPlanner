@@ -71,7 +71,12 @@ describe('CatalogStore', () => {
   });
 
   it('load_ServerError_SetsFailedAndShowsToast', async () => {
-    await answer(store.load(), { title: 'Game.Unexpected', detail: 'Datenbank weg.' }, 500, 'Error');
+    await answer(
+      store.load(),
+      { title: 'Game.Unexpected', detail: 'Datenbank weg.' },
+      500,
+      'Error',
+    );
 
     expect(store.state()).toEqual({ kind: 'failed' });
     expect(errors.messages().map((m) => m.text)).toEqual(['Datenbank weg.']);

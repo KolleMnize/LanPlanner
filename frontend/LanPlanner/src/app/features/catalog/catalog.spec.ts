@@ -1,0 +1,82 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { GameCatalogItemDto } from '../../api/models';
+import { FakeLiveService } from '../../core/live/fake-live.service';
+import { LiveService } from '../../core/live/live.service';
+import { Catalog } from './catalog';
+
+const CATALOG_URL = '/api/games';
+const catan: GameCatalogItemDto = {
+  id: 'id-catan',
+  name: 'Catan',
+  averageStars: 4,
+  ratingCount: 1,
+  ownerCount: 1,
+  gameModeCount: 1,
+  isOwnedByMe: false,
+};
+
+describe('Catalog', () => {
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<Catalog>;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: LiveService, useValue: new FakeLiveService() },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(Catalog);
+  });
+
+  afterEach(() => http.verify());
+
+  /** Beantwortet den offenen Katalog-Aufruf und wartet, bis die Seite neu gezeichnet ist. */
+  async function answer(
+    body: object | null,
+    status = 200,
+    statusText = 'OK',
+  ): Promise<HTMLElement> {
+    http.expectOne({ method: 'GET', url: CATALOG_URL }).flush(body, { status, statusText });
+    await fixture.whenStable();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('create_WhileLoading_ShowsSpinner', async () => {
+    await fixture.whenStable();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.spinner-border')).not.toBeNull();
+    http.expectOne(CATALOG_URL).flush({ games: [] });
+  });
+
+  it('load_NoGames_ShowsEmptyText', async () => {
+    const compiled = await answer({ games: [] });
+
+    expect(compiled.querySelector('[data-testid="empty"]')?.textContent).toContain(
+      'Noch keine Spiele.',
+    );
+    expect(compiled.querySelector('table')).toBeNull();
+  });
+
+  it('load_Games_ShowsTable', async () => {
+    const compiled = await answer({ games: [catan] });
+
+    expect(compiled.querySelector('tbody tr td')?.textContent).toContain('Catan');
+  });
+
+  it('load_Failed_RetryButtonLoadsAgain', async () => {
+    const compiled = await answer({ title: 'Game.Unexpected' }, 500, 'Error');
+    const retry = Array.from(compiled.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Erneut versuchen'),
+    );
+
+    retry!.click();
+    const reloaded = await answer({ games: [catan] });
+
+    expect(reloaded.querySelector('tbody tr td')?.textContent).toContain('Catan');
+  });
+});
