@@ -7,6 +7,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/catalog/catalog').then((m) => m.Catalog),
   },
   {
+    path: 'katalog/:id',
+    loadComponent: () => import('./features/game-details/game-details').then((m) => m.GameDetails),
+  },
+  {
     path: 'veranstaltungen',
     loadComponent: () => import('./features/lan-parties/lan-parties').then((m) => m.LanParties),
   },
