@@ -30,16 +30,24 @@ function lanParty(id: string, name: string): LanPartyDto {
 /** Fake für `NgbModal`: merkt sich den geöffneten Dialog; `closeOpened`/`dismissOpened` beenden ihn. */
 class FakeModal {
   readonly opened: unknown[] = [];
+  /** Optionen des zuletzt geöffneten Dialogs. */
+  options: { beforeDismiss?: () => boolean | Promise<boolean> } | null = null;
+  /** `sending` des zuletzt geöffneten Dialogs, von Tests umschaltbar. */
+  readonly sending = signal(false);
   private resolve: (() => void) | null = null;
   private reject: (() => void) | null = null;
 
-  open(content: unknown): { componentInstance: object; result: Promise<void> } {
+  open(
+    content: unknown,
+    options: { beforeDismiss?: () => boolean | Promise<boolean> },
+  ): { componentInstance: object; result: Promise<void> } {
     this.opened.push(content);
+    this.options = options;
     const result = new Promise<void>((resolve, reject) => {
       this.resolve = resolve;
       this.reject = reject;
     });
-    return { componentInstance: { sending: () => false }, result };
+    return { componentInstance: { sending: this.sending }, result };
   }
 
   closeOpened(): void {
@@ -119,9 +127,13 @@ describe('LanPartyDetails', () => {
   }
 
   it('open_Page_JoinsGroupBeforeLoading', async () => {
-    await harness.navigateByUrl('/veranstaltungen/lp1');
+    live.holdJoins = true;
 
+    await open('lp1');
     expect(live.joinCalls).toEqual(['lp1']);
+    http.expectNone('/api/lan-parties/lp1');
+
+    live.releaseJoins();
     await settle();
     await answer('lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
   });
@@ -255,5 +267,16 @@ describe('LanPartyDetails', () => {
 
     expect(live.leaveCalls).toEqual([]);
     expect(TestBed.inject(Router).url).toBe('/veranstaltungen/lp1');
+  });
+
+  it('leave_WhileSending_BlocksDismiss', async () => {
+    await open('lp1');
+    const compiled = await answer('lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+    button(compiled, 'Verlassen')!.click();
+    const beforeDismiss = modal.options!.beforeDismiss!;
+
+    expect(beforeDismiss()).toBe(true);
+    modal.sending.set(true);
+    expect(beforeDismiss()).toBe(false);
   });
 });
