@@ -1,0 +1,291 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { LanPartyDto } from '../../api/models';
+import { ErrorService } from '../../core/errors/error.service';
+import { FakeLiveService } from '../../core/live/fake-live.service';
+import { LiveService } from '../../core/live/live.service';
+import { ENDED_TEXT, LAST_MODERATOR_TEXT, LanPartyDetailsStore } from './lan-party-details.store';
+
+function lanPartyUrl(id: string): string {
+  return `/api/lan-parties/${id}`;
+}
+
+function participationUrl(id: string): string {
+  return `${lanPartyUrl(id)}/my-participation`;
+}
+
+function lanParty(id: string, name: string): LanPartyDto {
+  return {
+    id,
+    name,
+    start: '2026-12-24',
+    end: '2026-12-26',
+    isEnded: false,
+    votingIsOpen: true,
+    participants: [{ userId: 'user-me', name: 'Alice', isModerator: true }],
+    proposedGameModeIds: [],
+  };
+}
+
+describe('LanPartyDetailsStore', () => {
+  let http: HttpTestingController;
+  let errors: ErrorService;
+  let live: FakeLiveService;
+  /** Eigener Injector für den Store, wie die Seite ihn über `providers` bekommt. */
+  let storeInjector: EnvironmentInjector;
+  let store: LanPartyDetailsStore;
+
+  beforeEach(() => {
+    live = new FakeLiveService();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: LiveService, useValue: live },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    errors = TestBed.inject(ErrorService);
+    storeInjector = createEnvironmentInjector(
+      [LanPartyDetailsStore],
+      TestBed.inject(EnvironmentInjector),
+    );
+    store = storeInjector.get(LanPartyDetailsStore);
+  });
+
+  afterEach(() => http.verify());
+
+  /** Beantwortet den offenen GET für `id` und wartet, bis `done` fertig ist. */
+  async function answer(
+    done: Promise<void>,
+    id: string,
+    body: object | null,
+    status = 200,
+    statusText = 'OK',
+  ): Promise<void> {
+    http.expectOne({ method: 'GET', url: lanPartyUrl(id) }).flush(body, { status, statusText });
+    await done;
+  }
+
+  /** Beantwortet den offenen DELETE für `id` und liefert das Ergebnis von `leave`. */
+  async function answerLeave(
+    done: Promise<boolean>,
+    id: string,
+    body: object | null,
+    status: number,
+    statusText: string,
+  ): Promise<boolean> {
+    http
+      .expectOne({ method: 'DELETE', url: participationUrl(id) })
+      .flush(body, { status, statusText });
+    return done;
+  }
+
+  it('load_Ok_SetsReady', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    expect(store.state()).toEqual({ kind: 'ready', lanParty: lanParty('lp1', 'Winter-LAN') });
+  });
+
+  it('load_NotFound_SetsNotFoundWithoutToast', async () => {
+    await answer(store.load('lp1'), 'lp1', { title: 'LanParty.NotFound' }, 404, 'Not Found');
+
+    expect(store.state()).toEqual({ kind: 'notFound' });
+    expect(errors.messages()).toEqual([]);
+  });
+
+  it('load_NotAParticipant_SetsForbiddenWithoutToast', async () => {
+    await answer(
+      store.load('lp1'),
+      'lp1',
+      { title: 'LanParty.NotAParticipant', detail: 'Kein Teilnehmer.' },
+      403,
+      'Forbidden',
+    );
+
+    expect(store.state()).toEqual({ kind: 'forbidden' });
+    expect(errors.messages()).toEqual([]);
+  });
+
+  it('load_NotAParticipantWithData_SetsForbidden', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    await answer(store.load('lp1'), 'lp1', { title: 'LanParty.NotAParticipant' }, 403, 'Forbidden');
+
+    expect(store.state()).toEqual({ kind: 'forbidden' });
+  });
+
+  it('load_ServerError_SetsFailedAndShowsToast', async () => {
+    await answer(
+      store.load('lp1'),
+      'lp1',
+      { title: 'LanParty.Unexpected', detail: 'Datenbank weg.' },
+      500,
+      'Error',
+    );
+
+    expect(store.state()).toEqual({ kind: 'failed' });
+    expect(errors.messages().map((m) => m.text)).toEqual(['Datenbank weg.']);
+  });
+
+  it('load_SilentReloadFails_KeepsOldDataAndShowsToast', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    const reload = store.load('lp1');
+    expect(store.state().kind).toBe('ready');
+    await answer(reload, 'lp1', { title: 'LanParty.Unexpected', detail: 'Kaputt.' }, 500, 'Error');
+
+    expect(store.state()).toEqual({ kind: 'ready', lanParty: lanParty('lp1', 'Winter-LAN') });
+    expect(errors.messages().map((m) => m.text)).toEqual(['Kaputt.']);
+  });
+
+  it('load_OlderResponseArrivesLast_KeepsNewerData', async () => {
+    const first = store.load('lp1');
+    const second = store.load('lp1');
+    const [firstRequest, secondRequest] = http.match(lanPartyUrl('lp1'));
+
+    secondRequest.flush({ lanParty: lanParty('lp1', 'Neu') });
+    await second;
+    firstRequest.flush({ lanParty: lanParty('lp1', 'Alt') });
+    await first;
+
+    expect(store.state()).toEqual({ kind: 'ready', lanParty: lanParty('lp1', 'Neu') });
+  });
+
+  it('load_OlderErrorArrivesLast_KeepsNewerDataWithoutToast', async () => {
+    const first = store.load('lp1');
+    const second = store.load('lp1');
+    const [firstRequest, secondRequest] = http.match(lanPartyUrl('lp1'));
+
+    secondRequest.flush({ lanParty: lanParty('lp1', 'Neu') });
+    await second;
+    firstRequest.flush(
+      { title: 'LanParty.Unexpected', detail: 'Kaputt.' },
+      { status: 500, statusText: 'Error' },
+    );
+    await first;
+
+    expect(store.state()).toEqual({ kind: 'ready', lanParty: lanParty('lp1', 'Neu') });
+    expect(errors.messages()).toEqual([]);
+  });
+
+  it('load_OtherLanPartyId_SetsLoading', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    const other = store.load('lp2');
+
+    expect(store.state()).toEqual({ kind: 'loading' });
+    await answer(other, 'lp2', { lanParty: lanParty('lp2', 'Sommer-LAN') });
+  });
+
+  it('lanPartyChanged_SameId_LoadsAgain', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    live.emitLanPartyChanged('lp1');
+
+    http
+      .expectOne({ method: 'GET', url: lanPartyUrl('lp1') })
+      .flush({ lanParty: lanParty('lp1', 'Winter-LAN') });
+  });
+
+  it('lanPartyChanged_OtherId_DoesNotLoad', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    live.emitLanPartyChanged('lp2');
+
+    http.expectNone(lanPartyUrl('lp1'));
+    http.expectNone(lanPartyUrl('lp2'));
+  });
+
+  it('reconnected_Received_LoadsAgain', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    live.emitReconnected();
+
+    http
+      .expectOne({ method: 'GET', url: lanPartyUrl('lp1') })
+      .flush({ lanParty: lanParty('lp1', 'Winter-LAN') });
+  });
+
+  it('reconnected_BeforeFirstLoad_DoesNotLoad', () => {
+    live.emitReconnected();
+
+    http.expectNone(() => true);
+  });
+
+  it('destroy_ThenSignals_DoesNotLoadAgain', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    storeInjector.destroy();
+    live.emitLanPartyChanged('lp1');
+    live.emitReconnected();
+
+    http.expectNone(lanPartyUrl('lp1'));
+  });
+
+  it('leave_Ok_DeletesParticipationAndReturnsTrue', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    const left = await answerLeave(store.leave(), 'lp1', null, 204, 'No Content');
+
+    expect(left).toBe(true);
+    expect(errors.messages()).toEqual([]);
+    http.expectNone(lanPartyUrl('lp1'));
+  });
+
+  it('leave_LastModerator_ShowsOwnTextReturnsFalseAndLoadsAgain', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    const left = await answerLeave(
+      store.leave(),
+      'lp1',
+      { title: 'LanParty.LastModerator', detail: 'Letzter Moderator.' },
+      409,
+      'Conflict',
+    );
+
+    expect(left).toBe(false);
+    expect(errors.messages().map((m) => m.text)).toEqual([LAST_MODERATOR_TEXT]);
+    http.expectOne({ method: 'GET', url: lanPartyUrl('lp1') }).flush({
+      lanParty: lanParty('lp1', 'Winter-LAN'),
+    });
+  });
+
+  it('leave_Ended_ShowsOwnTextReturnsFalseAndLoadsAgain', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    const left = await answerLeave(
+      store.leave(),
+      'lp1',
+      { title: 'LanParty.Ended', detail: 'Beendet.' },
+      409,
+      'Conflict',
+    );
+
+    expect(left).toBe(false);
+    expect(errors.messages().map((m) => m.text)).toEqual([ENDED_TEXT]);
+    http.expectOne({ method: 'GET', url: lanPartyUrl('lp1') }).flush({
+      lanParty: lanParty('lp1', 'Winter-LAN'),
+    });
+  });
+
+  it('leave_ServerError_ShowsToastAndReturnsFalse', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    const left = await answerLeave(
+      store.leave(),
+      'lp1',
+      { title: 'LanParty.Unexpected', detail: 'Kaputt.' },
+      500,
+      'Error',
+    );
+
+    expect(left).toBe(false);
+    expect(errors.messages().map((m) => m.text)).toEqual(['Kaputt.']);
+    http.expectOne({ method: 'GET', url: lanPartyUrl('lp1') }).flush({
+      lanParty: lanParty('lp1', 'Winter-LAN'),
+    });
+  });
+});
