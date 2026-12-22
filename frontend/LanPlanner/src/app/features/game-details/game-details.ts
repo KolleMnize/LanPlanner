@@ -2,10 +2,11 @@ import { Component, computed, effect, inject, signal, untracked, viewChild } fro
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
+import { GameDto } from '../../api/models';
 import { CurrentUserService } from '../../core/current-user/current-user.service';
 import { FieldError, fieldErrorFor } from '../catalog/catalog.store';
 import { AddGameModeForm, NewGameMode } from './add-game-mode-form';
-import { GameDetailsView } from './game-details-view';
+import { GameDetailsView, myStarsOf } from './game-details-view';
 import { GameDetailsStore } from './game-details.store';
 
 /** Seite „Spieldetails“ (`katalog/:id`): lädt bei Live-Signalen für dieses Spiel von selbst neu. */
@@ -38,7 +39,13 @@ import { GameDetailsStore } from './game-details.store';
         @let game = readyGame();
         @let me = myUserId();
         @if (game && me) {
-          <app-game-details-view [game]="game" [myUserId]="me">
+          <app-game-details-view
+            [game]="game"
+            [myUserId]="me"
+            [ratingBusy]="ratingBusy()"
+            (rate)="rate(game, me, $event)"
+            (removeRating)="removeRating()"
+          >
             <app-add-game-mode-form
               [fieldError]="modeFieldError()"
               [sending]="addingMode()"
@@ -61,6 +68,7 @@ export class GameDetails {
   private readonly addModeForm = viewChild(AddGameModeForm);
 
   protected readonly state = this.store.state;
+  protected readonly ratingBusy = this.store.ratingBusy;
   protected readonly addingMode = signal(false);
   /** Fachlicher Fehler vom Backend für das Formular „Modus hinzufügen“. */
   protected readonly modeFieldError = signal<FieldError | null>(null);
@@ -83,6 +91,16 @@ export class GameDetails {
 
   protected retry(): void {
     void this.store.load(this.gameId());
+  }
+
+  /** Bewertet mit `stars` oder ändert die eigene Bewertung. Die Anzeige aktualisiert sich über `CatalogChanged` (A7). */
+  protected rate(game: GameDto, myUserId: string, stars: number): void {
+    void this.store.rate(myStarsOf(game, myUserId), stars);
+  }
+
+  /** Entfernt die eigene Bewertung, ohne Bestätigung (#167, Entscheidung 2). */
+  protected removeRating(): void {
+    void this.store.removeRating();
   }
 
   /** Fügt den Modus hinzu. Die Tabelle aktualisiert sich über `CatalogChanged` (F27). */

@@ -186,4 +186,35 @@ describe('GameDetails', () => {
     expect(compiled.querySelector('#add-mode-name-error')).toBeNull();
     http.expectOne({ method: 'GET', url: '/api/games/g1' }).flush({ game: game('g1', 'Catan') });
   });
+  it('rate_CallsStoreWithMyStars', async () => {
+    await harness.navigateByUrl('/katalog/g1');
+    const compiled = await answer('g1', {
+      game: { ...game('g1', 'Catan'), ratings: [{ userId: me.id, userName: me.name, stars: 4 }] },
+    });
+
+    const stars = compiled.querySelectorAll<HTMLElement>(
+      '[data-testid="my-rating"] > span:not(.visually-hidden)',
+    );
+    stars[1].click();
+    // `NgbRating` meldet `rateChange` asynchron.
+    await new Promise((resolve) => setTimeout(resolve));
+
+    // Mit eigener Bewertung (4) wird geändert (`PUT`), nicht neu bewertet (`POST`).
+    const request = http.expectOne({ method: 'PUT', url: '/api/games/g1/my-rating' });
+    expect(request.request.body).toEqual({ newStars: 2 });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('removeRating_CallsStore', async () => {
+    await harness.navigateByUrl('/katalog/g1');
+    const compiled = await answer('g1', {
+      game: { ...game('g1', 'Catan'), ratings: [{ userId: me.id, userName: me.name, stars: 4 }] },
+    });
+
+    (compiled.querySelector('[data-testid="remove-rating"]') as HTMLButtonElement).click();
+
+    http
+      .expectOne({ method: 'DELETE', url: '/api/games/g1/my-rating' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+  });
 });
