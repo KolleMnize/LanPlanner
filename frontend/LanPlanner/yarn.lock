@@ -906,6 +906,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@fontsource/instrument-sans@npm:^5.3.1":
+  version: 5.3.1
+  resolution: "@fontsource/instrument-sans@npm:5.3.1"
+  checksum: 10c0/c5716acd06475b9690f471c8e2e7a410f849765f16ba3abe39d52de3f23446ce3480a38faedcdcc4390f45c335d1ea921d741c3b2bda0fc1ed9ff2167a2dd9a0
+  languageName: node
+  linkType: hard
+
+"@fontsource/jersey-15@npm:^5.3.1":
+  version: 5.3.1
+  resolution: "@fontsource/jersey-15@npm:5.3.1"
+  checksum: 10c0/f9f6ceac5fb45e1a1762468a0da7871241d820afc1d8faee66b551f540ad7ff67a2f04fcac619d0ec6b23811fc8090755f42489e82da0fa4e414d46a0295f556
+  languageName: node
+  linkType: hard
+
 "@harperfast/extended-iterable@npm:^1.0.3":
   version: 1.0.5
   resolution: "@harperfast/extended-iterable@npm:1.0.5"
@@ -2801,13 +2815,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"bootswatch@npm:^5.3.8":
-  version: 5.3.8
-  resolution: "bootswatch@npm:5.3.8"
-  checksum: 10c0/dac5c0da1330d514ac1e6a95d62c04c2c1928516b6e6f7dfeceb3162f8e602b9082aa72746c133d213a8b74a3590de8bba1341a06d70ce632eda2d3c3d6326b8
-  languageName: node
-  linkType: hard
-
 "brace-expansion@npm:^5.0.12, brace-expansion@npm:^5.0.8":
   version: 5.1.6
   resolution: "brace-expansion@npm:5.1.6"
@@ -4004,12 +4011,13 @@ __metadata:
     "@angular/platform-browser": "npm:^22.3.0"
     "@angular/router": "npm:^22.3.0"
     "@eslint/js": "npm:^10.0.1"
+    "@fontsource/instrument-sans": "npm:^5.3.1"
+    "@fontsource/jersey-15": "npm:^5.3.1"
     "@microsoft/signalr": "npm:^11.0.0"
     "@ng-bootstrap/ng-bootstrap": "npm:^21.0.0"
     "@popperjs/core": "npm:^2.11.8"
     angular-eslint: "npm:22.8.0"
     bootstrap: "npm:^5.3.8"
-    bootswatch: "npm:^5.3.8"
     eslint: "npm:^10.14.0"
     eslint-config-prettier: "npm:^10.2.0"
     jsdom: "npm:^31.0.0"

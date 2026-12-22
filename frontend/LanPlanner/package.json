@@ -21,11 +21,12 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "@fontsource/instrument-sans": "^5.3.1",
+    "@fontsource/jersey-15": "^5.3.1",
     "@microsoft/signalr": "^11.0.0",
     "@ng-bootstrap/ng-bootstrap": "^21.0.0",
     "@popperjs/core": "^2.11.8",
     "bootstrap": "^5.3.8",
-    "bootswatch": "^5.3.8",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

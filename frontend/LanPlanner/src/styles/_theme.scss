@@ -1,0 +1,92 @@
+// Sonderregeln, die über Bootstrap-Variablen nicht gehen (docs/design.md).
+// Farben nur als CSS-Variable, nie als fester Wert.
+
+// Schrägt die Ecken oben rechts und unten links ab. Das schneidet auch Schatten und äußere
+// Fokusrahmen ab, deshalb liegt der Fokusrahmen innen.
+@mixin cut-corners($size: 9px) {
+  clip-path: polygon(
+    0 0,
+    calc(100% - #{$size}) 0,
+    100% $size,
+    100% 100%,
+    $size 100%,
+    0 calc(100% - #{$size})
+  );
+
+  &:focus-visible {
+    outline: 2px solid currentcolor;
+    outline-offset: -5px;
+  }
+}
+
+// Punktraster
+body {
+  background-image: radial-gradient(var(--bs-secondary-bg) 1px, transparent 1px);
+  background-size: 8px 8px;
+}
+
+// Navigation
+.navbar {
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.navbar-brand {
+  font-family: $headings-font-family;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.navbar-nav .nav-link {
+  // Gleicher Abstand im aufgeklappten Menü auf dem Handy, Bootstrap setzt ihn dort auf 0
+  padding-inline: $navbar-nav-link-padding-x;
+
+  &.active {
+    @include cut-corners;
+    background: var(--bs-primary);
+    color: var(--bs-body-bg);
+  }
+}
+
+// Knöpfe
+.btn {
+  @include cut-corners;
+  // Kein Rahmen, weil die Abschrägung ihn an den Ecken abschneidet. Der Innenabstand gleicht ihn
+  // aus, damit Knöpfe so hoch bleiben wie Eingabefelder.
+  padding: calc(var(--bs-btn-padding-y) + var(--bs-border-width))
+    calc(var(--bs-btn-padding-x) + var(--bs-border-width));
+  border: 0;
+}
+
+// Dunkle Fläche statt Rahmen
+[class*='btn-outline-'] {
+  --bs-btn-bg: var(--bs-secondary-bg);
+  --bs-btn-disabled-bg: var(--bs-secondary-bg);
+}
+
+// Badges in Überschriften behalten die Textschrift: Jersey 15 hat keinen fetten Schnitt
+.badge {
+  font-family: var(--bs-font-sans-serif);
+}
+
+// Tabellen als umrahmte Fläche
+.table-responsive {
+  margin-bottom: 1rem;
+  padding: 0.25rem 1rem;
+  background: var(--bs-tertiary-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+
+  > .table {
+    --bs-table-bg: transparent;
+    margin-bottom: 0;
+
+    > tbody > tr:last-child > * {
+      border-bottom: 0;
+    }
+  }
+}
+
+// Dunkles Schließen-Kreuz auf dem farbigen Toast
+.toast.text-bg-danger .btn-close {
+  filter: none;
+}

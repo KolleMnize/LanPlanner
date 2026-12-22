@@ -37,6 +37,12 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Do NOT import `CommonModule`, import only the directives and pipes the template uses, such as `AsyncPipe` or `DatePipe`
 - When using external templates/styles, use paths relative to the component TS file.
 
+## Styling
+
+- Follow `docs/design.md` (repo root). It defines colors and their meaning, fonts, shapes and states.
+- Color values live only in `src/styles/_variables.scss`. Components use Bootstrap classes or `var(--bs-…)`, never hex values.
+- `src/styles/_theme.scss` holds the few rules Bootstrap variables cannot express. Try a variable first.
+
 ## State Management
 
 - Use signals for local component state

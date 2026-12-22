@@ -18,6 +18,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       'Veranstaltungen: Die Vorschläge zeigen jetzt das Ranking mit Score, Stimmen, Vetos, Sternen und Bewertungen. Vorschläge mit Veto sind ausgegraut.',
       'Veranstaltungen: Du kannst im Ranking für Vorschläge stimmen (👍/👎), deine Stimme umdrehen oder zurücknehmen und ein Veto setzen oder entfernen.',
       'Spieldetails: Du kannst Spiele mit 1 bis 5 Sternen bewerten, deine Bewertung ändern und wieder entfernen.',
+      'LanPlanner hat ein neues Aussehen.',
     ],
   },
   {

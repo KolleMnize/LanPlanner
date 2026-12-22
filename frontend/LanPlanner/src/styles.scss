@@ -1,5 +1,10 @@
-// Bootswatch-Theme "slate" über Sass (F23, keine CDN-Links).
-// Reihenfolge laut Bootswatch: Theme-Variablen, Bootstrap, Theme-Regeln.
-@import 'bootswatch/dist/slate/variables';
+// Theme in drei Schichten (docs/design.md). Die Reihenfolge ist wichtig:
+// eigene Werte, dann Bootstrap (rechnet damit), dann Sonderregeln.
+@import '@fontsource/jersey-15/400.css';
+@import '@fontsource/instrument-sans/400.css';
+@import '@fontsource/instrument-sans/600.css';
+@import '@fontsource/instrument-sans/700.css';
+
+@import 'styles/variables';
 @import 'bootstrap/scss/bootstrap';
-@import 'bootswatch/dist/slate/bootswatch';
+@import 'styles/theme';
