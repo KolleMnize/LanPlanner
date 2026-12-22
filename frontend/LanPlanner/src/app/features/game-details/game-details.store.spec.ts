@@ -6,7 +6,13 @@ import { GameDto } from '../../api/models';
 import { CONCURRENTLY_MODIFIED_TEXT, ErrorService } from '../../core/errors/error.service';
 import { FakeLiveService } from '../../core/live/fake-live.service';
 import { LiveService } from '../../core/live/live.service';
-import { ALREADY_RATED_TEXT, GameDetailsStore, RATING_NOT_FOUND_TEXT } from './game-details.store';
+import {
+  ALREADY_OWNED_TEXT,
+  ALREADY_RATED_TEXT,
+  GameDetailsStore,
+  OWNERSHIP_NOT_FOUND_TEXT,
+  RATING_NOT_FOUND_TEXT,
+} from './game-details.store';
 
 function gameUrl(id: string): string {
   return `/api/games/${id}`;
@@ -434,6 +440,133 @@ describe('GameDetailsStore', () => {
       await done;
 
       expect(errors.messages().map((m) => m.text)).toEqual([RATING_NOT_FOUND_TEXT]);
+      http.expectOne({ method: 'GET', url: gameUrl('g1') }).flush({ game: game('g1', 'Catan') });
+    });
+  });
+
+  describe('ownership', () => {
+    const ownershipUrl = `${gameUrl('g1')}/my-ownership`;
+
+    beforeEach(async () => {
+      await answer(store.load('g1'), 'g1', { game: game('g1', 'Catan') });
+    });
+
+    function succeed(method: string): void {
+      http
+        .expectOne({ method, url: ownershipUrl })
+        .flush(null, { status: 204, statusText: 'No Content' });
+    }
+
+    function fail(method: string, code: string, status: number, statusText: string): void {
+      http
+        .expectOne({ method, url: ownershipUrl })
+        .flush({ title: code, detail: 'Backend-Text.' }, { status, statusText });
+    }
+
+    it('reportOwnership_CallsReportGameOwnership', async () => {
+      const done = store.reportOwnership();
+      succeed('PUT');
+
+      expect(await done).toBe(true);
+    });
+
+    it('reportOwnership_Success_DoesNotReload', async () => {
+      const done = store.reportOwnership();
+      succeed('PUT');
+      await done;
+
+      http.expectNone(gameUrl('g1'));
+      expect(errors.messages()).toEqual([]);
+    });
+
+    it('reportOwnership_Fails_ShowsToastAndReloads', async () => {
+      const done = store.reportOwnership();
+      fail('PUT', 'Game.Unexpected', 500, 'Error');
+
+      expect(await done).toBe(false);
+      expect(errors.messages().map((m) => m.text)).toEqual(['Backend-Text.']);
+      http.expectOne({ method: 'GET', url: gameUrl('g1') }).flush({ game: game('g1', 'Catan') });
+    });
+
+    it('reportOwnership_WhileSending_SetsOwnershipBusy', () => {
+      void store.reportOwnership();
+
+      expect(store.ownershipBusy()).toBe(true);
+      succeed('PUT');
+    });
+
+    it('reportOwnership_WhileSending_DoesNotLockRating', () => {
+      void store.reportOwnership();
+
+      expect(store.ratingBusy()).toBe(false);
+      succeed('PUT');
+    });
+
+    it('reportOwnership_ReloadedAfterwards_ClearsOwnershipBusy', async () => {
+      const done = store.reportOwnership();
+      succeed('PUT');
+      await done;
+      // Bis `CatalogChanged` stimmt der eigene Besitz in `state` noch nicht.
+      expect(store.ownershipBusy()).toBe(true);
+
+      live.emitCatalogChanged('g1');
+      await answer(Promise.resolve(), 'g1', { game: game('g1', 'Catan') });
+      await Promise.resolve();
+
+      expect(store.ownershipBusy()).toBe(false);
+    });
+
+    it('reportOwnership_OlderLoadFinishesAfterSuccess_KeepsOwnershipBusy', async () => {
+      const olderLoad = store.load('g1');
+      const done = store.reportOwnership();
+      succeed('PUT');
+      await done;
+
+      await answer(olderLoad, 'g1', { game: game('g1', 'Catan') });
+
+      expect(store.ownershipBusy()).toBe(true);
+    });
+
+    it('withdrawOwnership_CallsWithdrawGameOwnership', async () => {
+      const done = store.withdrawOwnership();
+      succeed('DELETE');
+
+      expect(await done).toBe(true);
+    });
+
+    it('withdrawOwnership_Success_DoesNotReload', async () => {
+      const done = store.withdrawOwnership();
+      succeed('DELETE');
+      await done;
+
+      http.expectNone(gameUrl('g1'));
+      expect(errors.messages()).toEqual([]);
+    });
+
+    it('withdrawOwnership_Fails_ShowsToastAndReloads', async () => {
+      const done = store.withdrawOwnership();
+      fail('DELETE', 'Game.Unexpected', 500, 'Error');
+
+      expect(await done).toBe(false);
+      expect(errors.messages().map((m) => m.text)).toEqual(['Backend-Text.']);
+      http.expectOne({ method: 'GET', url: gameUrl('g1') }).flush({ game: game('g1', 'Catan') });
+    });
+
+    it('failed_ActorOwnershipAlreadyReported_ShowsOwnText', async () => {
+      const done = store.reportOwnership();
+      fail('PUT', 'Game.ActorOwnershipAlreadyReported', 409, 'Conflict');
+      await done;
+
+      expect(errors.messages().map((m) => m.text)).toEqual([ALREADY_OWNED_TEXT]);
+      http.expectOne({ method: 'GET', url: gameUrl('g1') }).flush({ game: game('g1', 'Catan') });
+    });
+
+    it('failed_ActorOwnershipNotFound_ShowsOwnText', async () => {
+      const done = store.withdrawOwnership();
+      fail('DELETE', 'Game.ActorOwnershipNotFound', 404, 'Not Found');
+      await done;
+
+      expect(errors.messages().map((m) => m.text)).toEqual([OWNERSHIP_NOT_FOUND_TEXT]);
       http.expectOne({ method: 'GET', url: gameUrl('g1') }).flush({ game: game('g1', 'Catan') });
     });
   });
