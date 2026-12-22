@@ -60,6 +60,21 @@ Beide kommen als npm-Paket (`@fontsource/…`) und liegen auf unserem Server. Ke
 
 Die Abschrägung schneidet alles außerhalb ab. Knöpfe haben deshalb keinen Rahmen und keinen Schatten, und der Fokusrahmen liegt innen. Neue abgeschrägte Elemente verwenden das Mixin `cut-corners`, das bringt den Fokusrahmen mit.
 
+## Abstände
+
+Es gelten die Stufen von Bootstrap (`1` = 0,25 rem, `2` = 0,5 rem, `3` = 1 rem, `4` = 1,5 rem, `5` = 3 rem). Keine eigenen Pixelwerte in Komponenten.
+
+| Einsatz | Klasse |
+| --- | --- |
+| Seitenrand oben und unten | `py-4` am `main` |
+| Unter der Kopfzeile einer Seite oder eines Abschnitts | `mb-3` |
+| Zwischen Abschnitten | `mb-4` oder `mt-4` |
+| Zwischen Text und Badge | `ms-2` |
+| Zwischen Elementen in einer Zeile | `gap-2` |
+| Ladeanzeige | `py-5` |
+
+Unter Tabellen setzt das Theme den Abstand selbst.
+
 ## Bausteine
 
 | Baustein | Klassen |
@@ -67,7 +82,11 @@ Die Abschrägung schneidet alles außerhalb ab. Knöpfe haben deshalb keinen Rah
 | Wichtigste Aktion einer Ansicht | `btn btn-primary`, höchstens eine pro Abschnitt |
 | Weitere Aktion | `btn btn-outline-primary` |
 | Entfernen, verlassen | `btn btn-outline-danger` |
-| Abbrechen | `btn btn-outline-light` |
+| Bestätigen im Dialog, wenn etwas endet oder verloren geht | `btn btn-danger` |
+| Eigene Bewertung entfernen | `btn btn-outline-secondary`, weil sie sich jederzeit neu abgeben lässt |
+| Veto setzen und entfernen | `btn btn-outline-warning` |
+| Stimme dafür / dagegen | `btn-outline-success` / `btn-outline-danger`, eigene Stimme gefüllt (`btn-success` / `btn-danger`) |
+| Abbrechen, erneut versuchen | `btn btn-outline-light` |
 | Aktion in einer Tabellenzeile | zusätzlich `btn-sm` |
 | Tabelle | `table align-middle` in einem `div` mit `table-responsive` |
 | Status oder Rolle | `badge text-bg-…` |
