@@ -43,9 +43,15 @@ export class GameDetailsStore {
   private gameId: string | null = null;
   /** Nummer der jüngsten Anfrage. Ältere Antworten werden verworfen, damit nie veraltete Daten gewinnen. */
   private latestRequest = 0;
+  /**
+   * Nummer der Anfrage, die bei Ende eines Bewertungsaufrufs zuletzt gestartet war. `ratingBusy` endet erst,
+   * wenn eine spätere Anfrage fertig ist: erst dann stimmt die eigene Bewertung in `state` wieder (#168).
+   * `null`, solange nichts auf ein Neuladen wartet.
+   */
+  private ratingLockedAfter: number | null = null;
 
   readonly state = this._state.asReadonly();
-  /** `true`, solange ein Aufruf zur eigenen Bewertung läuft (bis zur HTTP-Antwort). */
+  /** `true` ab einem Aufruf zur eigenen Bewertung, bis das Spiel danach neu geladen ist. */
   readonly ratingBusy = this._ratingBusy.asReadonly();
 
   constructor() {
@@ -96,6 +102,10 @@ export class GameDetailsStore {
       this.errors.show(problem);
       if (!hasData) {
         this._state.set({ kind: 'failed' });
+      }
+    } finally {
+      if (request === this.latestRequest) {
+        this.releaseRatingLock(request);
       }
     }
   }
@@ -151,17 +161,29 @@ export class GameDetailsStore {
     return this.runRating(id, () => this.api.invoke(removeGameRating, { id }));
   }
 
-  /** Führt `call` aus, während `ratingBusy` steht. Bei einem Fehler: Toast, danach Neuladen. */
+  /**
+   * Führt `call` aus und setzt `ratingBusy`. Die Sperre endet erst mit dem nächsten Neuladen, das danach
+   * startet: bei Erfolg über `CatalogChanged` (A7) oder nach einem Reconnect, bei einem Fehler über das
+   * eigene Neuladen nach dem Toast. So kann kein zweiter Klick mit veralteter eigener Bewertung losgehen.
+   */
   private async runRating(gameId: string, call: () => Promise<unknown>): Promise<boolean> {
     this._ratingBusy.set(true);
     try {
       await call();
+      this.ratingLockedAfter = this.latestRequest;
       return true;
     } catch (error) {
       this.errors.show(withRatingText(readProblem(error)));
+      this.ratingLockedAfter = this.latestRequest;
       void this.load(gameId);
       return false;
-    } finally {
+    }
+  }
+
+  /** Hebt `ratingBusy` auf, wenn `request` nach dem Ende des Bewertungsaufrufs gestartet wurde. */
+  private releaseRatingLock(request: number): void {
+    if (this.ratingLockedAfter !== null && request > this.ratingLockedAfter) {
+      this.ratingLockedAfter = null;
       this._ratingBusy.set(false);
     }
   }

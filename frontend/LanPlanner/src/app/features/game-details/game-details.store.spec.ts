@@ -353,12 +353,40 @@ describe('GameDetailsStore', () => {
     });
 
     it('rate_Done_ClearsRatingBusy', async () => {
-      const done = store.rate(null, 4);
-      fail('POST', 'Game.Unexpected', 500, 'Error');
-      await done;
-
+      const ok = store.rate(null, 4);
+      http.expectOne({ method: 'POST', url: ratingUrl }).flush(null, {
+        status: 204,
+        statusText: 'No Content',
+      });
+      await ok;
+      // Bis `CatalogChanged` stimmt die eigene Bewertung in `state` noch nicht.
+      expect(store.ratingBusy()).toBe(true);
+      live.emitCatalogChanged('g1');
+      await answer(Promise.resolve(), 'g1', { game: game('g1', 'Catan') });
+      await Promise.resolve();
       expect(store.ratingBusy()).toBe(false);
-      http.expectOne({ method: 'GET', url: gameUrl('g1') }).flush({ game: game('g1', 'Catan') });
+
+      const failed = store.rate(null, 4);
+      fail('POST', 'Game.Unexpected', 500, 'Error');
+      await failed;
+      expect(store.ratingBusy()).toBe(true);
+      await answer(Promise.resolve(), 'g1', { game: game('g1', 'Catan') });
+      await Promise.resolve();
+      expect(store.ratingBusy()).toBe(false);
+    });
+
+    it('rate_OlderLoadFinishesAfterSuccess_KeepsRatingBusy', async () => {
+      const olderLoad = store.load('g1');
+      const ok = store.rate(null, 4);
+      http.expectOne({ method: 'POST', url: ratingUrl }).flush(null, {
+        status: 204,
+        statusText: 'No Content',
+      });
+      await ok;
+
+      await answer(olderLoad, 'g1', { game: game('g1', 'Catan') });
+
+      expect(store.ratingBusy()).toBe(true);
     });
 
     it('removeRating_CallsRemoveGameRating', async () => {
