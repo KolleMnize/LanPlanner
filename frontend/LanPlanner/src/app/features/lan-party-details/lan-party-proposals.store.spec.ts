@@ -7,11 +7,16 @@ import { FALLBACK_ERROR_TEXT, ErrorService } from '../../core/errors/error.servi
 import { FakeLiveService } from '../../core/live/fake-live.service';
 import { LiveService } from '../../core/live/live.service';
 import { LanPartyDetailsStore } from './lan-party-details.store';
+import { VOTE_DOWN, VOTE_UP } from './lan-party-proposal-list';
 import {
   ALREADY_PROPOSED_TEXT,
+  ALREADY_VETOED_TEXT,
+  ALREADY_VOTED_TEXT,
   GAME_MODE_NOT_FOUND_TEXT,
   LanPartyProposalsStore,
   NOT_PROPOSED_TEXT,
+  NOT_VETOED_TEXT,
+  NOT_VOTED_TEXT,
   PROPOSAL_NOT_A_MODERATOR_TEXT,
   PROPOSAL_NOT_A_PARTICIPANT_TEXT,
   PROPOSAL_VOTING_NOT_OPEN_TEXT,
@@ -29,10 +34,19 @@ function proposalUrl(id: string, gameModeId: string): string {
   return `${lanPartyUrl(id)}/proposals/${gameModeId}`;
 }
 
+function myVoteUrl(id: string, gameModeId: string): string {
+  return `${proposalUrl(id, gameModeId)}/my-vote`;
+}
+
+function myVetoUrl(id: string): string {
+  return `${lanPartyUrl(id)}/my-veto`;
+}
+
 function entry(
   gameModeId: string,
   gameName: string | null,
   gameModeName: string | null,
+  myVote: number | null = null,
 ): RankingEntryDto {
   return {
     gameModeId,
@@ -45,7 +59,7 @@ function entry(
     upVotes: 0,
     downVotes: 0,
     vetoCount: 0,
-    myVote: null,
+    myVote,
     vetoedByMe: false,
   };
 }
@@ -121,6 +135,26 @@ describe('LanPartyProposalsStore', () => {
       .expectOne({ method, url: proposalUrl('lp1', gameModeId) })
       .flush(body === null ? null : JSON.stringify(body), { status, statusText });
     return done;
+  }
+
+  /** Beantwortet den offenen Aufruf `method` auf `url`, liefert das Ergebnis und den gesendeten Body. */
+  async function answerAction(
+    done: Promise<boolean>,
+    method: 'POST' | 'PUT' | 'DELETE',
+    url: string,
+    error: { code: string; status: number; statusText: string } | null = null,
+  ): Promise<{ ok: boolean; body: unknown }> {
+    const request = http.expectOne({ method, url });
+    const body = request.request.body;
+    if (error === null) {
+      request.flush(null, { status: 204, statusText: 'No Content' });
+    } else {
+      request.flush(JSON.stringify({ title: error.code, detail: 'x' }), {
+        status: error.status,
+        statusText: error.statusText,
+      });
+    }
+    return { ok: await done, body };
   }
 
   /** Erwartet das Neuladen von Vorschlägen und Details nach einem Fehler und beantwortet beides. */
@@ -453,6 +487,168 @@ describe('LanPartyProposalsStore', () => {
     await answerProposal(removing, 'DELETE', 'm1', null, 500, 'Error');
 
     expect(store.removingId()).toBeNull();
+    expectReloadOfBoth();
+  });
+
+  it('vote_NoVote_CallsCastWithDirection', async () => {
+    await loaded([entry('m1', 'Catan', 'Standard')]);
+
+    const result = await answerAction(store.vote('m1', VOTE_DOWN), 'POST', myVoteUrl('lp1', 'm1'));
+
+    expect(result.ok).toBe(true);
+    expect(result.body).toEqual({ voteDirection: VOTE_DOWN });
+  });
+
+  it('vote_SameDirection_CallsRemove', async () => {
+    await loaded([entry('m1', 'Catan', 'Standard', VOTE_UP)]);
+
+    const result = await answerAction(store.vote('m1', VOTE_UP), 'DELETE', myVoteUrl('lp1', 'm1'));
+
+    expect(result.ok).toBe(true);
+  });
+
+  it('vote_OtherDirection_CallsChange', async () => {
+    await loaded([entry('m1', 'Catan', 'Standard', VOTE_UP)]);
+
+    const result = await answerAction(store.vote('m1', VOTE_DOWN), 'PUT', myVoteUrl('lp1', 'm1'));
+
+    expect(result.ok).toBe(true);
+  });
+
+  it('vote_Success_DoesNotReload', async () => {
+    await loaded([entry('m1', 'Catan', 'Standard')]);
+
+    await answerAction(store.vote('m1', VOTE_UP), 'POST', myVoteUrl('lp1', 'm1'));
+
+    http.expectNone(rankingUrl('lp1'));
+    http.expectNone(lanPartyUrl('lp1'));
+    expect(errors.messages()).toEqual([]);
+  });
+
+  it('vote_Fails_ShowsToastAndReloadsBoth', async () => {
+    await loaded([entry('m1', 'Catan', 'Standard')]);
+
+    const result = await answerAction(store.vote('m1', VOTE_UP), 'POST', myVoteUrl('lp1', 'm1'), {
+      code: 'LanParty.VotingNotOpen',
+      status: 409,
+      statusText: 'Conflict',
+    });
+
+    expect(result.ok).toBe(false);
+    expect(toastTexts()).toEqual([PROPOSAL_VOTING_NOT_OPEN_TEXT]);
+    expectReloadOfBoth();
+  });
+
+  it('vote_WhileSending_SetsBusyId', async () => {
+    await loaded([entry('m1', 'Catan', 'Standard')]);
+
+    const voting = store.vote('m1', VOTE_UP);
+
+    expect(store.busyId()).toBe('m1');
+    await answerAction(voting, 'POST', myVoteUrl('lp1', 'm1'));
+  });
+
+  it('vote_Done_ClearsBusyId', async () => {
+    await loaded([entry('m1', 'Catan', 'Standard')]);
+
+    await answerAction(store.vote('m1', VOTE_UP), 'POST', myVoteUrl('lp1', 'm1'));
+
+    expect(store.busyId()).toBeNull();
+  });
+
+  it('vote_Fails_ClearsBusyId', async () => {
+    await loaded([entry('m1', 'Catan', 'Standard')]);
+
+    await answerAction(store.vote('m1', VOTE_UP), 'POST', myVoteUrl('lp1', 'm1'), {
+      code: 'Unknown',
+      status: 500,
+      statusText: 'Error',
+    });
+
+    expect(store.busyId()).toBeNull();
+    expectReloadOfBoth();
+  });
+
+  it('vote_BeforeLoad_Throws', async () => {
+    await expect(store.vote('m1', VOTE_UP)).rejects.toThrow('vote vor load aufgerufen.');
+  });
+
+  it('castVeto_CallsCastWithGameModeId', async () => {
+    await loaded([entry('m1', 'Catan', 'Standard')]);
+
+    const vetoing = store.castVeto('m1');
+    expect(store.busyId()).toBe('m1');
+    const result = await answerAction(vetoing, 'PUT', myVetoUrl('lp1'));
+
+    expect(result.ok).toBe(true);
+    expect(result.body).toEqual({ gameModeId: 'm1' });
+    expect(store.busyId()).toBeNull();
+    http.expectNone(rankingUrl('lp1'));
+  });
+
+  it('castVeto_Fails_ShowsToastAndReloadsBoth', async () => {
+    await loaded([entry('m1', 'Catan', 'Standard')]);
+
+    const result = await answerAction(store.castVeto('m1'), 'PUT', myVetoUrl('lp1'), {
+      code: 'LanParty.UserAlreadyVetoed',
+      status: 409,
+      statusText: 'Conflict',
+    });
+
+    expect(result.ok).toBe(false);
+    expect(toastTexts()).toEqual([ALREADY_VETOED_TEXT]);
+    expectReloadOfBoth();
+  });
+
+  it('removeVeto_CallsRemove', async () => {
+    await loaded([entry('m1', null, null)]);
+
+    const removing = store.removeVeto('m1');
+    expect(store.busyId()).toBe('m1');
+    const result = await answerAction(removing, 'DELETE', myVetoUrl('lp1'));
+
+    expect(result.ok).toBe(true);
+    expect(store.busyId()).toBeNull();
+    http.expectNone(rankingUrl('lp1'));
+  });
+
+  it('removeVeto_Fails_ShowsToastAndReloadsBoth', async () => {
+    await loaded([entry('m1', 'Catan', 'Standard')]);
+
+    const result = await answerAction(store.removeVeto('m1'), 'DELETE', myVetoUrl('lp1'), {
+      code: 'LanParty.NotVetoed',
+      status: 409,
+      statusText: 'Conflict',
+    });
+
+    expect(result.ok).toBe(false);
+    expect(toastTexts()).toEqual([NOT_VETOED_TEXT]);
+    expectReloadOfBoth();
+  });
+
+  it('failed_AlreadyVoted_ShowsOwnText', async () => {
+    await loaded([entry('m1', 'Catan', 'Standard')]);
+
+    await answerAction(store.vote('m1', VOTE_UP), 'POST', myVoteUrl('lp1', 'm1'), {
+      code: 'LanParty.AlreadyVoted',
+      status: 409,
+      statusText: 'Conflict',
+    });
+
+    expect(toastTexts()).toEqual([ALREADY_VOTED_TEXT]);
+    expectReloadOfBoth();
+  });
+
+  it('failed_NotVoted_ShowsOwnText', async () => {
+    await loaded([entry('m1', 'Catan', 'Standard', VOTE_UP)]);
+
+    await answerAction(store.vote('m1', VOTE_UP), 'DELETE', myVoteUrl('lp1', 'm1'), {
+      code: 'LanParty.NotVoted',
+      status: 409,
+      statusText: 'Conflict',
+    });
+
+    expect(toastTexts()).toEqual([NOT_VOTED_TEXT]);
     expectReloadOfBoth();
   });
 });

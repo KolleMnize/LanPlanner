@@ -1,12 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RankingEntryDto } from '../../api/models';
 import {
+  ALREADY_VETOED_HINT,
   LanPartyProposalList,
   myVoteLabel,
   myVoteText,
   VOTE_DOWN,
   VOTE_UP,
   UNAVAILABLE_TEXT,
+  voteAction,
+  VoteRequest,
 } from './lan-party-proposal-list';
 
 function entry(
@@ -40,11 +43,15 @@ describe('LanPartyProposalList', () => {
     entries: RankingEntryDto[],
     canRemove = false,
     removingId: string | null = null,
+    canVote = false,
+    busyId: string | null = null,
   ): Promise<void> {
     fixture = TestBed.createComponent(LanPartyProposalList);
     fixture.componentRef.setInput('entries', entries);
     fixture.componentRef.setInput('canRemove', canRemove);
     fixture.componentRef.setInput('removingId', removingId);
+    fixture.componentRef.setInput('canVote', canVote);
+    fixture.componentRef.setInput('busyId', busyId);
     element = fixture.nativeElement as HTMLElement;
     await fixture.whenStable();
   }
@@ -75,6 +82,18 @@ describe('LanPartyProposalList', () => {
     return Array.from(
       element.querySelectorAll<HTMLButtonElement>('[data-testid="remove-proposal"]'),
     );
+  }
+
+  /** Rendert mit `canVote = true`. */
+  async function renderVoting(
+    entries: RankingEntryDto[],
+    busyId: string | null = null,
+  ): Promise<void> {
+    await render(entries, false, null, true, busyId);
+  }
+
+  function button(testId: string, row = 0): HTMLButtonElement | null {
+    return cell(testId, row) as HTMLButtonElement | null;
   }
 
   it('entries_Empty_ShowsEmptyText', async () => {
@@ -224,5 +243,183 @@ describe('LanPartyProposalList', () => {
     removeButtons()[1].click();
 
     expect(emitted).toEqual(['m2']);
+  });
+
+  it('voteAction_NoVote_ReturnsCast', () => {
+    expect(voteAction(null, VOTE_UP)).toBe('cast');
+    expect(voteAction(null, VOTE_DOWN)).toBe('cast');
+  });
+
+  it('voteAction_SameDirection_ReturnsRemove', () => {
+    expect(voteAction(VOTE_UP, VOTE_UP)).toBe('remove');
+    expect(voteAction(VOTE_DOWN, VOTE_DOWN)).toBe('remove');
+  });
+
+  it('voteAction_OtherDirection_ReturnsChange', () => {
+    expect(voteAction(VOTE_UP, VOTE_DOWN)).toBe('change');
+    expect(voteAction(VOTE_DOWN, VOTE_UP)).toBe('change');
+  });
+
+  it('render_CanVote_ShowsVoteButtons', async () => {
+    await renderVoting([entry('m1', 'Catan', 'Standard')]);
+
+    expect(button('vote-up')).not.toBeNull();
+    expect(button('vote-down')).not.toBeNull();
+    expect(button('cast-veto')).not.toBeNull();
+    expect(cell('my-vote')).toBeNull();
+    expect(button('vote-up')!.textContent).toContain('dafür: Catan (Standard)');
+    expect(button('cast-veto')!.getAttribute('aria-label')).toBe('Veto gegen Catan (Standard)');
+  });
+
+  it('render_CannotVote_ShowsReadOnly', async () => {
+    await render([entry('m1', 'Catan', 'Standard', { myVote: VOTE_UP, vetoedByMe: true })]);
+
+    expect(button('vote-up')).toBeNull();
+    expect(button('vote-down')).toBeNull();
+    expect(button('cast-veto')).toBeNull();
+    expect(button('remove-veto')).toBeNull();
+    expect(cellText('my-vote')).toBe('👍');
+    expect(cellText('my-veto')).toBe('Veto');
+  });
+
+  it('render_MyVoteUp_UpButtonPressed', async () => {
+    await renderVoting([entry('m1', 'Catan', 'Standard', { myVote: VOTE_UP })]);
+
+    expect(button('vote-up')!.getAttribute('aria-pressed')).toBe('true');
+    expect(button('vote-up')!.classList).toContain('btn-success');
+    expect(button('vote-down')!.getAttribute('aria-pressed')).toBe('false');
+    expect(button('vote-down')!.classList).toContain('btn-outline-danger');
+  });
+
+  it('render_MyVoteDown_DownButtonPressed', async () => {
+    await renderVoting([entry('m1', 'Catan', 'Standard', { myVote: VOTE_DOWN })]);
+
+    expect(button('vote-down')!.getAttribute('aria-pressed')).toBe('true');
+    expect(button('vote-down')!.classList).toContain('btn-danger');
+    expect(button('vote-up')!.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('clickVote_EmitsVoteRequest', async () => {
+    await renderVoting([entry('m1', 'Catan', 'Standard'), entry('m2', 'Doom', 'Deathmatch')]);
+    const emitted: VoteRequest[] = [];
+    fixture.componentInstance.vote.subscribe((request) => emitted.push(request));
+
+    button('vote-down', 1)!.click();
+    button('vote-up', 0)!.click();
+
+    expect(emitted).toEqual([
+      { gameModeId: 'm2', direction: VOTE_DOWN },
+      { gameModeId: 'm1', direction: VOTE_UP },
+    ]);
+  });
+
+  it('render_Busy_DisablesButtonsOfRow', async () => {
+    await renderVoting(
+      [entry('m1', 'Catan', 'Standard'), entry('m2', 'Doom', 'Deathmatch', { vetoedByMe: true })],
+      'm1',
+    );
+
+    expect([button('vote-up', 0)!, button('vote-down', 0)!].map((b) => b.disabled)).toEqual([
+      true,
+      true,
+    ]);
+    expect(
+      [button('vote-up', 1)!, button('vote-down', 1)!, button('remove-veto', 1)!].map(
+        (b) => b.disabled,
+      ),
+    ).toEqual([false, false, false]);
+  });
+
+  it('render_BusyWithVeto_DisablesRemoveVeto', async () => {
+    await renderVoting([entry('m1', 'Catan', 'Standard', { vetoedByMe: true })], 'm1');
+
+    expect(button('remove-veto')!.disabled).toBe(true);
+  });
+
+  it('render_BusyWithoutVeto_DisablesCastVeto', async () => {
+    await renderVoting([entry('m1', 'Catan', 'Standard'), entry('m2', 'Doom', 'Deathmatch')], 'm1');
+
+    expect(button('cast-veto', 0)!.disabled).toBe(true);
+    expect(button('cast-veto', 1)!.disabled).toBe(false);
+  });
+
+  it('render_VetoedByMeElsewhere_DisablesVetoButtons', async () => {
+    await renderVoting([
+      entry('m1', 'Catan', 'Standard'),
+      entry('m2', 'Doom', 'Deathmatch', { vetoCount: 1, vetoedByMe: true }),
+    ]);
+
+    expect(button('cast-veto', 0)!.disabled).toBe(true);
+    expect(button('cast-veto', 0)!.title).toBe(ALREADY_VETOED_HINT);
+    expect(button('cast-veto', 1)).toBeNull();
+  });
+
+  it('render_NoVetoByMe_EnablesVetoButtonsWithoutHint', async () => {
+    await renderVoting([entry('m1', 'Catan', 'Standard', { vetoCount: 1 })]);
+
+    expect(button('cast-veto')!.disabled).toBe(false);
+    expect(button('cast-veto')!.hasAttribute('title')).toBe(false);
+  });
+
+  it('render_VetoedByMe_ShowsRemoveVeto', async () => {
+    await renderVoting([entry('m1', 'Catan', 'Standard', { vetoCount: 1, vetoedByMe: true })]);
+
+    expect(button('remove-veto')!.disabled).toBe(false);
+    expect(button('remove-veto')!.getAttribute('aria-label')).toBe(
+      'Veto gegen Catan (Standard) entfernen',
+    );
+    expect(button('cast-veto')).toBeNull();
+    expect(cell('my-veto')).toBeNull();
+  });
+
+  it('clickVeto_EmitsCastVeto', async () => {
+    await renderVoting([entry('m1', 'Catan', 'Standard'), entry('m2', 'Doom', 'Deathmatch')]);
+    const emitted: string[] = [];
+    fixture.componentInstance.castVeto.subscribe((id) => emitted.push(id));
+
+    button('cast-veto', 1)!.click();
+
+    expect(emitted).toEqual(['m2']);
+  });
+
+  it('clickRemoveVeto_EmitsRemoveVeto', async () => {
+    await renderVoting([
+      entry('m1', 'Catan', 'Standard'),
+      entry('m2', 'Doom', 'Deathmatch', { vetoCount: 1, vetoedByMe: true }),
+    ]);
+    const emitted: string[] = [];
+    fixture.componentInstance.removeVeto.subscribe((id) => emitted.push(id));
+
+    button('remove-veto', 1)!.click();
+
+    expect(emitted).toEqual(['m2']);
+  });
+
+  it('render_UnavailableWithoutVote_ShowsNoVoteButtons', async () => {
+    await renderVoting([entry('m1', null, null)]);
+
+    expect(button('vote-up')).toBeNull();
+    expect(button('vote-down')).toBeNull();
+    expect(cellText('my-vote')).toBe('–');
+  });
+
+  it('render_UnavailableWithVote_ShowsOnlyActiveButton', async () => {
+    await renderVoting([entry('m1', null, null, { myVote: VOTE_DOWN })]);
+
+    expect(button('vote-up')).toBeNull();
+    expect(button('vote-down')!.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('render_UnavailableWithVeto_ShowsRemoveVeto', async () => {
+    await renderVoting([entry('m1', null, null, { vetoCount: 1, vetoedByMe: true })]);
+
+    expect(button('remove-veto')).not.toBeNull();
+  });
+
+  it('render_UnavailableWithoutVeto_ShowsNoVetoButton', async () => {
+    await renderVoting([entry('m1', null, null)]);
+
+    expect(button('cast-veto')).toBeNull();
+    expect(button('remove-veto')).toBeNull();
   });
 });

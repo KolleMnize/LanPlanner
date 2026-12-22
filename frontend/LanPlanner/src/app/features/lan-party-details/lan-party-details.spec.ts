@@ -475,4 +475,68 @@ describe('LanPartyDetails', () => {
       'Catan (Standard)',
     );
   });
+
+  it('canVote_VotingOpen_ShowsVoteButtons', async () => {
+    const compiled = await openReady({ votingIsOpen: true }, [entry('m1', 'Catan', 'Standard')]);
+
+    expect(compiled.querySelector('[data-testid="vote-up"]')).not.toBeNull();
+    expect(compiled.querySelector('[data-testid="cast-veto"]')).not.toBeNull();
+  });
+
+  it('canVote_VotingClosed_HidesVoteButtons', async () => {
+    const compiled = await openReady({ votingIsOpen: false }, [entry('m1', 'Catan', 'Standard')]);
+
+    expect(compiled.querySelector('[data-testid="vote-up"]')).toBeNull();
+    expect(compiled.querySelector('[data-testid="cast-veto"]')).toBeNull();
+  });
+
+  it('canVote_Ended_HidesVoteButtons', async () => {
+    const compiled = await openReady({ votingIsOpen: true, isEnded: true }, [
+      entry('m1', 'Catan', 'Standard'),
+    ]);
+
+    expect(compiled.querySelector('[data-testid="vote-up"]')).toBeNull();
+    expect(compiled.querySelector('[data-testid="cast-veto"]')).toBeNull();
+  });
+
+  it('voteButton_Click_CallsVoteEndpoint', async () => {
+    const compiled = await openReady({}, [entry('m1', 'Catan', 'Standard')]);
+
+    compiled.querySelector<HTMLButtonElement>('[data-testid="vote-up"]')!.click();
+    await settle();
+
+    const request = http.expectOne({
+      method: 'POST',
+      url: '/api/lan-parties/lp1/proposals/m1/my-vote',
+    });
+    expect(request.request.body).toEqual({ voteDirection: 0 });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+  });
+
+  it('vetoButton_Click_CallsVetoEndpoint', async () => {
+    const compiled = await openReady({}, [entry('m1', 'Catan', 'Standard')]);
+
+    compiled.querySelector<HTMLButtonElement>('[data-testid="cast-veto"]')!.click();
+    await settle();
+
+    http
+      .expectOne({ method: 'PUT', url: '/api/lan-parties/lp1/my-veto' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+  });
+
+  it('removeVetoButton_Click_CallsRemoveVetoEndpoint', async () => {
+    const compiled = await openReady({}, [
+      { ...entry('m1', 'Catan', 'Standard'), vetoCount: 1, vetoedByMe: true },
+    ]);
+
+    compiled.querySelector<HTMLButtonElement>('[data-testid="remove-veto"]')!.click();
+    await settle();
+
+    http
+      .expectOne({ method: 'DELETE', url: '/api/lan-parties/lp1/my-veto' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+  });
 });
