@@ -1,7 +1,7 @@
 using ErrorOr;
+using LanPlanner.Application.Features.Games;
 using LanPlanner.Application.Features.Games.GetGame;
 using LanPlanner.Application.Tests.Fakes;
-using LanPlanner.Application.Tests.TestData;
 using LanPlanner.Domain.Games;
 using LanPlanner.Domain.Users;
 
@@ -10,6 +10,13 @@ namespace LanPlanner.Application.Tests.FeaturesTests.GamesTests;
 [TestClass]
 public class GetGameHandlerTests
 {
+    private static GameDto CreateGameDto() => new(
+        Guid.NewGuid(),
+        "Catan",
+        [new GameModeDto(Guid.NewGuid(), "Standard", 4)],
+        [new RatingDto(Guid.NewGuid(), "Anna", 5)],
+        [new OwnerDto(Guid.NewGuid(), "Ben")]);
+
     [TestMethod]
     public async Task Handle_ActorNotAuthenticated_ReturnsActorNotAuthenticated()
     {
@@ -18,8 +25,8 @@ public class GetGameHandlerTests
         {
             ActorToReturn = UserErrors.ActorNotAuthenticated,
         };
-        var gameRepo = new InMemoryGameRepository();
-        var handler = new GetGameHandler(actorProvider, gameRepo);
+        var gameDetailsQuery = new FakeGameDetailsQuery();
+        var handler = new GetGameHandler(actorProvider, gameDetailsQuery);
         var query = new GetGameQuery(Guid.NewGuid());
 
         // act
@@ -28,6 +35,7 @@ public class GetGameHandlerTests
         // assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(UserErrors.ActorNotAuthenticated, result.FirstError);
+        Assert.AreEqual(0, gameDetailsQuery.GetByIdCalls);
     }
 
     [TestMethod]
@@ -38,8 +46,8 @@ public class GetGameHandlerTests
         {
             ActorToReturn = UserErrors.ActorNotRegistered,
         };
-        var gameRepo = new InMemoryGameRepository();
-        var handler = new GetGameHandler(actorProvider, gameRepo);
+        var gameDetailsQuery = new FakeGameDetailsQuery();
+        var handler = new GetGameHandler(actorProvider, gameDetailsQuery);
         var query = new GetGameQuery(Guid.NewGuid());
 
         // act
@@ -48,6 +56,7 @@ public class GetGameHandlerTests
         // assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(UserErrors.ActorNotRegistered, result.FirstError);
+        Assert.AreEqual(0, gameDetailsQuery.GetByIdCalls);
     }
 
     [TestMethod]
@@ -55,8 +64,8 @@ public class GetGameHandlerTests
     {
         // arrange
         var actorProvider = new FakeActorProvider();
-        var gameRepo = new InMemoryGameRepository();
-        var handler = new GetGameHandler(actorProvider, gameRepo);
+        var gameDetailsQuery = new FakeGameDetailsQuery();
+        var handler = new GetGameHandler(actorProvider, gameDetailsQuery);
         var query = new GetGameQuery(Guid.Empty);
 
         // act
@@ -65,6 +74,7 @@ public class GetGameHandlerTests
         // assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(GameErrors.GameIdCannotBeEmpty, result.FirstError);
+        Assert.AreEqual(0, gameDetailsQuery.GetByIdCalls);
     }
 
     [TestMethod]
@@ -72,8 +82,8 @@ public class GetGameHandlerTests
     {
         // arrange
         var actorProvider = new FakeActorProvider();
-        var gameRepo = new InMemoryGameRepository();
-        var handler = new GetGameHandler(actorProvider, gameRepo);
+        var gameDetailsQuery = new FakeGameDetailsQuery();
+        var handler = new GetGameHandler(actorProvider, gameDetailsQuery);
         var query = new GetGameQuery(Guid.NewGuid());
 
         // act
@@ -85,15 +95,15 @@ public class GetGameHandlerTests
     }
 
     [TestMethod]
-    public async Task Handle_GetByIdFails_ReturnsError()
+    public async Task Handle_QueryFails_ReturnsError()
     {
         // arrange
         var actorProvider = new FakeActorProvider();
-        var gameRepo = new InMemoryGameRepository
+        var gameDetailsQuery = new FakeGameDetailsQuery(CreateGameDto())
         {
             GetByIdError = Error.Unexpected()
         };
-        var handler = new GetGameHandler(actorProvider, gameRepo);
+        var handler = new GetGameHandler(actorProvider, gameDetailsQuery);
         var query = new GetGameQuery(Guid.NewGuid());
 
         // act
@@ -105,84 +115,41 @@ public class GetGameHandlerTests
     }
 
     [TestMethod]
-    public async Task Handle_GameExists_ReturnsGameWithIdAndName()
+    public async Task Handle_GameExists_PassesGameIdToQuery()
     {
         // arrange
-        var gameToAdd = GameTestData.CreateGame();
+        var game = CreateGameDto();
         var actorProvider = new FakeActorProvider();
-        var gameRepo = new InMemoryGameRepository(gameToAdd);
-        var handler = new GetGameHandler(actorProvider, gameRepo);
-        var query = new GetGameQuery(gameToAdd.Id.Value);
+        var gameDetailsQuery = new FakeGameDetailsQuery(game);
+        var handler = new GetGameHandler(actorProvider, gameDetailsQuery);
+        var query = new GetGameQuery(game.Id);
 
         // act
         var result = await handler.Handle(query, CancellationToken.None);
 
         // assert
         Assert.IsFalse(result.IsError);
-        Assert.AreEqual(gameToAdd.Id.Value, result.Value.Game.Id);
-        Assert.AreEqual(gameToAdd.Name.Value, result.Value.Game.Name);
+        Assert.AreEqual(1, gameDetailsQuery.GetByIdCalls);
+        Assert.AreEqual(GameId.Create(game.Id).Value, gameDetailsQuery.ReceivedGameId);
     }
 
     [TestMethod]
-    public async Task Handle_GameExists_ReturnsAllModesWithIdNameAndMaxPlayers()
+    public async Task Handle_GameExists_ReturnsDtoWithNames()
     {
         // arrange
-        var gameToAdd = GameTestData.CreateGame();
-        gameToAdd.AddMode(GameModeName.Create("GM1").Value, MaxPlayers.Create(1).Value);
-        gameToAdd.AddMode(GameModeName.Create("GM2").Value, MaxPlayers.Create(2).Value);
-        gameToAdd.AddMode(GameModeName.Create("GM3").Value, MaxPlayers.Create(3).Value);
+        var game = CreateGameDto();
         var actorProvider = new FakeActorProvider();
-        var gameRepo = new InMemoryGameRepository(gameToAdd);
-        var handler = new GetGameHandler(actorProvider, gameRepo);
-        var query = new GetGameQuery(gameToAdd.Id.Value);
+        var gameDetailsQuery = new FakeGameDetailsQuery(game);
+        var handler = new GetGameHandler(actorProvider, gameDetailsQuery);
+        var query = new GetGameQuery(game.Id);
 
         // act
         var result = await handler.Handle(query, CancellationToken.None);
 
         // assert
         Assert.IsFalse(result.IsError);
-        Assert.HasCount(gameToAdd.GameModes.Count, result.Value.Game.GameModes);
-        for (int i = 0; i < gameToAdd.GameModes.Count; i++)
-        {
-            Assert.AreEqual(gameToAdd.GameModes[i].Id.Value, result.Value.Game.GameModes[i].Id);
-            Assert.AreEqual(gameToAdd.GameModes[i].Name.Value, result.Value.Game.GameModes[i].Name);
-            Assert.AreEqual(gameToAdd.GameModes[i].MaxPlayers.Value, result.Value.Game.GameModes[i].MaxPlayers);
-        }
-    }
-
-    [TestMethod]
-    public async Task Handle_GameWithRatingsAndOwners_ReturnsRatingsAndOwners()
-    {
-        // arrange
-        var gameToAdd = GameTestData.CreateGame();
-
-        var firstUserId = UserId.Create(Guid.NewGuid());
-        var firststars = Stars.Create(5);
-        gameToAdd.Rate(firstUserId.Value, firststars.Value);
-
-        var secondUserId = UserId.Create(Guid.NewGuid());
-        var secondStars = Stars.Create(4);
-        gameToAdd.Rate(secondUserId.Value, secondStars.Value);
-
-        gameToAdd.ReportOwnership(firstUserId.Value);
-        gameToAdd.ReportOwnership(secondUserId.Value);
-
-        var actorProvider = new FakeActorProvider();
-        var gameRepo = new InMemoryGameRepository(gameToAdd);
-        var handler = new GetGameHandler(actorProvider, gameRepo);
-        var query = new GetGameQuery(gameToAdd.Id.Value);
-
-        // act
-        var result = await handler.Handle(query, CancellationToken.None);
-
-        // assert
-        Assert.IsFalse(result.IsError);
-        Assert.HasCount(2, result.Value.Game.Ratings);
-        Assert.HasCount(1, result.Value.Game.Ratings.Where(r => r.UserId == firstUserId.Value.Value && r.Stars == firststars.Value.Value));
-        Assert.HasCount(1, result.Value.Game.Ratings.Where(r => r.UserId == secondUserId.Value.Value && r.Stars == secondStars.Value.Value));
-        Assert.HasCount(2, result.Value.Game.Owners);
-        Assert.HasCount(1, result.Value.Game.Owners.Where(o => o == firstUserId.Value.Value));
-        Assert.HasCount(1, result.Value.Game.Owners.Where(o => o == secondUserId.Value.Value));
-        Assert.HasCount(gameToAdd.Owners.Count, result.Value.Game.Owners);
+        Assert.AreSame(game, result.Value.Game);
+        Assert.AreEqual("Anna", result.Value.Game.Ratings[0].UserName);
+        Assert.AreEqual("Ben", result.Value.Game.Owners[0].Name);
     }
 }
