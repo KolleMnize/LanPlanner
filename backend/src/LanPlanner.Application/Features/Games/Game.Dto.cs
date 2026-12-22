@@ -5,5 +5,5 @@ public record class GameDto(
     string Name,
     IReadOnlyList<GameModeDto> GameModes,
     IReadOnlyList<RatingDto> Ratings,
-    IReadOnlyList<Guid> Owners
+    IReadOnlyList<OwnerDto> Owners
 );

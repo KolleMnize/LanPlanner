@@ -2,7 +2,6 @@ using ErrorOr;
 using LanPlanner.Application.Features.LanParties;
 using LanPlanner.Application.Features.LanParties.GetLanParty;
 using LanPlanner.Application.Tests.Fakes;
-using LanPlanner.Domain.Games;
 using LanPlanner.Domain.LanParties;
 using LanPlanner.Domain.Users;
 
@@ -11,6 +10,16 @@ namespace LanPlanner.Application.Tests.FeaturesTests.LanPartiesTests;
 [TestClass]
 public class GetLanPartyHandlerTests
 {
+    private static LanPartyDto CreateLanPartyDto(params ParticipantDto[] participants) => new(
+        Guid.NewGuid(),
+        "Winter-LAN",
+        new DateOnly(2026, 12, 27),
+        new DateOnly(2026, 12, 29),
+        VotingIsOpen: false,
+        IsEnded: false,
+        participants,
+        [Guid.NewGuid()]);
+
     [TestMethod]
     public async Task Handle_ActorNotAuthenticated_ReturnsActorNotAuthenticated()
     {
@@ -19,10 +28,8 @@ public class GetLanPartyHandlerTests
         {
             ActorToReturn = UserErrors.ActorNotAuthenticated,
         };
-
-        var repository = new InMemoryLanPartyRepository();
-
-        var handler = new GetLanPartyHandler(actorProvider, repository);
+        var lanPartyDetailsQuery = new FakeLanPartyDetailsQuery();
+        var handler = new GetLanPartyHandler(actorProvider, lanPartyDetailsQuery);
         var query = new GetLanPartyQuery(Guid.NewGuid());
 
         // Act
@@ -31,6 +38,7 @@ public class GetLanPartyHandlerTests
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(UserErrors.ActorNotAuthenticated, result.FirstError);
+        Assert.AreEqual(0, lanPartyDetailsQuery.GetByIdCalls);
     }
 
     [TestMethod]
@@ -41,10 +49,8 @@ public class GetLanPartyHandlerTests
         {
             ActorToReturn = UserErrors.ActorNotRegistered,
         };
-
-        var repository = new InMemoryLanPartyRepository();
-
-        var handler = new GetLanPartyHandler(actorProvider, repository);
+        var lanPartyDetailsQuery = new FakeLanPartyDetailsQuery();
+        var handler = new GetLanPartyHandler(actorProvider, lanPartyDetailsQuery);
         var query = new GetLanPartyQuery(Guid.NewGuid());
 
         // Act
@@ -53,6 +59,7 @@ public class GetLanPartyHandlerTests
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(UserErrors.ActorNotRegistered, result.FirstError);
+        Assert.AreEqual(0, lanPartyDetailsQuery.GetByIdCalls);
     }
 
     [TestMethod]
@@ -60,8 +67,8 @@ public class GetLanPartyHandlerTests
     {
         // Arrange
         var actorProvider = new FakeActorProvider();
-        var repository = new InMemoryLanPartyRepository();
-        var handler = new GetLanPartyHandler(actorProvider, repository);
+        var lanPartyDetailsQuery = new FakeLanPartyDetailsQuery();
+        var handler = new GetLanPartyHandler(actorProvider, lanPartyDetailsQuery);
         var query = new GetLanPartyQuery(Guid.Empty);
 
         // Act
@@ -70,6 +77,7 @@ public class GetLanPartyHandlerTests
         // Assert
         Assert.IsTrue(result.IsError);
         Assert.AreEqual(LanPartyErrors.LanPartyIdCannotBeEmpty, result.FirstError);
+        Assert.AreEqual(0, lanPartyDetailsQuery.GetByIdCalls);
     }
 
     [TestMethod]
@@ -77,9 +85,8 @@ public class GetLanPartyHandlerTests
     {
         // Arrange
         var actorProvider = new FakeActorProvider();
-
-        var repository = new InMemoryLanPartyRepository();
-        var handler = new GetLanPartyHandler(actorProvider, repository);
+        var lanPartyDetailsQuery = new FakeLanPartyDetailsQuery();
+        var handler = new GetLanPartyHandler(actorProvider, lanPartyDetailsQuery);
         var query = new GetLanPartyQuery(Guid.NewGuid());
 
         // Act
@@ -91,15 +98,15 @@ public class GetLanPartyHandlerTests
     }
 
     [TestMethod]
-    public async Task Handle_GetByIdFails_ReturnsError()
+    public async Task Handle_QueryFails_ReturnsError()
     {
         // Arrange
         var actorProvider = new FakeActorProvider();
-        var repository = new InMemoryLanPartyRepository
+        var lanPartyDetailsQuery = new FakeLanPartyDetailsQuery
         {
             GetByIdError = Error.Unexpected()
         };
-        var handler = new GetLanPartyHandler(actorProvider, repository);
+        var handler = new GetLanPartyHandler(actorProvider, lanPartyDetailsQuery);
         var query = new GetLanPartyQuery(Guid.NewGuid());
 
         // Act
@@ -111,18 +118,34 @@ public class GetLanPartyHandlerTests
     }
 
     [TestMethod]
+    public async Task Handle_ActorIsParticipant_PassesLanPartyIdToQuery()
+    {
+        // Arrange
+        var actorProvider = new FakeActorProvider();
+        var actorId = actorProvider.ActorToReturn.Value.UserId;
+        var lanParty = CreateLanPartyDto(new ParticipantDto(actorId.Value, "Anna", IsModerator: true));
+        var lanPartyDetailsQuery = new FakeLanPartyDetailsQuery(lanParty);
+        var handler = new GetLanPartyHandler(actorProvider, lanPartyDetailsQuery);
+        var query = new GetLanPartyQuery(lanParty.Id);
+
+        // Act
+        var result = await handler.Handle(query);
+
+        // Assert
+        Assert.IsFalse(result.IsError);
+        Assert.AreEqual(1, lanPartyDetailsQuery.GetByIdCalls);
+        Assert.AreEqual(LanPartyId.Create(lanParty.Id).Value, lanPartyDetailsQuery.ReceivedLanPartyId);
+    }
+
+    [TestMethod]
     public async Task Handle_ActorNotParticipant_ReturnsNotAParticipant()
     {
         // Arrange
         var actorProvider = new FakeActorProvider();
-
-        var creatorId = UserId.Create(Guid.NewGuid()).Value;
-        var lanParty = TestData.LanPartyTestData.CreateLanParty(creatorId);
-
-        var repository = new InMemoryLanPartyRepository([lanParty]);
-
-        var handler = new GetLanPartyHandler(actorProvider, repository);
-        var query = new GetLanPartyQuery(lanParty.Id.Value);
+        var lanParty = CreateLanPartyDto(new ParticipantDto(Guid.NewGuid(), "Ben", IsModerator: true));
+        var lanPartyDetailsQuery = new FakeLanPartyDetailsQuery(lanParty);
+        var handler = new GetLanPartyHandler(actorProvider, lanPartyDetailsQuery);
+        var query = new GetLanPartyQuery(lanParty.Id);
 
         // Act
         var result = await handler.Handle(query);
@@ -133,97 +156,27 @@ public class GetLanPartyHandlerTests
     }
 
     [TestMethod]
-    public async Task Handle_ActorIsParticipant_ReturnsDetails()
+    public async Task Handle_ActorIsParticipant_ReturnsDtoWithParticipantNames()
     {
         // Arrange
         var actorProvider = new FakeActorProvider();
         var actorId = actorProvider.ActorToReturn.Value.UserId;
-
-        var lanParty = TestData.LanPartyTestData.CreateEndedLanParty(actorId);
-
-        Guid expectedLanId = lanParty.Id.Value;
-        string expectedName = lanParty.Name.Value;
-        DateOnly expectedStart = lanParty.Start;
-        DateOnly expectedEnd = lanParty.End;
-        bool expectedVotingIsOpen = lanParty.VotingIsOpen;
-        bool expectedIsEnded = lanParty.IsEnded;
-
-        var repository = new InMemoryLanPartyRepository([lanParty]);
-
-        var handler = new GetLanPartyHandler(actorProvider, repository);
-        var query = new GetLanPartyQuery(lanParty.Id.Value);
-
-        // Act
-        var result = await handler.Handle(query);
-
-        // Assert
-        Assert.IsFalse(result.IsError);
-        Assert.AreEqual(expectedLanId, result.Value.LanParty.Id);
-        Assert.AreEqual(expectedName, result.Value.LanParty.Name);
-        Assert.AreEqual(expectedStart, result.Value.LanParty.Start);
-        Assert.AreEqual(expectedEnd, result.Value.LanParty.End);
-        Assert.AreEqual(expectedVotingIsOpen, result.Value.LanParty.VotingIsOpen);
-        Assert.AreEqual(expectedIsEnded, result.Value.LanParty.IsEnded);
-    }
-
-    [TestMethod]
-    public async Task Handle_ActorIsParticipant_ReturnsParticipantsWithModeratorFlag()
-    {
-        // Arrange
-        var actorProvider = new FakeActorProvider();
-        var actorId = actorProvider.ActorToReturn.Value.UserId;
-
-        var creatorId = UserId.Create(Guid.NewGuid()).Value;
-        var lanParty = TestData.LanPartyTestData.CreateLanParty(creatorId);
-        Success joinResult = lanParty.Join(actorId).Value;
-        var repository = new InMemoryLanPartyRepository([lanParty]);
-
-        var handler = new GetLanPartyHandler(actorProvider, repository);
-        var query = new GetLanPartyQuery(lanParty.Id.Value);
-
-        // Act
-        var result = await handler.Handle(query);
-
-        // Assert
-        Assert.IsFalse(result.IsError);
-        ParticipantDto[] expected =
+        ParticipantDto[] participants =
         [
-            new(creatorId.Value, IsModerator: true),
-            new(actorId.Value, IsModerator: false),
+            new(Guid.NewGuid(), "Ben", IsModerator: true),
+            new(actorId.Value, "Anna", IsModerator: false),
         ];
-        CollectionAssert.AreEquivalent(expected, result.Value.LanParty.Participants.ToList());
-    }
-
-    [TestMethod]
-    public async Task Handle_LanPartyWithProposals_ReturnsProposedGameModeIds()
-    {
-        // Arrange
-        var actorProvider = new FakeActorProvider();
-        var actorId = actorProvider.ActorToReturn.Value.UserId;
-
-        var creatorId = UserId.Create(Guid.NewGuid()).Value;
-        var lanParty = TestData.LanPartyTestData.CreateLanParty(creatorId);
-        Success joinResult = lanParty.Join(actorId).Value;
-        var gameModeId1 = GameModeId.Create(Guid.NewGuid()).Value;
-        Success proposeResult1 = lanParty.Propose(creatorId, gameModeId1).Value;
-        var gameModeId2 = GameModeId.Create(Guid.NewGuid()).Value;
-        Success proposeResult2 = lanParty.Propose(creatorId, gameModeId2).Value;
-        var repository = new InMemoryLanPartyRepository([lanParty]);
-
-        var handler = new GetLanPartyHandler(actorProvider, repository);
-        var query = new GetLanPartyQuery(lanParty.Id.Value);
+        var lanParty = CreateLanPartyDto(participants);
+        var lanPartyDetailsQuery = new FakeLanPartyDetailsQuery(lanParty);
+        var handler = new GetLanPartyHandler(actorProvider, lanPartyDetailsQuery);
+        var query = new GetLanPartyQuery(lanParty.Id);
 
         // Act
         var result = await handler.Handle(query);
 
         // Assert
         Assert.IsFalse(result.IsError);
-        var proposedGameModeIds = result.Value.LanParty.ProposedGameModeIds;
-        Guid[] expectedGameModeIds =
-        [
-            gameModeId1.Value,
-            gameModeId2.Value,
-        ];
-        CollectionAssert.AreEquivalent(expectedGameModeIds.ToList(), proposedGameModeIds.ToList());
+        Assert.AreSame(lanParty, result.Value.LanParty);
+        CollectionAssert.AreEqual(participants, result.Value.LanParty.Participants.ToList());
     }
 }

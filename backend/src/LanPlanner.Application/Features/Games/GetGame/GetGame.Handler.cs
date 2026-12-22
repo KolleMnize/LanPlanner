@@ -5,7 +5,7 @@ using LanPlanner.Domain.Games;
 
 namespace LanPlanner.Application.Features.Games.GetGame;
 
-public class GetGameHandler(IActorProvider actorProvider, IGameRepository gameRepository) : IQueryHandler<GetGameQuery, GetGameQueryResult>
+public class GetGameHandler(IActorProvider actorProvider, IGameDetailsQuery gameDetailsQuery) : IQueryHandler<GetGameQuery, GetGameQueryResult>
 {
     public async Task<ErrorOr<GetGameQueryResult>> Handle(GetGameQuery query, CancellationToken ct = default)
     {
@@ -17,10 +17,10 @@ public class GetGameHandler(IActorProvider actorProvider, IGameRepository gameRe
         if (gameIdResult.IsError)
             return gameIdResult.Errors;
 
-        var gameResult = await gameRepository.GetById(gameIdResult.Value, ct);
+        var gameResult = await gameDetailsQuery.GetById(gameIdResult.Value, ct);
         if (gameResult.IsError)
             return gameResult.Errors;
 
-        return new GetGameQueryResult(GameDtoMapper.GameToGameDto(gameResult.Value));
+        return new GetGameQueryResult(gameResult.Value);
     }
 }
