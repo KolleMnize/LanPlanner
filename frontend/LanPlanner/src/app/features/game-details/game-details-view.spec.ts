@@ -17,12 +17,24 @@ function game(overrides: Partial<GameDto> = {}): GameDto {
 }
 
 describe('GameDetailsView', () => {
-  async function render(value: GameDto): Promise<HTMLElement> {
+  async function create(value: GameDto) {
     const fixture = TestBed.createComponent(GameDetailsView);
     fixture.componentRef.setInput('game', value);
     fixture.componentRef.setInput('myUserId', ME);
     await fixture.whenStable();
-    return fixture.nativeElement as HTMLElement;
+    return { fixture, compiled: fixture.nativeElement as HTMLElement };
+  }
+
+  async function render(value: GameDto): Promise<HTMLElement> {
+    return (await create(value)).compiled;
+  }
+
+  /** Klickbares `span` des `n`-ten Sterns (1–5) in `NgbRating`. */
+  function star(compiled: HTMLElement, n: number): HTMLElement {
+    const stars = compiled.querySelectorAll<HTMLElement>(
+      '[data-testid="my-rating"] > span:not(.visually-hidden)',
+    );
+    return stars[n - 1];
   }
 
   function text(compiled: HTMLElement, testId: string): string | undefined {
@@ -76,7 +88,7 @@ describe('GameDetailsView', () => {
     expect(text(compiled, 'rating-count')).toBe('0');
   });
 
-  it('render_MyRating_ShowsMyStars', async () => {
+  it('render_MyRating_RatingShowsMyStars', async () => {
     const compiled = await render(
       game({
         ratings: [
@@ -86,21 +98,123 @@ describe('GameDetailsView', () => {
       }),
     );
 
-    expect(text(compiled, 'my-rating')).toBe('5 Sterne');
+    const rating = compiled.querySelector('[data-testid="my-rating"]');
+    expect(rating?.getAttribute('aria-valuenow')).toBe('5');
+    expect(rating?.getAttribute('aria-valuetext')).toBe('5 von 5 Sternen');
+    expect(text(compiled, 'my-rating-text')).toBe('5 Sterne');
   });
 
   it('render_MyRatingOneStar_ShowsSingular', async () => {
     const compiled = await render(game({ ratings: [{ userId: ME, userName: 'Anna', stars: 1 }] }));
 
-    expect(text(compiled, 'my-rating')).toBe('1 Stern');
+    expect(text(compiled, 'my-rating-text')).toBe('1 Stern');
   });
 
-  it('render_NoMyRating_ShowsHint', async () => {
+  it('render_NoMyRating_ShowsEmptyStars', async () => {
     const compiled = await render(
       game({ ratings: [{ userId: OTHER, userName: 'Ben', stars: 3 }] }),
     );
 
-    expect(text(compiled, 'my-rating')).toBe('Du hast noch nicht bewertet.');
+    const rating = compiled.querySelector('[data-testid="my-rating"]');
+    expect(rating?.getAttribute('aria-valuenow')).toBe('0');
+    expect(compiled.querySelector('[data-testid="my-rating-text"]')).toBeNull();
+  });
+
+  it('render_NoMyRating_HidesRemoveButton', async () => {
+    const compiled = await render(game());
+
+    expect(compiled.querySelector('[data-testid="remove-rating"]')).toBeNull();
+  });
+
+  it('render_MyRating_ShowsRemoveButton', async () => {
+    const compiled = await render(game({ ratings: [{ userId: ME, userName: 'Anna', stars: 3 }] }));
+
+    expect(text(compiled, 'remove-rating')).toBe('Bewertung entfernen');
+  });
+
+  it('clickStar_EmitsRate', async () => {
+    const { fixture, compiled } = await create(game());
+    const emitted: number[] = [];
+    fixture.componentInstance.rate.subscribe((stars) => emitted.push(stars));
+
+    star(compiled, 4).click();
+    await fixture.whenStable();
+
+    expect(emitted).toEqual([4]);
+  });
+
+  it('clickStar_SameAsMyRating_EmitsNothing', async () => {
+    const { fixture, compiled } = await create(
+      game({ ratings: [{ userId: ME, userName: 'Anna', stars: 4 }] }),
+    );
+    const emitted: number[] = [];
+    fixture.componentInstance.rate.subscribe((stars) => emitted.push(stars));
+
+    star(compiled, 4).click();
+    await fixture.whenStable();
+
+    expect(emitted).toEqual([]);
+  });
+
+  it('keyHome_WithMyRating_EmitsNothingAndKeepsMyStars', async () => {
+    const { fixture, compiled } = await create(
+      game({ ratings: [{ userId: ME, userName: 'Anna', stars: 3 }] }),
+    );
+    const emitted: number[] = [];
+    fixture.componentInstance.rate.subscribe((stars) => emitted.push(stars));
+    const rating = compiled.querySelector('[data-testid="my-rating"]') as HTMLElement;
+
+    rating.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }));
+    await fixture.whenStable();
+
+    expect(emitted).toEqual([]);
+    expect(rating.getAttribute('aria-valuenow')).toBe('3');
+  });
+
+  it('newGameAfterFailedClick_SameRating_ResetsStars', async () => {
+    const value = game({ ratings: [{ userId: ME, userName: 'Anna', stars: 2 }] });
+    const { fixture, compiled } = await create(value);
+    star(compiled, 5).click();
+    await fixture.whenStable();
+    const rating = compiled.querySelector('[data-testid="my-rating"]') as HTMLElement;
+    expect(rating.getAttribute('aria-valuenow')).toBe('5');
+
+    fixture.componentRef.setInput('game', { ...value });
+    await fixture.whenStable();
+
+    expect(rating.getAttribute('aria-valuenow')).toBe('2');
+  });
+
+  it('clickRemove_EmitsRemoveRating', async () => {
+    const { fixture, compiled } = await create(
+      game({ ratings: [{ userId: ME, userName: 'Anna', stars: 3 }] }),
+    );
+    let removed = 0;
+    fixture.componentInstance.removeRating.subscribe(() => removed++);
+
+    (compiled.querySelector('[data-testid="remove-rating"]') as HTMLButtonElement).click();
+
+    expect(removed).toBe(1);
+  });
+
+  it('render_RatingBusy_DisablesRatingAndRemoveButton', async () => {
+    const { fixture, compiled } = await create(
+      game({ ratings: [{ userId: ME, userName: 'Anna', stars: 3 }] }),
+    );
+    const emitted: number[] = [];
+    fixture.componentInstance.rate.subscribe((stars) => emitted.push(stars));
+
+    fixture.componentRef.setInput('ratingBusy', true);
+    await fixture.whenStable();
+    star(compiled, 5).click();
+    await fixture.whenStable();
+
+    const rating = compiled.querySelector('[data-testid="my-rating"]');
+    expect(rating?.getAttribute('aria-disabled')).toBe('true');
+    expect(
+      (compiled.querySelector('[data-testid="remove-rating"]') as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(emitted).toEqual([]);
   });
 
   it('render_OwnedByMe_ShowsBadge', async () => {

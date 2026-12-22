@@ -6,7 +6,7 @@ import { GameDto } from '../../api/models';
 import { CONCURRENTLY_MODIFIED_TEXT, ErrorService } from '../../core/errors/error.service';
 import { FakeLiveService } from '../../core/live/fake-live.service';
 import { LiveService } from '../../core/live/live.service';
-import { GameDetailsStore } from './game-details.store';
+import { ALREADY_RATED_TEXT, GameDetailsStore, RATING_NOT_FOUND_TEXT } from './game-details.store';
 
 function gameUrl(id: string): string {
   return `/api/games/${id}`;
@@ -282,5 +282,159 @@ describe('GameDetailsStore', () => {
     expect((await done)?.code).toBe('Game.ConcurrentlyModified');
     expect(errors.messages().map((m) => m.text)).toEqual([CONCURRENTLY_MODIFIED_TEXT]);
     http.expectOne({ method: 'GET', url: gameUrl('g1') }).flush({ game: game('g1', 'Catan') });
+  });
+  describe('rating', () => {
+    const ratingUrl = `${gameUrl('g1')}/my-rating`;
+
+    beforeEach(async () => {
+      await answer(store.load('g1'), 'g1', { game: game('g1', 'Catan') });
+    });
+
+    function fail(method: string, code: string, status: number, statusText: string): void {
+      http
+        .expectOne({ method, url: ratingUrl })
+        .flush({ title: code, detail: 'Backend-Text.' }, { status, statusText });
+    }
+
+    it('rate_NoRating_CallsRateGameWithStars', async () => {
+      const done = store.rate(null, 4);
+      const request = http.expectOne({ method: 'POST', url: ratingUrl });
+      request.flush(null, { status: 204, statusText: 'No Content' });
+
+      expect(request.request.body).toEqual({ stars: 4 });
+      expect(await done).toBe(true);
+    });
+
+    it('rate_OtherStars_CallsChangeGameRatingWithNewStars', async () => {
+      const done = store.rate(4, 2);
+      const request = http.expectOne({ method: 'PUT', url: ratingUrl });
+      request.flush(null, { status: 204, statusText: 'No Content' });
+
+      expect(request.request.body).toEqual({ newStars: 2 });
+      expect(await done).toBe(true);
+    });
+
+    it('rate_SameStars_CallsNothing', async () => {
+      expect(await store.rate(4, 4)).toBe(true);
+
+      http.expectNone(ratingUrl);
+      expect(store.ratingBusy()).toBe(false);
+    });
+
+    it('rate_Success_DoesNotReload', async () => {
+      const done = store.rate(null, 4);
+      http.expectOne({ method: 'POST', url: ratingUrl }).flush(null, {
+        status: 204,
+        statusText: 'No Content',
+      });
+      await done;
+
+      http.expectNone(gameUrl('g1'));
+      expect(errors.messages()).toEqual([]);
+    });
+
+    it('rate_Fails_ShowsToastAndReloads', async () => {
+      const done = store.rate(null, 4);
+      fail('POST', 'Game.Unexpected', 500, 'Error');
+
+      expect(await done).toBe(false);
+      expect(errors.messages().map((m) => m.text)).toEqual(['Backend-Text.']);
+      http.expectOne({ method: 'GET', url: gameUrl('g1') }).flush({ game: game('g1', 'Catan') });
+    });
+
+    it('rate_WhileSending_SetsRatingBusy', () => {
+      void store.rate(null, 4);
+
+      expect(store.ratingBusy()).toBe(true);
+      http.expectOne({ method: 'POST', url: ratingUrl }).flush(null, {
+        status: 204,
+        statusText: 'No Content',
+      });
+    });
+
+    it('rate_Done_ClearsRatingBusy', async () => {
+      const ok = store.rate(null, 4);
+      http.expectOne({ method: 'POST', url: ratingUrl }).flush(null, {
+        status: 204,
+        statusText: 'No Content',
+      });
+      await ok;
+      // Bis `CatalogChanged` stimmt die eigene Bewertung in `state` noch nicht.
+      expect(store.ratingBusy()).toBe(true);
+      live.emitCatalogChanged('g1');
+      await answer(Promise.resolve(), 'g1', { game: game('g1', 'Catan') });
+      await Promise.resolve();
+      expect(store.ratingBusy()).toBe(false);
+
+      const failed = store.rate(null, 4);
+      fail('POST', 'Game.Unexpected', 500, 'Error');
+      await failed;
+      expect(store.ratingBusy()).toBe(true);
+      await answer(Promise.resolve(), 'g1', { game: game('g1', 'Catan') });
+      await Promise.resolve();
+      expect(store.ratingBusy()).toBe(false);
+    });
+
+    it('rate_OlderLoadFinishesAfterSuccess_KeepsRatingBusy', async () => {
+      const olderLoad = store.load('g1');
+      const ok = store.rate(null, 4);
+      http.expectOne({ method: 'POST', url: ratingUrl }).flush(null, {
+        status: 204,
+        statusText: 'No Content',
+      });
+      await ok;
+
+      await answer(olderLoad, 'g1', { game: game('g1', 'Catan') });
+
+      expect(store.ratingBusy()).toBe(true);
+    });
+
+    it('removeRating_CallsRemoveGameRating', async () => {
+      const done = store.removeRating();
+      http.expectOne({ method: 'DELETE', url: ratingUrl }).flush(null, {
+        status: 204,
+        statusText: 'No Content',
+      });
+
+      expect(await done).toBe(true);
+    });
+
+    it('removeRating_Success_DoesNotReload', async () => {
+      const done = store.removeRating();
+      http.expectOne({ method: 'DELETE', url: ratingUrl }).flush(null, {
+        status: 204,
+        statusText: 'No Content',
+      });
+      await done;
+
+      http.expectNone(gameUrl('g1'));
+    });
+
+    it('removeRating_Fails_ShowsToastAndReloads', async () => {
+      const done = store.removeRating();
+      fail('DELETE', 'Game.Unexpected', 500, 'Error');
+
+      expect(await done).toBe(false);
+      expect(errors.messages().map((m) => m.text)).toEqual(['Backend-Text.']);
+      http.expectOne({ method: 'GET', url: gameUrl('g1') }).flush({ game: game('g1', 'Catan') });
+    });
+
+    it('failed_ActorAlreadyRated_ShowsOwnText', async () => {
+      const done = store.rate(null, 4);
+      fail('POST', 'Game.ActorAlreadyRated', 409, 'Conflict');
+      await done;
+
+      expect(errors.messages().map((m) => m.text)).toEqual([ALREADY_RATED_TEXT]);
+      http.expectOne({ method: 'GET', url: gameUrl('g1') }).flush({ game: game('g1', 'Catan') });
+    });
+
+    it('failed_ActorRatingNotFound_ShowsOwnText', async () => {
+      const done = store.removeRating();
+      fail('DELETE', 'Game.ActorRatingNotFound', 404, 'Not Found');
+      await done;
+
+      expect(errors.messages().map((m) => m.text)).toEqual([RATING_NOT_FOUND_TEXT]);
+      http.expectOne({ method: 'GET', url: gameUrl('g1') }).flush({ game: game('g1', 'Catan') });
+    });
   });
 });

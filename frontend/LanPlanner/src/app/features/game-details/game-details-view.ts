@@ -1,6 +1,17 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, effect, input, output, untracked, viewChild } from '@angular/core';
+import { NgbRating } from '@ng-bootstrap/ng-bootstrap';
 import { GameDto } from '../../api/models';
 import { formatStars } from '../catalog/catalog-table';
+
+/** Eigene Sterne in `game`, `null` ohne eigene Bewertung. */
+export function myStarsOf(game: GameDto, myUserId: string): number | null {
+  return game.ratings.find((rating) => rating.userId === myUserId)?.stars ?? null;
+}
+
+/** Vorlesetext der Sterne, z. B. „3 von 5 Sternen“ (statt „3 out of 5“ aus ng-bootstrap). */
+export function starsValueText(current: number, max: number): string {
+  return `${current} von ${max} Sternen`;
+}
 
 /**
  * Details eines Spiels: Modi, Bewertungen, Besitzer. Zeigt nur an und lädt nicht.
@@ -9,6 +20,7 @@ import { formatStars } from '../catalog/catalog-table';
  */
 @Component({
   selector: 'app-game-details-view',
+  imports: [NgbRating],
   template: `
     <h1 class="h3 mb-3">
       {{ game().name }}
@@ -51,11 +63,30 @@ import { formatStars } from '../catalog/catalog-table';
         <dt class="col-sm-4">Anzahl</dt>
         <dd class="col-sm-8" data-testid="rating-count">{{ game().ratings.length }}</dd>
         <dt class="col-sm-4">Deine Bewertung</dt>
-        <dd class="col-sm-8" data-testid="my-rating">
+        <dd class="col-sm-8 d-flex flex-wrap align-items-center gap-2">
+          <ngb-rating
+            class="fs-4 text-warning"
+            data-testid="my-rating"
+            aria-label="Deine Bewertung"
+            [rate]="myStars() ?? 0"
+            [max]="5"
+            [disabled]="ratingBusy()"
+            [ariaValueText]="starsValueText"
+            (rateChange)="onRateChange($event)"
+          />
           @if (myStars(); as stars) {
-            {{ stars }} {{ stars === 1 ? 'Stern' : 'Sterne' }}
-          } @else {
-            Du hast noch nicht bewertet.
+            <span class="text-body-secondary" data-testid="my-rating-text"
+              >{{ stars }} {{ stars === 1 ? 'Stern' : 'Sterne' }}</span
+            >
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary"
+              data-testid="remove-rating"
+              [disabled]="ratingBusy()"
+              (click)="removeRating.emit()"
+            >
+              Bewertung entfernen
+            </button>
           }
         </dd>
       </dl>
@@ -73,8 +104,29 @@ import { formatStars } from '../catalog/catalog-table';
 export class GameDetailsView {
   readonly game = input.required<GameDto>();
   readonly myUserId = input.required<string>();
+  /** `true`, solange ein Aufruf zur eigenen Bewertung läuft: Sterne und „Bewertung entfernen“ sind gesperrt. */
+  readonly ratingBusy = input(false);
+  /** Gamer hat auf einen Stern geklickt (1–5), der von der eigenen Bewertung abweicht. */
+  readonly rate = output<number>();
+  /** Gamer will seine Bewertung entfernen. */
+  readonly removeRating = output<void>();
 
   protected readonly formatStars = formatStars;
+  protected readonly starsValueText = starsValueText;
+
+  private readonly rating = viewChild(NgbRating);
+
+  constructor() {
+    // `NgbRating` merkt sich den angeklickten Wert selbst. Scheitert der Aufruf, kommt dasselbe Spiel
+    // neu geladen zurück und `[rate]` ändert sich nicht. Darum bei jedem neuen `game` die Anzeige
+    // ausdrücklich auf die eigene Bewertung setzen.
+    effect(() => {
+      const stars = this.myStars() ?? 0;
+      this.game();
+      const rating = this.rating();
+      untracked(() => rating?.writeValue(stars));
+    });
+  }
 
   protected readonly averageStars = computed(() => {
     const ratings = this.game().ratings;
@@ -84,9 +136,22 @@ export class GameDetailsView {
     return ratings.reduce((sum, rating) => sum + rating.stars, 0) / ratings.length;
   });
 
-  protected readonly myStars = computed(
-    () => this.game().ratings.find((rating) => rating.userId === this.myUserId())?.stars ?? null,
-  );
+  protected readonly myStars = computed(() => myStarsOf(this.game(), this.myUserId()));
+
+  /**
+   * `NgbRating` meldet per Tastatur (`Home`, `←` bei einem Stern) auch 0. 0 Sterne gibt es nicht:
+   * Die Anzeige springt zurück, es geht nichts an die Seite. Derselbe Wert wie bisher geht ebenfalls nicht raus.
+   */
+  protected onRateChange(stars: number): void {
+    const myStars = this.myStars();
+    if (stars < 1) {
+      this.rating()?.writeValue(myStars ?? 0);
+      return;
+    }
+    if (stars !== myStars) {
+      this.rate.emit(stars);
+    }
+  }
 
   protected readonly isOwnedByMe = computed(() =>
     this.game().owners.some((owner) => owner.userId === this.myUserId()),
