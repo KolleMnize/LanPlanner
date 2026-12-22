@@ -596,6 +596,14 @@ describe('GameDetailsStore', () => {
       expect(await done).toBe(true);
     });
 
+    it('withdrawOwnership_WhileSending_SetsOwnershipBusy', () => {
+      void store.withdrawOwnership();
+
+      expect(store.ownershipBusy()).toBe(true);
+      expect(store.ratingBusy()).toBe(false);
+      succeed('DELETE');
+    });
+
     it('withdrawOwnership_Success_DoesNotReload', async () => {
       const done = store.withdrawOwnership();
       succeed('DELETE');

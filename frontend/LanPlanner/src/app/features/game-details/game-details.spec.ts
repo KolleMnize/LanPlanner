@@ -229,6 +229,20 @@ describe('GameDetails', () => {
       .flush(null, { status: 204, statusText: 'No Content' });
   });
 
+  it('reportOwnership_WhileSending_DisablesButton', async () => {
+    await harness.navigateByUrl('/katalog/g1');
+    const compiled = await answer('g1', { game: game('g1', 'Catan') });
+    const button = compiled.querySelector('[data-testid="report-ownership"]') as HTMLButtonElement;
+
+    button.click();
+    harness.detectChanges();
+
+    expect(button.disabled).toBe(true);
+    http
+      .expectOne({ method: 'PUT', url: '/api/games/g1/my-ownership' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+  });
+
   it('withdrawOwnership_CallsStore', async () => {
     await harness.navigateByUrl('/katalog/g1');
     const compiled = await answer('g1', {
