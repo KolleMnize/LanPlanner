@@ -91,7 +91,7 @@ Unter Tabellen setzt das Theme den Abstand selbst.
 | Abbrechen, erneut versuchen | `btn btn-outline-light` |
 | Aktion in einer Tabellenzeile | zusätzlich `btn-sm` |
 | Tabelle | `table align-middle` in einem `div` mit `table-responsive` |
-| Sterneverteilung | `app-star-distribution`: fünf Säulen in `bg-warning`, Anzahl über jeder Säule, die höchste füllt die ganze Höhe |
+| Sterneverteilung | `app-star-distribution`: fünf Säulen in `bg-warning`, Anzahl über jeder Säule, Höhe = Anteil an allen Bewertungen |
 | Status oder Rolle | `badge text-bg-…` |
 
 ## Zustände

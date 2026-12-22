@@ -16,8 +16,8 @@ export function countByStars(ratings: readonly RatingDto[]): StarCount[] {
 }
 
 /**
- * Säulendiagramm: wie viele Bewertungen es je Stern gibt. Die höchste Säule füllt die ganze Höhe,
- * die anderen richten sich danach. Screenreader lesen je Säule nur Sterne und Anzahl vor.
+ * Säulendiagramm: wie viele Bewertungen es je Stern gibt. Die Höhe ist der Anteil
+ * an allen Bewertungen, die ganze Höhe entspricht 100 %. Screenreader lesen je Säule nur Sterne und Anzahl vor.
  */
 @Component({
   selector: 'app-star-distribution',
@@ -63,7 +63,7 @@ export function countByStars(ratings: readonly RatingDto[]): StarCount[] {
       flex-basis: 0;
     }
 
-    /* Der Innenabstand oben hält Platz für die Zahl über der höchsten Säule frei. */
+    /* Der Innenabstand oben hält Platz für die Zahl über einer vollen Säule frei. */
     .plot {
       height: 8rem;
       padding-top: 1.5rem;
@@ -74,9 +74,11 @@ export class StarDistribution {
   readonly ratings = input.required<readonly RatingDto[]>();
 
   protected readonly bars = computed(() => {
-    const counts = countByStars(this.ratings());
-    // Mindestens 1, damit ohne gezählte Bewertung nicht durch 0 geteilt wird.
-    const highest = Math.max(1, ...counts.map(({ count }) => count));
-    return counts.map((entry) => ({ ...entry, heightPercent: (entry.count / highest) * 100 }));
+    const ratings = this.ratings();
+    // Ohne Bewertungen zeigt das Template keine Säulen, es wird also nie durch 0 geteilt.
+    return countByStars(ratings).map((entry) => ({
+      ...entry,
+      heightPercent: (entry.count / ratings.length) * 100,
+    }));
   });
 }

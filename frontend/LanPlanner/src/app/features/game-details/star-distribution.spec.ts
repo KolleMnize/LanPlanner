@@ -69,15 +69,15 @@ describe('StarDistribution', () => {
     ]);
   });
 
-  it('render_Ratings_ScalesBarsToHighestCount', async () => {
-    const compiled = await render(ratings(5, 5, 5, 5, 4, 4, 1));
+  it('render_Ratings_ScalesBarsToShareOfAllRatings', async () => {
+    const compiled = await render(ratings(5, 5, 5, 5, 4, 4, 3, 1));
 
     expect(all(compiled, 'star-bar-fill').map((bar) => bar.style.height)).toEqual([
+      '12.5%',
+      '0%',
+      '12.5%',
       '25%',
-      '0%',
-      '0%',
       '50%',
-      '100%',
     ]);
   });
 
