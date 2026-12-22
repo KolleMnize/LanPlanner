@@ -43,6 +43,11 @@ export class LiveService {
   private readonly lanPartyGroups = new Set<string>();
   private connection: LiveConnection | null = null;
   private started: Promise<void> | null = null;
+  /**
+   * Steht die Verbindung? `true` nach einem erfolgreichen Start, `false` nach `onclose`.
+   * Während des automatischen Reconnects bleibt es `true`; Aufrufe scheitern dann und landen in der Konsole.
+   */
+  private connected = false;
   /** Läuft gerade eine Startschleife? Verhindert zwei parallele Schleifen nach `onclose`. */
   private starting = false;
 
@@ -67,12 +72,15 @@ export class LiveService {
     return () => this.lanPartyChangedHandlers.delete(handler);
   }
 
-  /** Merkt sich die Gruppe und tritt ihr bei, sobald die Verbindung steht. Fehler nur in der Konsole. */
+  /**
+   * Merkt sich die Gruppe und tritt ihr bei, sobald die Verbindung steht. Fehler nur in der Konsole.
+   * Steht die Verbindung, ist das Promise nach dem Beitritt erfüllt. Sonst sofort: Der Beitritt folgt beim
+   * Start, danach meldet der Service `onReconnected`. So wartet keine Seite auf einen Hub, der nicht kommt.
+   */
   async joinLanParty(lanPartyId: string): Promise<void> {
     this.lanPartyGroups.add(lanPartyId);
-    await this.start();
-    // Wurde die Gruppe verlassen, während die Verbindung noch startete, nicht mehr beitreten.
-    if (this.lanPartyGroups.has(lanPartyId)) {
+    void this.start();
+    if (this.connected) {
       await this.invokeLogged('JoinLanParty', lanPartyId);
     }
   }
@@ -85,8 +93,10 @@ export class LiveService {
     if (!this.lanPartyGroups.delete(lanPartyId)) {
       return;
     }
-    await this.start();
-    await this.invokeLogged('LeaveLanParty', lanPartyId);
+    // Ohne Verbindung ist der Client in keiner Gruppe; der nächste Start tritt ihr nicht mehr bei.
+    if (this.connected) {
+      await this.invokeLogged('LeaveLanParty', lanPartyId);
+    }
   }
 
   /** @returns Funktion zum Abmelden */
@@ -109,12 +119,18 @@ export class LiveService {
     // (z. B. Server schließt ohne `allowReconnect`). Dann selbst neu starten, ohne aufzugeben (Entscheidung 2).
     connection.onclose((error) => {
       console.error('Live-Verbindung wurde geschlossen.', error);
+      this.connected = false;
       if (!this.starting) {
         void this.startWithRetry(connection).then(() => this.rejoinThenNotify());
       }
     });
 
     await this.startWithRetry(connection);
+    // Gruppen, die vor dem ersten Start gemerkt wurden: jetzt beitreten und melden, damit die Seiten
+    // nachladen, was sie ohne Gruppe verpasst haben. Ohne Gruppen meldet der erste Start nichts.
+    if (this.lanPartyGroups.size > 0) {
+      await this.rejoinThenNotify();
+    }
   }
 
   /** Startet die Verbindung und wiederholt den Start mit den Wartezeiten der `LiveRetryPolicy`. */
@@ -124,6 +140,7 @@ export class LiveService {
       for (let previousRetryCount = 0; ; previousRetryCount++) {
         try {
           await connection.start();
+          this.connected = true;
           return;
         } catch (error) {
           console.error('Live-Verbindung konnte nicht starten.', error);
@@ -137,7 +154,7 @@ export class LiveService {
   }
 
   /**
-   * Tritt nach einem Neuaufbau jeder gemerkten Gruppe wieder bei, nacheinander, und benachrichtigt erst danach
+   * Tritt nach einem (Neu-)Aufbau jeder gemerkten Gruppe wieder bei, nacheinander, und benachrichtigt erst danach
    * die Abonnenten. So kommt ein Signal, das nach ihrem Neuladen ausgelöst wird, sicher an (F27).
    */
   private async rejoinThenNotify(): Promise<void> {

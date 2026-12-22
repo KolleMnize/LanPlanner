@@ -18,6 +18,9 @@ export class FakeLiveService implements Pick<
   readonly joinCalls: string[] = [];
   /** Ids aus `leaveLanParty`, in der Reihenfolge der Aufrufe. */
   readonly leaveCalls: string[] = [];
+  /** `true`: `joinLanParty` bleibt offen, bis `releaseJoins()` aufgerufen wird. */
+  holdJoins = false;
+  private readonly heldJoins: (() => void)[] = [];
   private readonly catalogChangedHandlers = new Set<(gameId: string) => void>();
   private readonly lanPartyChangedHandlers = new Set<(lanPartyId: string) => void>();
   private readonly reconnectedHandlers = new Set<() => void>();
@@ -39,7 +42,15 @@ export class FakeLiveService implements Pick<
 
   joinLanParty(lanPartyId: string): Promise<void> {
     this.joinCalls.push(lanPartyId);
-    return Promise.resolve();
+    if (!this.holdJoins) {
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => this.heldJoins.push(resolve));
+  }
+
+  /** Erfüllt alle offenen `joinLanParty`-Aufrufe (nur bei `holdJoins`). */
+  releaseJoins(): void {
+    this.heldJoins.splice(0).forEach((resolve) => resolve());
   }
 
   leaveLanParty(lanPartyId: string): Promise<void> {

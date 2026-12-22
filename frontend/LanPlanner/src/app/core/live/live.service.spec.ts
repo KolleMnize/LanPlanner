@@ -16,6 +16,9 @@ class FakeConnection implements LiveConnection {
   invokeError: Error | null = null;
   /** Protokoll von `invoke` und Benachrichtigungen, um die Reihenfolge zu prüfen. */
   log: string[] | null = null;
+  /** `true`: `invoke` bleibt offen, bis `releaseInvoke()` den ältesten offenen Aufruf erfüllt. */
+  holdInvokes = false;
+  private readonly heldInvokes: (() => void)[] = [];
 
   on(methodName: string, handler: (...args: unknown[]) => void): void {
     this.handlers.set(methodName, handler);
@@ -40,7 +43,17 @@ class FakeConnection implements LiveConnection {
     const call = `${methodName}:${String(args[0])}`;
     this.invokeCalls.push(call);
     this.log?.push(call);
-    return this.invokeError ? Promise.reject(this.invokeError) : Promise.resolve(undefined as T);
+    if (this.invokeError) {
+      return Promise.reject(this.invokeError);
+    }
+    if (this.holdInvokes) {
+      return new Promise<T>((resolve) => this.heldInvokes.push(() => resolve(undefined as T)));
+    }
+    return Promise.resolve(undefined as T);
+  }
+
+  releaseInvoke(): void {
+    this.heldInvokes.shift()?.();
   }
 
   emit(methodName: string, ...args: unknown[]): void {
@@ -69,6 +82,11 @@ describe('LiveService', () => {
     });
     service = TestBed.inject(LiveService);
   });
+
+  /** Lässt offene Promises und Timer einer Runde laufen. */
+  function flush(): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve));
+  }
 
   afterEach(() => {
     vi.useRealTimers();
@@ -196,24 +214,54 @@ describe('LiveService', () => {
     expect(received).toEqual([]);
   });
 
-  it('joinLanParty_BeforeStart_InvokesOnlyAfterStart', async () => {
+  it('start_NoGroups_DoesNotNotifyReconnected', async () => {
+    let reconnects = 0;
+    service.onReconnected(() => reconnects++);
+
+    await service.start();
+
+    expect(reconnects).toBe(0);
+  });
+
+  it('joinLanParty_BeforeStart_ResolvesAndJoinsAfterStartThenNotifies', async () => {
     vi.useFakeTimers();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     connection.failingStarts = 2;
+    let reconnects = 0;
+    service.onReconnected(() => reconnects++);
 
-    const joined = service.joinLanParty('lp-1');
+    await service.joinLanParty('lp-1');
     await vi.advanceTimersByTimeAsync(0);
     expect(connection.startCalls).toBe(2);
     expect(connection.invokeCalls).toEqual([]);
+    expect(reconnects).toBe(0);
 
     await vi.advanceTimersByTimeAsync(2_000);
-    await joined;
 
     expect(connection.startCalls).toBe(3);
     expect(connection.invokeCalls).toEqual(['JoinLanParty:lp-1']);
+    expect(reconnects).toBe(1);
+  });
+
+  it('leaveLanParty_NotConnected_InvokesNothingAndDoesNotJoinLater', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    connection.failingStarts = 2;
+    let reconnects = 0;
+    service.onReconnected(() => reconnects++);
+    await service.joinLanParty('lp-1');
+    await vi.advanceTimersByTimeAsync(0);
+
+    await service.leaveLanParty('lp-1');
+    await vi.advanceTimersByTimeAsync(2_000);
+
+    expect(connection.startCalls).toBe(3);
+    expect(connection.invokeCalls).toEqual([]);
+    expect(reconnects).toBe(0);
   });
 
   it('leaveLanParty_AfterJoin_InvokesLeaveLanParty', async () => {
+    await service.start();
     await service.joinLanParty('lp-1');
 
     await service.leaveLanParty('lp-1');
@@ -230,6 +278,7 @@ describe('LiveService', () => {
   });
 
   it('leaveLanParty_CalledTwice_InvokesLeaveLanPartyOnce', async () => {
+    await service.start();
     await service.joinLanParty('lp-1');
 
     await service.leaveLanParty('lp-1');
@@ -239,19 +288,29 @@ describe('LiveService', () => {
   });
 
   it('reconnected_JoinedGroups_RejoinsEachBeforeNotifying', async () => {
+    await service.start();
     await service.joinLanParty('lp-1');
     await service.joinLanParty('lp-2');
     const log: string[] = [];
     connection.log = log;
+    connection.holdInvokes = true;
     service.onReconnected(() => log.push('reconnected'));
 
     connection.reconnected?.();
-    await vi.waitFor(() => expect(log).toContain('reconnected'));
+    await flush();
+    expect(log).toEqual(['JoinLanParty:lp-1']);
 
+    connection.releaseInvoke();
+    await flush();
+    expect(log).toEqual(['JoinLanParty:lp-1', 'JoinLanParty:lp-2']);
+
+    connection.releaseInvoke();
+    await flush();
     expect(log).toEqual(['JoinLanParty:lp-1', 'JoinLanParty:lp-2', 'reconnected']);
   });
 
   it('reconnected_GroupLeft_DoesNotRejoinIt', async () => {
+    await service.start();
     await service.joinLanParty('lp-1');
     await service.joinLanParty('lp-2');
     await service.leaveLanParty('lp-1');
@@ -267,20 +326,42 @@ describe('LiveService', () => {
 
   it('onclose_JoinedGroup_RejoinsBeforeNotifying', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await service.start();
     await service.joinLanParty('lp-1');
     const log: string[] = [];
     connection.log = log;
+    connection.holdInvokes = true;
     service.onReconnected(() => log.push('reconnected'));
 
     connection.closed?.(new Error('Server hat geschlossen'));
-    await vi.waitFor(() => expect(log).toContain('reconnected'));
+    await flush();
+    expect(connection.startCalls).toBe(2);
+    expect(log).toEqual(['JoinLanParty:lp-1']);
 
+    connection.releaseInvoke();
+    await flush();
     expect(log).toEqual(['JoinLanParty:lp-1', 'reconnected']);
+  });
+
+  it('onclose_JoinWhileClosed_JoinsOnlyAfterRestart', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await service.start();
+    connection.failingStarts = 3;
+    connection.closed?.();
+    await vi.advanceTimersByTimeAsync(0);
+
+    await service.joinLanParty('lp-1');
+    expect(connection.invokeCalls).toEqual([]);
+
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(connection.invokeCalls).toEqual(['JoinLanParty:lp-1']);
   });
 
   it('joinLanParty_InvokeFails_LogsOnlyAndResolves', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const errors = TestBed.inject(ErrorService);
+    await service.start();
     connection.invokeError = new Error('Kein Teilnehmer');
 
     await service.joinLanParty('lp-1');
@@ -290,6 +371,7 @@ describe('LiveService', () => {
   });
 
   it('leaveLanParty_InvokeFails_LogsOnlyAndResolves', async () => {
+    await service.start();
     await service.joinLanParty('lp-1');
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     connection.invokeError = new Error('weg');
@@ -301,6 +383,7 @@ describe('LiveService', () => {
   });
 
   it('reconnected_RejoinFails_StillNotifiesAndRejoinsOthers', async () => {
+    await service.start();
     await service.joinLanParty('lp-1');
     await service.joinLanParty('lp-2');
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
