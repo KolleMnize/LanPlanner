@@ -8,7 +8,9 @@ using LanPlanner.Infrastructure.Persistence.Users;
 using LanPlanner.Domain.SharedKernel;
 using LanPlanner.Domain.Games;
 using LanPlanner.Infrastructure.Persistence.Games;
+using LanPlanner.Application.Features.Games.GetGame;
 using LanPlanner.Application.Features.Games.GetGameCatalog;
+using LanPlanner.Application.Features.LanParties.GetLanParty;
 using LanPlanner.Application.Features.LanParties.GetLanPartyList;
 using LanPlanner.Application.Features.LanParties.GetLanPartyRanking;
 
@@ -23,8 +25,10 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IGameRepository, GameRepository>();
         services.AddScoped<IGameCatalogQuery, GameCatalogQuery>();
+        services.AddScoped<IGameDetailsQuery, GameDetailsQuery>();
         services.AddScoped<ILanPartyRepository, LanPartyRepository>();
         services.AddScoped<ILanPartyListQuery, LanPartyListQuery>();
+        services.AddScoped<ILanPartyDetailsQuery, LanPartyDetailsQuery>();
         services.AddScoped<IRankingQuery, RankingQuery>();
     }
 }

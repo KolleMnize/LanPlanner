@@ -9,8 +9,8 @@ namespace LanPlanner.Application.Features.LanParties.GetLanParty;
 /// Handles the query for retrieving a specific LAN party.
 /// </summary>
 /// <param name="actorProvider">The provider for retrieving the current actor.</param>
-/// <param name="lanPartyRepository">The repository for accessing LAN party data.</param>
-public class GetLanPartyHandler(IActorProvider actorProvider, ILanPartyRepository lanPartyRepository) : IQueryHandler<GetLanPartyQuery, GetLanPartyQueryResult>
+/// <param name="lanPartyDetailsQuery">The query for reading LAN party details with participant names.</param>
+public class GetLanPartyHandler(IActorProvider actorProvider, ILanPartyDetailsQuery lanPartyDetailsQuery) : IQueryHandler<GetLanPartyQuery, GetLanPartyQueryResult>
 {
     /// <summary>
     /// Handles the retrieval of a specific LAN party based on the provided query.
@@ -28,13 +28,14 @@ public class GetLanPartyHandler(IActorProvider actorProvider, ILanPartyRepositor
         if (lanPartyId.IsError)
             return lanPartyId.Errors;
 
-        var lanParty = await lanPartyRepository.GetById(lanPartyId.Value, ct);
+        var lanParty = await lanPartyDetailsQuery.GetById(lanPartyId.Value, ct);
         if (lanParty.IsError)
             return lanParty.Errors;
 
-        if (lanParty.Value.Participants.All(p => p != actor.Value.UserId))
+        // R1: only participants may see the details, including the names of the other participants.
+        if (lanParty.Value.Participants.All(p => p.UserId != actor.Value.UserId.Value))
             return LanPartyErrors.NotAParticipant;
 
-        return new GetLanPartyQueryResult(LanPartyDtoMapper.LanPartyToLanPartyDto(lanParty.Value));
+        return new GetLanPartyQueryResult(lanParty.Value);
     }
 }

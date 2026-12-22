@@ -1457,8 +1457,7 @@
           "owners": {
             "type": "array",
             "items": {
-              "type": "string",
-              "format": "uuid"
+              "$ref": "#/components/schemas/OwnerDto"
             }
           }
         }
@@ -1655,9 +1654,26 @@
           }
         }
       },
+      "OwnerDto": {
+        "required": [
+          "userId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "ParticipantDto": {
         "required": [
           "userId",
+          "name",
           "isModerator"
         ],
         "type": "object",
@@ -1665,6 +1681,9 @@
           "userId": {
             "type": "string",
             "format": "uuid"
+          },
+          "name": {
+            "type": "string"
           },
           "isModerator": {
             "type": "boolean"
@@ -1761,6 +1780,7 @@
       "RatingDto": {
         "required": [
           "userId",
+          "userName",
           "stars"
         ],
         "type": "object",
@@ -1768,6 +1788,9 @@
           "userId": {
             "type": "string",
             "format": "uuid"
+          },
+          "userName": {
+            "type": "string"
           },
           "stars": {
             "type": "integer",
