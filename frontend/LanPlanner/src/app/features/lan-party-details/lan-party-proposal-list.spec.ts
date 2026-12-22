@@ -4,6 +4,8 @@ import {
   LanPartyProposalList,
   myVoteLabel,
   myVoteText,
+  VOTE_DOWN,
+  VOTE_UP,
   UNAVAILABLE_TEXT,
 } from './lan-party-proposal-list';
 
@@ -152,14 +154,14 @@ describe('LanPartyProposalList', () => {
   });
 
   it('render_MyVoteUp_ShowsUp', async () => {
-    await render([entry('m1', 'Catan', 'Standard', { myVote: 1 })]);
+    await render([entry('m1', 'Catan', 'Standard', { myVote: VOTE_UP })]);
 
     expect(cellText('my-vote')).toBe('👍');
     expect(cellText('my-vote-label')).toBe('Deine Stimme: dafür');
   });
 
   it('render_MyVoteDown_ShowsDown', async () => {
-    await render([entry('m1', 'Catan', 'Standard', { myVote: -1 })]);
+    await render([entry('m1', 'Catan', 'Standard', { myVote: VOTE_DOWN })]);
 
     expect(cellText('my-vote')).toBe('👎');
     expect(cellText('my-vote-label')).toBe('Deine Stimme: dagegen');
@@ -185,8 +187,8 @@ describe('LanPartyProposalList', () => {
   });
 
   it('myVoteText_Values_MatchLabels', () => {
-    expect([1, -1, null].map(myVoteText)).toEqual(['👍', '👎', '–']);
-    expect([1, -1, null].map(myVoteLabel)).toEqual([
+    expect([0, 1, null].map(myVoteText)).toEqual(['👍', '👎', '–']);
+    expect([0, 1, null].map(myVoteLabel)).toEqual([
       'Deine Stimme: dafür',
       'Deine Stimme: dagegen',
       'Deine Stimme: keine',

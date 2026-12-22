@@ -15,14 +15,18 @@ export function proposalLabel(entry: RankingEntryDto): string {
   return isUnavailable(entry) ? UNAVAILABLE_TEXT : `${entry.gameName} (${entry.gameModeName})`;
 }
 
-/** Text für „Deine Stimme“: `👍` bei 1, `👎` bei -1, `–` ohne Stimme (Annahme 4 in #162). */
+/** Werte von `myVote` aus dem Backend (`VoteDirection`: Up = 0, Down = 1). */
+export const VOTE_UP = 0;
+export const VOTE_DOWN = 1;
+
+/** Text für „Deine Stimme“: `👍` bei {@link VOTE_UP}, `👎` bei {@link VOTE_DOWN}, `–` ohne Stimme (Annahme 4 in #162). */
 export function myVoteText(myVote: number | null): string {
-  return myVote === 1 ? '👍' : myVote === -1 ? '👎' : '–';
+  return myVote === VOTE_UP ? '👍' : myVote === VOTE_DOWN ? '👎' : '–';
 }
 
 /** Vorlesetext für „Deine Stimme“ (Annahme 4 in #162). */
 export function myVoteLabel(myVote: number | null): string {
-  return `Deine Stimme: ${myVote === 1 ? 'dafür' : myVote === -1 ? 'dagegen' : 'keine'}`;
+  return `Deine Stimme: ${myVote === VOTE_UP ? 'dafür' : myVote === VOTE_DOWN ? 'dagegen' : 'keine'}`;
 }
 
 /**
