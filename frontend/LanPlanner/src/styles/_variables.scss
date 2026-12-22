@@ -21,6 +21,10 @@ $danger: #ff7d9c;
 $warning: #ffcb6b;
 $info: #82cfff;
 
+// Fehler an Feldern im selben Rot wie alle anderen Fehler
+$form-invalid-color-dark: $danger;
+$form-invalid-border-color-dark: $danger;
+
 // Schrift auf farbigen Flächen ist dunkel
 $color-contrast-dark: $body-bg-dark;
 $component-active-color: $body-bg-dark;
@@ -38,8 +42,20 @@ $h3-font-size: 2.75rem;
 $h4-font-size: 2rem;
 $h5-font-size: 1.75rem;
 $h6-font-size: 1.5rem;
+// Klassen fs-1 bis fs-6: Größen von Bootstrap, sonst würden sie den größeren Überschriften folgen
+$font-sizes: (
+  1: 2.5rem,
+  2: 2rem,
+  3: 1.75rem,
+  4: 1.5rem,
+  5: 1.25rem,
+  6: 1rem,
+);
 $btn-font-weight: 600;
 $badge-font-weight: 600;
+
+// Abstände: Bootstrap-Standard, nur die Menüpunkte sind breiter
+$navbar-nav-link-padding-x: 0.9rem;
 
 // Formen: Flächen und Badges rund, Knöpfe eckig (Abschrägung in _theme.scss)
 $border-radius: 0.75rem;

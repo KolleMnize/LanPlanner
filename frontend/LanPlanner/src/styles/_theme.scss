@@ -37,7 +37,8 @@ body {
 }
 
 .navbar-nav .nav-link {
-  padding-inline: 0.9rem;
+  // Gleicher Abstand im aufgeklappten Menü auf dem Handy, Bootstrap setzt ihn dort auf 0
+  padding-inline: $navbar-nav-link-padding-x;
 
   &.active {
     @include cut-corners;
