@@ -5,12 +5,13 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
-import { LanPartyDto, UserDto } from '../../api/models';
+import { LanPartyDto, RankingEntryDto, UserDto } from '../../api/models';
 import { CurrentUserService } from '../../core/current-user/current-user.service';
 import { FakeLiveService } from '../../core/live/fake-live.service';
 import { LiveService } from '../../core/live/live.service';
 import { LanPartyDetails } from './lan-party-details';
 import { LeaveLanPartyDialog } from './leave-lan-party-dialog';
+import { ProposeGameModeDialog } from './propose-game-mode-dialog';
 
 const me: UserDto = { id: 'user-me', name: 'Alice', isAdmin: false };
 
@@ -24,6 +25,23 @@ function lanParty(id: string, name: string): LanPartyDto {
     votingIsOpen: true,
     participants: [{ userId: 'user-me', name: 'Alice', isModerator: true }],
     proposedGameModeIds: [],
+  };
+}
+
+function entry(gameModeId: string, gameName: string, gameModeName: string): RankingEntryDto {
+  return {
+    gameModeId,
+    gameName,
+    gameModeName,
+    averageStars: null,
+    ratingCount: 0,
+    isInLibrary: true,
+    score: 0,
+    upVotes: 0,
+    downVotes: 0,
+    vetoCount: 0,
+    myVote: null,
+    vetoedByMe: false,
   };
 }
 
@@ -107,17 +125,39 @@ describe('LanPartyDetails', () => {
     await settle();
   }
 
-  /** Beantwortet den offenen GET für `id` und wartet, bis die Seite neu gezeichnet ist. */
+  /**
+   * Beantwortet den offenen GET für `id` und wartet, bis die Seite neu gezeichnet ist.
+   * Offene GETs der Vorschläge (Ranking) für `id` bekommen `entries`.
+   */
   async function answer(
     id: string,
     body: object | null,
     status = 200,
     statusText = 'OK',
+    entries: RankingEntryDto[] = [],
   ): Promise<HTMLElement> {
     http
       .expectOne({ method: 'GET', url: `/api/lan-parties/${id}` })
       .flush(body, { status, statusText });
+    http
+      .match({ method: 'GET', url: `/api/lan-parties/${id}/ranking` })
+      .forEach((request) => request.flush({ entries }));
     return settle();
+  }
+
+  /** Öffnet `lp1` mit `overrides` und `entries` und liefert die gezeichnete Seite. */
+  async function openReady(
+    overrides: Partial<LanPartyDto> = {},
+    entries: RankingEntryDto[] = [],
+  ): Promise<HTMLElement> {
+    await open('lp1');
+    return answer(
+      'lp1',
+      { lanParty: { ...lanParty('lp1', 'Winter-LAN'), ...overrides } },
+      200,
+      'OK',
+      entries,
+    );
   }
 
   function button(compiled: HTMLElement, text: string): HTMLButtonElement | undefined {
@@ -320,5 +360,119 @@ describe('LanPartyDetails', () => {
       .flush(null, { status: 204, statusText: 'No Content' });
     await settle();
     expect(button(compiled, 'Abstimmung schließen')!.disabled).toBe(false);
+  });
+
+  it('load_LanParty_LoadsProposalsAndShowsList', async () => {
+    const compiled = await openReady({}, [entry('m1', 'Catan', 'Standard')]);
+
+    expect(compiled.querySelector('[data-testid="proposal-label"]')?.textContent?.trim()).toBe(
+      'Catan (Standard)',
+    );
+  });
+
+  it('proposals_LoadFails_ShowsFailedText', async () => {
+    await open('lp1');
+    http.expectOne('/api/lan-parties/lp1').flush({ lanParty: lanParty('lp1', 'Winter-LAN') });
+    http
+      .expectOne('/api/lan-parties/lp1/ranking')
+      .flush({ title: 'LanParty.Unexpected' }, { status: 500, statusText: 'Error' });
+    const compiled = await settle();
+
+    expect(compiled.querySelector('[data-testid="proposals-failed"]')).not.toBeNull();
+  });
+
+  it('proposeButton_VotingOpen_IsShown', async () => {
+    const compiled = await openReady({ votingIsOpen: true });
+
+    expect(compiled.querySelector('[data-testid="propose"]')).not.toBeNull();
+  });
+
+  it('proposeButton_VotingClosed_IsHidden', async () => {
+    const compiled = await openReady({ votingIsOpen: false });
+
+    expect(compiled.querySelector('[data-testid="propose"]')).toBeNull();
+  });
+
+  it('proposeButton_Ended_IsHidden', async () => {
+    const compiled = await openReady({ votingIsOpen: true, isEnded: true });
+
+    expect(compiled.querySelector('[data-testid="propose"]')).toBeNull();
+  });
+
+  it('proposeButton_Click_OpensProposeDialog', async () => {
+    const compiled = await openReady();
+
+    button(compiled, 'Vorschlagen')!.click();
+
+    expect(modal.opened).toEqual([ProposeGameModeDialog]);
+  });
+
+  it('proposeDialog_WhileSending_BlocksDismiss', async () => {
+    const compiled = await openReady();
+    button(compiled, 'Vorschlagen')!.click();
+    const beforeDismiss = modal.options!.beforeDismiss!;
+
+    expect(beforeDismiss()).toBe(true);
+    modal.sending.set(true);
+    expect(beforeDismiss()).toBe(false);
+  });
+
+  it('removeButton_Moderator_IsShown', async () => {
+    const compiled = await openReady({}, [entry('m1', 'Catan', 'Standard')]);
+
+    expect(compiled.querySelector('[data-testid="remove-proposal"]')).not.toBeNull();
+  });
+
+  it('removeButton_NotModerator_IsHidden', async () => {
+    const compiled = await openReady(
+      { participants: [{ userId: 'user-me', name: 'Alice', isModerator: false }] },
+      [entry('m1', 'Catan', 'Standard')],
+    );
+
+    expect(compiled.querySelector('[data-testid="remove-proposal"]')).toBeNull();
+  });
+
+  it('removeButton_VotingClosed_IsHidden', async () => {
+    const compiled = await openReady({ votingIsOpen: false }, [entry('m1', 'Catan', 'Standard')]);
+
+    expect(compiled.querySelector('[data-testid="remove-proposal"]')).toBeNull();
+  });
+
+  it('removeButton_Click_CallsRemoveEndpoint', async () => {
+    const compiled = await openReady({}, [entry('m1', 'Catan', 'Standard')]);
+
+    compiled.querySelector<HTMLButtonElement>('[data-testid="remove-proposal"]')!.click();
+    await settle();
+
+    http
+      .expectOne({ method: 'DELETE', url: '/api/lan-parties/lp1/proposals/m1' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+  });
+
+  it('removeButton_Ended_IsHidden', async () => {
+    const compiled = await openReady({ isEnded: true }, [entry('m1', 'Catan', 'Standard')]);
+
+    expect(compiled.querySelector('[data-testid="remove-proposal"]')).toBeNull();
+  });
+
+  it('proposals_LoadFails_RetryButtonLoadsAgain', async () => {
+    await open('lp1');
+    http.expectOne('/api/lan-parties/lp1').flush({ lanParty: lanParty('lp1', 'Winter-LAN') });
+    http
+      .expectOne('/api/lan-parties/lp1/ranking')
+      .flush({ title: 'LanParty.Unexpected' }, { status: 500, statusText: 'Error' });
+    const compiled = await settle();
+
+    button(compiled, 'Vorschläge erneut laden')!.click();
+    http
+      .expectOne('/api/lan-parties/lp1/ranking')
+      .flush({ entries: [entry('m1', 'Catan', 'Standard')] });
+    const reloaded = await settle();
+
+    expect(reloaded.querySelector('[data-testid="proposals-failed"]')).toBeNull();
+    expect(reloaded.querySelector('[data-testid="proposal-label"]')?.textContent?.trim()).toBe(
+      'Catan (Standard)',
+    );
   });
 });

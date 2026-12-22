@@ -6,17 +6,22 @@ import { map } from 'rxjs';
 import { CurrentUserService } from '../../core/current-user/current-user.service';
 import { LiveService } from '../../core/live/live.service';
 import { LanPartyDetailsView } from './lan-party-details-view';
-import { LanPartyDetailsStore, VotingDirection } from './lan-party-details.store';
+import { isModerator, LanPartyDetailsStore, VotingDirection } from './lan-party-details.store';
+import { LanPartyProposalList } from './lan-party-proposal-list';
+import { LanPartyProposalsStore } from './lan-party-proposals.store';
 import { LeaveLanPartyDialog } from './leave-lan-party-dialog';
+import { ProposeGameModeDialog } from './propose-game-mode-dialog';
 
 /**
  * Seite „Veranstaltungsdetails“ (`veranstaltungen/:id`). Solange sie offen ist, ist der Client in der
- * Hub-Gruppe der Veranstaltung; der Store lädt bei `LanPartyChanged` von selbst neu (A7, A21).
+ * Hub-Gruppe der Veranstaltung; beide Stores laden bei `LanPartyChanged` von selbst neu (A7, A21).
+ * Unter den Details stehen die Vorschläge (S16): vorschlagen bei offener Abstimmung, entfernen nur für
+ * Moderatoren (A20).
  */
 @Component({
   selector: 'app-lan-party-details',
-  imports: [LanPartyDetailsView, RouterLink],
-  providers: [LanPartyDetailsStore],
+  imports: [LanPartyDetailsView, LanPartyProposalList, RouterLink],
+  providers: [LanPartyDetailsStore, LanPartyProposalsStore],
   template: `
     <div class="d-flex justify-content-between align-items-center mb-3">
       <a routerLink="/veranstaltungen">Zurück zu den Veranstaltungen</a>
@@ -54,6 +59,46 @@ import { LeaveLanPartyDialog } from './leave-lan-party-dialog';
             [votingSending]="votingSending()"
             (toggleVoting)="toggleVoting($event)"
           />
+          <section class="mt-4" aria-labelledby="proposals-heading">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h2 id="proposals-heading" class="h5 mb-0">Vorschläge</h2>
+              @if (canPropose()) {
+                <button
+                  type="button"
+                  class="btn btn-primary"
+                  data-testid="propose"
+                  (click)="openPropose()"
+                >
+                  Vorschlagen
+                </button>
+              }
+            </div>
+            @switch (proposals().kind) {
+              @case ('loading') {
+                <div class="d-flex justify-content-center py-3">
+                  <div class="spinner-border spinner-border-sm" role="status">
+                    <span class="visually-hidden">Vorschläge laden …</span>
+                  </div>
+                </div>
+              }
+              @case ('failed') {
+                <div class="alert alert-danger" role="alert" data-testid="proposals-failed">
+                  <p>Die Vorschläge konnten nicht geladen werden.</p>
+                  <button type="button" class="btn btn-outline-light" (click)="retryProposals()">
+                    Vorschläge erneut laden
+                  </button>
+                </div>
+              }
+              @case ('ready') {
+                <app-lan-party-proposal-list
+                  [entries]="proposalEntries()"
+                  [canRemove]="canRemoveProposals()"
+                  [removingId]="removingId()"
+                  (remove)="removeProposal($event)"
+                />
+              }
+            }
+          </section>
         }
       }
     }
@@ -61,6 +106,7 @@ import { LeaveLanPartyDialog } from './leave-lan-party-dialog';
 })
 export class LanPartyDetails {
   private readonly store = inject(LanPartyDetailsStore);
+  private readonly proposalsStore = inject(LanPartyProposalsStore);
   private readonly live = inject(LiveService);
   private readonly currentUser = inject(CurrentUserService);
   private readonly router = inject(Router);
@@ -73,6 +119,8 @@ export class LanPartyDetails {
 
   protected readonly state = this.store.state;
   protected readonly votingSending = this.store.votingSending;
+  protected readonly proposals = this.proposalsStore.state;
+  protected readonly removingId = this.proposalsStore.removingId;
   /** Eigene Id aus `/me`. Die Shell zeigt Features nur bei `ready`, `null` kommt hier nicht vor. */
   protected readonly myUserId = computed(() => this.currentUser.user()?.id ?? null);
 
@@ -93,8 +141,28 @@ export class LanPartyDetails {
     return state.kind === 'ready' ? state.lanParty : null;
   });
 
+  protected readonly proposalEntries = computed(() => {
+    const proposals = this.proposals();
+    return proposals.kind === 'ready' ? proposals.entries : [];
+  });
+
+  /** Vorschlagen geht nur bei offener Abstimmung einer laufenden Veranstaltung (Annahme 3 in #160). */
+  protected readonly canPropose = computed(() => {
+    const lanParty = this.readyLanParty();
+    return lanParty !== null && lanParty.votingIsOpen && !lanParty.isEnded;
+  });
+
+  /** Entfernen wie {@link canPropose}, dazu nur für Moderatoren (A20). */
+  protected readonly canRemoveProposals = computed(() => {
+    const lanParty = this.readyLanParty();
+    const me = this.myUserId();
+    return this.canPropose() && lanParty !== null && me !== null && isModerator(lanParty, me);
+  });
+
   protected retry(): void {
-    void this.store.load(this.lanPartyId());
+    const lanPartyId = this.lanPartyId();
+    void this.store.load(lanPartyId);
+    void this.proposalsStore.load(lanPartyId);
   }
 
   /**
@@ -118,6 +186,32 @@ export class LanPartyDetails {
     );
   }
 
+  protected retryProposals(): void {
+    void this.proposalsStore.load(this.lanPartyId());
+  }
+
+  /**
+   * Öffnet „Spielmodus vorschlagen“ mit dem Injector der Seite, damit der Dialog ihre Stores bekommt.
+   * Während gesendet wird, lässt er sich nicht per Esc oder Hintergrund schließen. Den neuen Vorschlag
+   * bringt `LanPartyChanged` (A7), deshalb ist das Ergebnis egal.
+   */
+  protected openPropose(): void {
+    const ref: NgbModalRef = this.modal.open(ProposeGameModeDialog, {
+      injector: this.injector,
+      ariaLabelledBy: 'propose-game-mode-dialog-title',
+      beforeDismiss: () => !(ref.componentInstance as ProposeGameModeDialog).sending(),
+    });
+    ref.result.then(
+      () => undefined,
+      () => undefined,
+    );
+  }
+
+  /** Entfernt einen Vorschlag ohne Bestätigung (Entscheidung 3 in #160). Neu lädt `LanPartyChanged` (A7). */
+  protected removeProposal(gameModeId: string): void {
+    void this.proposalsStore.remove(gameModeId);
+  }
+
   /** Öffnet oder schließt die Abstimmung. Den neuen Status bringt `LanPartyChanged` (A7). */
   protected toggleVoting(direction: VotingDirection): void {
     void (direction === 'open' ? this.store.openVoting() : this.store.closeVoting());
@@ -125,6 +219,7 @@ export class LanPartyDetails {
 
   private async joinThenLoad(lanPartyId: string): Promise<void> {
     await this.live.joinLanParty(lanPartyId);
-    await this.store.load(lanPartyId);
+    // Beide Anfragen gleichzeitig; jeder Store behandelt seine Fehler selbst.
+    await Promise.all([this.store.load(lanPartyId), this.proposalsStore.load(lanPartyId)]);
   }
 }

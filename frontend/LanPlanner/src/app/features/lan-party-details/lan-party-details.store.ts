@@ -26,6 +26,13 @@ export const LAST_MODERATOR_TEXT =
 /** Toast, wenn die Veranstaltung schon beendet ist (`LanParty.Ended`, Annahme 3 in #155). */
 export const ENDED_TEXT = 'Die Veranstaltung ist beendet. Verlassen geht nicht mehr.';
 
+/** `true`, wenn `userId` in `lanParty` Moderator ist (A20). */
+export function isModerator(lanParty: LanPartyDto, userId: string): boolean {
+  return lanParty.participants.some(
+    (participant) => participant.userId === userId && participant.isModerator,
+  );
+}
+
 /** Richtung beim Umschalten der Abstimmung. */
 export type VotingDirection = 'open' | 'close';
 

@@ -1,7 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 import { LanPartyDto } from '../../api/models';
 import { formatDate } from '../../core/dates/format-date';
-import { VotingDirection } from './lan-party-details.store';
+import { isModerator, VotingDirection } from './lan-party-details.store';
 
 /**
  * Details einer Veranstaltung: Name, Zeitraum, Status und Teilnehmer. Zeigt nur an und lädt nicht.
@@ -84,11 +84,7 @@ export class LanPartyDetailsView {
 
   /** Eigener Eintrag ist Moderator und die Veranstaltung läuft noch. */
   protected readonly canModerate = computed(
-    () =>
-      !this.lanParty().isEnded &&
-      this.lanParty().participants.some(
-        (participant) => participant.userId === this.currentUserId() && participant.isModerator,
-      ),
+    () => !this.lanParty().isEnded && isModerator(this.lanParty(), this.currentUserId()),
   );
 
   protected readonly period = computed(
