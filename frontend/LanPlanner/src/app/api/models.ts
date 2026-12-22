@@ -23,6 +23,7 @@ export type { GetLanPartyQueryResult } from './models/get-lan-party-query-result
 export type { GetLanPartyRankingQueryResult } from './models/get-lan-party-ranking-query-result';
 export type { LanPartyDto } from './models/lan-party-dto';
 export type { LanPartyListItemDto } from './models/lan-party-list-item-dto';
+export type { OwnerDto } from './models/owner-dto';
 export type { ParticipantDto } from './models/participant-dto';
 export type { RankingEntryDto } from './models/ranking-entry-dto';
 export type { RateGameRequest } from './models/rate-game-request';

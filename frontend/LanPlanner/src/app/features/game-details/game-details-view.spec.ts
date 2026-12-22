@@ -58,9 +58,9 @@ describe('GameDetailsView', () => {
     const compiled = await render(
       game({
         ratings: [
-          { userId: OTHER, stars: 4 },
-          { userId: 'user-third', stars: 5 },
-          { userId: 'user-fourth', stars: 4 },
+          { userId: OTHER, userName: 'Ben', stars: 4 },
+          { userId: 'user-third', userName: 'Cleo', stars: 5 },
+          { userId: 'user-fourth', userName: 'Dan', stars: 4 },
         ],
       }),
     );
@@ -80,8 +80,8 @@ describe('GameDetailsView', () => {
     const compiled = await render(
       game({
         ratings: [
-          { userId: OTHER, stars: 2 },
-          { userId: ME, stars: 5 },
+          { userId: OTHER, userName: 'Ben', stars: 2 },
+          { userId: ME, userName: 'Anna', stars: 5 },
         ],
       }),
     );
@@ -90,26 +90,35 @@ describe('GameDetailsView', () => {
   });
 
   it('render_MyRatingOneStar_ShowsSingular', async () => {
-    const compiled = await render(game({ ratings: [{ userId: ME, stars: 1 }] }));
+    const compiled = await render(game({ ratings: [{ userId: ME, userName: 'Anna', stars: 1 }] }));
 
     expect(text(compiled, 'my-rating')).toBe('1 Stern');
   });
 
   it('render_NoMyRating_ShowsHint', async () => {
-    const compiled = await render(game({ ratings: [{ userId: OTHER, stars: 3 }] }));
+    const compiled = await render(
+      game({ ratings: [{ userId: OTHER, userName: 'Ben', stars: 3 }] }),
+    );
 
     expect(text(compiled, 'my-rating')).toBe('Du hast noch nicht bewertet.');
   });
 
   it('render_OwnedByMe_ShowsBadge', async () => {
-    const compiled = await render(game({ owners: [OTHER, ME] }));
+    const compiled = await render(
+      game({
+        owners: [
+          { userId: OTHER, name: 'Ben' },
+          { userId: ME, name: 'Anna' },
+        ],
+      }),
+    );
 
     expect(compiled.querySelector('[data-testid="owned-badge"]')).not.toBeNull();
     expect(text(compiled, 'owner-count')).toBe('2');
   });
 
   it('render_OwnedOnlyByOthers_ShowsNoBadge', async () => {
-    const compiled = await render(game({ owners: [OTHER] }));
+    const compiled = await render(game({ owners: [{ userId: OTHER, name: 'Ben' }] }));
 
     expect(compiled.querySelector('[data-testid="owned-badge"]')).toBeNull();
     expect(text(compiled, 'owner-count')).toBe('1');

@@ -88,5 +88,7 @@ export class GameDetailsView {
     () => this.game().ratings.find((rating) => rating.userId === this.myUserId())?.stars ?? null,
   );
 
-  protected readonly isOwnedByMe = computed(() => this.game().owners.includes(this.myUserId()));
+  protected readonly isOwnedByMe = computed(() =>
+    this.game().owners.some((owner) => owner.userId === this.myUserId()),
+  );
 }

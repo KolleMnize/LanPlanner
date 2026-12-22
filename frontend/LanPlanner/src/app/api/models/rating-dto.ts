@@ -4,4 +4,5 @@
 export interface RatingDto {
   stars: number;
   userId: string;
+  userName: string;
 }
