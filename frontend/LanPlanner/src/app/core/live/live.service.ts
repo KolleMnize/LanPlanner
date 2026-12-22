@@ -6,7 +6,10 @@ import { LiveRetryPolicy } from './live-retry-policy';
 export const LIVE_HUB_URL = '/api/hubs/live';
 
 /** Der Teil der `HubConnection`, den `LiveService` braucht. Tests setzen hier einen Fake ein. */
-export type LiveConnection = Pick<HubConnection, 'on' | 'onreconnected' | 'onclose' | 'start'>;
+export type LiveConnection = Pick<
+  HubConnection,
+  'on' | 'onreconnected' | 'onclose' | 'start' | 'invoke'
+>;
 
 /** Baut die Verbindung zum Hub. Tests ersetzen das Token durch eine Fake-Verbindung. */
 export const LIVE_CONNECTION_FACTORY = new InjectionToken<() => LiveConnection>(
@@ -31,7 +34,14 @@ export class LiveService {
   private readonly createConnection = inject(LIVE_CONNECTION_FACTORY);
   private readonly retryPolicy = new LiveRetryPolicy();
   private readonly catalogChangedHandlers = new Set<(gameId: string) => void>();
+  private readonly lanPartyChangedHandlers = new Set<(lanPartyId: string) => void>();
   private readonly reconnectedHandlers = new Set<() => void>();
+  /**
+   * Hub-Gruppen der Veranstaltungen, denen der Client beigetreten ist. Gruppen hängen auf dem Server
+   * an der `ConnectionId`; nach einem Neuaufbau tritt der Service ihnen darum selbst wieder bei (F27).
+   */
+  private readonly lanPartyGroups = new Set<string>();
+  private connection: LiveConnection | null = null;
   private started: Promise<void> | null = null;
   /** Läuft gerade eine Startschleife? Verhindert zwei parallele Schleifen nach `onclose`. */
   private starting = false;
@@ -52,6 +62,34 @@ export class LiveService {
   }
 
   /** @returns Funktion zum Abmelden */
+  onLanPartyChanged(handler: (lanPartyId: string) => void): () => void {
+    this.lanPartyChangedHandlers.add(handler);
+    return () => this.lanPartyChangedHandlers.delete(handler);
+  }
+
+  /** Merkt sich die Gruppe und tritt ihr bei, sobald die Verbindung steht. Fehler nur in der Konsole. */
+  async joinLanParty(lanPartyId: string): Promise<void> {
+    this.lanPartyGroups.add(lanPartyId);
+    await this.start();
+    // Wurde die Gruppe verlassen, während die Verbindung noch startete, nicht mehr beitreten.
+    if (this.lanPartyGroups.has(lanPartyId)) {
+      await this.invokeLogged('JoinLanParty', lanPartyId);
+    }
+  }
+
+  /**
+   * Vergisst die Gruppe und verlässt sie am Hub (A21). Fehler nur in der Konsole.
+   * Für eine Gruppe, die nicht gemerkt ist, tut er nichts; ein zweiter Aufruf ist also harmlos.
+   */
+  async leaveLanParty(lanPartyId: string): Promise<void> {
+    if (!this.lanPartyGroups.delete(lanPartyId)) {
+      return;
+    }
+    await this.start();
+    await this.invokeLogged('LeaveLanParty', lanPartyId);
+  }
+
+  /** @returns Funktion zum Abmelden */
   onReconnected(handler: () => void): () => void {
     this.reconnectedHandlers.add(handler);
     return () => this.reconnectedHandlers.delete(handler);
@@ -59,16 +97,20 @@ export class LiveService {
 
   private async connect(): Promise<void> {
     const connection = this.createConnection();
+    this.connection = connection;
     connection.on('CatalogChanged', (gameId: string) =>
       this.catalogChangedHandlers.forEach((handler) => handler(gameId)),
     );
-    connection.onreconnected(() => this.notifyReconnected());
+    connection.on('LanPartyChanged', (lanPartyId: string) =>
+      this.lanPartyChangedHandlers.forEach((handler) => handler(lanPartyId)),
+    );
+    connection.onreconnected(() => void this.rejoinThenNotify());
     // `onclose` feuert, wenn die Verbindung endgültig zu ist und das automatische Reconnect nicht greift
     // (z. B. Server schließt ohne `allowReconnect`). Dann selbst neu starten, ohne aufzugeben (Entscheidung 2).
     connection.onclose((error) => {
       console.error('Live-Verbindung wurde geschlossen.', error);
       if (!this.starting) {
-        void this.startWithRetry(connection).then(() => this.notifyReconnected());
+        void this.startWithRetry(connection).then(() => this.rejoinThenNotify());
       }
     });
 
@@ -91,6 +133,26 @@ export class LiveService {
       }
     } finally {
       this.starting = false;
+    }
+  }
+
+  /**
+   * Tritt nach einem Neuaufbau jeder gemerkten Gruppe wieder bei, nacheinander, und benachrichtigt erst danach
+   * die Abonnenten. So kommt ein Signal, das nach ihrem Neuladen ausgelöst wird, sicher an (F27).
+   */
+  private async rejoinThenNotify(): Promise<void> {
+    for (const lanPartyId of [...this.lanPartyGroups]) {
+      await this.invokeLogged('JoinLanParty', lanPartyId);
+    }
+    this.notifyReconnected();
+  }
+
+  /** Ruft eine Methode am Hub auf. Fehler landen nur in der Konsole (Annahme 4 in #140). */
+  private async invokeLogged(methodName: string, lanPartyId: string): Promise<void> {
+    try {
+      await this.connection?.invoke(methodName, lanPartyId);
+    } catch (error) {
+      console.error(`Live-Aufruf ${methodName} ist gescheitert.`, error);
     }
   }
 
