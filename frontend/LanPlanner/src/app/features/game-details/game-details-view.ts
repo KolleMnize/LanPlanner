@@ -2,6 +2,7 @@ import { Component, computed, effect, input, output, untracked, viewChild } from
 import { NgbRating } from '@ng-bootstrap/ng-bootstrap';
 import { GameDto } from '../../api/models';
 import { formatStars } from '../catalog/catalog-table';
+import { StarDistribution } from './star-distribution';
 
 /** Eigene Sterne in `game`, `null` ohne eigene Bewertung. */
 export function myStarsOf(game: GameDto, myUserId: string): number | null {
@@ -15,12 +16,12 @@ export function starsValueText(current: number, max: number): string {
 
 /**
  * Details eines Spiels: Modi, Bewertungen, Besitzer. Zeigt nur an und lädt nicht.
- * Ohne Namen (S6 kommt nach dem MVP): eigene Einträge werden über `myUserId` erkannt.
+ * Zeigt keine Namen von Bewertern und Besitzern (#171). Eigene Einträge werden über `myUserId` erkannt.
  * Projizierter Inhalt erscheint direkt unter der Modus-Tabelle.
  */
 @Component({
   selector: 'app-game-details-view',
-  imports: [NgbRating],
+  imports: [NgbRating, StarDistribution],
   template: `
     <h1 class="h3 mb-3">
       {{ game().name }}
@@ -62,6 +63,8 @@ export function starsValueText(current: number, max: number): string {
         <dd class="col-sm-8" data-testid="stars">{{ formatStars(averageStars()) }}</dd>
         <dt class="col-sm-4">Anzahl</dt>
         <dd class="col-sm-8" data-testid="rating-count">{{ game().ratings.length }}</dd>
+        <dt class="col-sm-4">Verteilung</dt>
+        <dd class="col-sm-8"><app-star-distribution [ratings]="game().ratings" /></dd>
         <dt class="col-sm-4">Deine Bewertung</dt>
         <dd class="col-sm-8 d-flex flex-wrap align-items-center gap-2">
           <ngb-rating
@@ -96,7 +99,30 @@ export function starsValueText(current: number, max: number): string {
       <h2 id="owners-heading" class="h5">Besitzer</h2>
       <dl class="row mb-0">
         <dt class="col-sm-4">Anzahl</dt>
-        <dd class="col-sm-8" data-testid="owner-count">{{ game().owners.length }}</dd>
+        <dd class="col-sm-8 d-flex flex-wrap align-items-center gap-2">
+          <span data-testid="owner-count">{{ game().owners.length }}</span>
+          @if (isOwnedByMe()) {
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary"
+              data-testid="withdraw-ownership"
+              [disabled]="ownershipBusy()"
+              (click)="withdrawOwnership.emit()"
+            >
+              Besitze ich nicht mehr
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-primary"
+              data-testid="report-ownership"
+              [disabled]="ownershipBusy()"
+              (click)="reportOwnership.emit()"
+            >
+              Besitze ich
+            </button>
+          }
+        </dd>
       </dl>
     </section>
   `,
@@ -110,6 +136,12 @@ export class GameDetailsView {
   readonly rate = output<number>();
   /** Gamer will seine Bewertung entfernen. */
   readonly removeRating = output<void>();
+  /** `true`, solange ein Aufruf zum eigenen Besitz läuft: Der Knopf bei „Besitzer“ ist gesperrt. */
+  readonly ownershipBusy = input(false);
+  /** Gamer gibt an, dass er das Spiel besitzt. */
+  readonly reportOwnership = output<void>();
+  /** Gamer gibt an, dass er das Spiel nicht mehr besitzt. */
+  readonly withdrawOwnership = output<void>();
 
   protected readonly formatStars = formatStars;
   protected readonly starsValueText = starsValueText;

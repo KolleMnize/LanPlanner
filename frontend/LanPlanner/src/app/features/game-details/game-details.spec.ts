@@ -217,4 +217,28 @@ describe('GameDetails', () => {
       .expectOne({ method: 'DELETE', url: '/api/games/g1/my-rating' })
       .flush(null, { status: 204, statusText: 'No Content' });
   });
+
+  it('reportOwnership_CallsStore', async () => {
+    await harness.navigateByUrl('/katalog/g1');
+    const compiled = await answer('g1', { game: game('g1', 'Catan') });
+
+    (compiled.querySelector('[data-testid="report-ownership"]') as HTMLButtonElement).click();
+
+    http
+      .expectOne({ method: 'PUT', url: '/api/games/g1/my-ownership' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('withdrawOwnership_CallsStore', async () => {
+    await harness.navigateByUrl('/katalog/g1');
+    const compiled = await answer('g1', {
+      game: { ...game('g1', 'Catan'), owners: [{ userId: me.id, name: me.name }] },
+    });
+
+    (compiled.querySelector('[data-testid="withdraw-ownership"]') as HTMLButtonElement).click();
+
+    http
+      .expectOne({ method: 'DELETE', url: '/api/games/g1/my-ownership' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+  });
 });
