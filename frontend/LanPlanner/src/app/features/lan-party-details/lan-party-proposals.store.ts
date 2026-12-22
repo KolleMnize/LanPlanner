@@ -71,7 +71,8 @@ export class LanPartyProposalsStore {
   /**
    * Lädt die Vorschläge der Veranstaltung `lanPartyId`. Sind schon Daten da, lädt er still neu:
    * kein Ladezustand, und bei einem Fehler bleiben die alten Daten stehen.
-   * 404 und 403 ergeben `failed` ohne Toast, weil die Detailseite diese Fälle schon anzeigt.
+   * 404 und 403 `LanParty.NotAParticipant` ergeben `failed` ohne Toast, weil die Detailseite diese Fälle
+   * schon anzeigt (gleiche Prüfung wie in `LanPartyDetailsStore`).
    * Andere Fehler erscheinen als Toast.
    */
   async load(lanPartyId: string): Promise<void> {
@@ -92,7 +93,10 @@ export class LanPartyProposalsStore {
         return;
       }
       const problem = readProblem(error);
-      if (problem.status === 404 || problem.status === 403) {
+      if (
+        problem.status === 404 ||
+        (problem.status === 403 && problem.code === 'LanParty.NotAParticipant')
+      ) {
         this._state.set({ kind: 'failed' });
         return;
       }

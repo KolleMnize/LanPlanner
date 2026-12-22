@@ -167,6 +167,19 @@ describe('LanPartyProposalsStore', () => {
     expect(errors.messages()).toEqual([]);
   });
 
+  it('load_ForbiddenOtherCode_ShowsToast', async () => {
+    await answer(
+      store.load('lp1'),
+      'lp1',
+      { title: 'LanParty.Other', detail: 'Verboten.' },
+      403,
+      'Forbidden',
+    );
+
+    expect(store.state()).toEqual({ kind: 'failed' });
+    expect(toastTexts()).toEqual(['Verboten.']);
+  });
+
   it('load_NotFound_FailsWithoutToast', async () => {
     await answer(store.load('lp1'), 'lp1', { title: 'LanParty.NotFound' }, 404, 'Not Found');
 

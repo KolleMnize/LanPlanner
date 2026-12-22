@@ -449,4 +449,30 @@ describe('LanPartyDetails', () => {
       .flush(null, { status: 204, statusText: 'No Content' });
     await settle();
   });
+
+  it('removeButton_Ended_IsHidden', async () => {
+    const compiled = await openReady({ isEnded: true }, [entry('m1', 'Catan', 'Standard')]);
+
+    expect(compiled.querySelector('[data-testid="remove-proposal"]')).toBeNull();
+  });
+
+  it('proposals_LoadFails_RetryButtonLoadsAgain', async () => {
+    await open('lp1');
+    http.expectOne('/api/lan-parties/lp1').flush({ lanParty: lanParty('lp1', 'Winter-LAN') });
+    http
+      .expectOne('/api/lan-parties/lp1/ranking')
+      .flush({ title: 'LanParty.Unexpected' }, { status: 500, statusText: 'Error' });
+    const compiled = await settle();
+
+    button(compiled, 'Vorschläge erneut laden')!.click();
+    http
+      .expectOne('/api/lan-parties/lp1/ranking')
+      .flush({ entries: [entry('m1', 'Catan', 'Standard')] });
+    const reloaded = await settle();
+
+    expect(reloaded.querySelector('[data-testid="proposals-failed"]')).toBeNull();
+    expect(reloaded.querySelector('[data-testid="proposal-label"]')?.textContent?.trim()).toBe(
+      'Catan (Standard)',
+    );
+  });
 });

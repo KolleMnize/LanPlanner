@@ -82,9 +82,12 @@ import { ProposeGameModeDialog } from './propose-game-mode-dialog';
                 </div>
               }
               @case ('failed') {
-                <p class="text-danger" data-testid="proposals-failed">
-                  Die Vorschläge konnten nicht geladen werden.
-                </p>
+                <div class="alert alert-danger" role="alert" data-testid="proposals-failed">
+                  <p>Die Vorschläge konnten nicht geladen werden.</p>
+                  <button type="button" class="btn btn-outline-light" (click)="retryProposals()">
+                    Vorschläge erneut laden
+                  </button>
+                </div>
               }
               @case ('ready') {
                 <app-lan-party-proposal-list
@@ -181,6 +184,10 @@ export class LanPartyDetails {
       },
       () => undefined,
     );
+  }
+
+  protected retryProposals(): void {
+    void this.proposalsStore.load(this.lanPartyId());
   }
 
   /**
