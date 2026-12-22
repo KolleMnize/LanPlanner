@@ -1,0 +1,51 @@
+// Alle Werte des Themes (docs/design.md). Feste Farbwerte stehen nur in dieser Datei.
+// Muss vor Bootstrap stehen: Dessen Variablen gelten nur, wenn sie noch keinen Wert haben.
+
+// Dunkle Flächen, von hinten nach vorn
+$body-bg-dark: #121214;
+$body-tertiary-bg-dark: #1c1c20;
+$body-secondary-bg-dark: #29292f;
+$border-color-dark: #3a3a43;
+
+// Text
+$body-color-dark: #e4e6ec;
+$body-secondary-color-dark: #9c9ca8;
+$link-color-dark: #d9afff;
+$link-hover-color-dark: #ecd6ff;
+
+// Akzent und Farben mit Bedeutung
+$primary: #c98bff;
+$secondary: #9c9ca8;
+$success: #6fdca8;
+$danger: #ff7d9c;
+$warning: #ffcb6b;
+$info: #82cfff;
+
+// Schrift auf farbigen Flächen ist dunkel
+$color-contrast-dark: $body-bg-dark;
+$component-active-color: $body-bg-dark;
+
+// Fokus per Tastatur: kräftiger als Bootstraps 0.25, damit der Schein auf Schwarz auffällt
+$focus-ring-opacity: 0.75;
+
+// Schriften
+$font-family-sans-serif: 'Instrument Sans', system-ui, sans-serif;
+$headings-font-family: 'Jersey 15', system-ui, sans-serif;
+$headings-font-weight: 400; // Jersey 15 gibt es nur in 400
+$h1-font-size: 3.25rem;
+$h2-font-size: 3rem;
+$h3-font-size: 2.75rem;
+$h4-font-size: 2rem;
+$h5-font-size: 1.75rem;
+$h6-font-size: 1.5rem;
+$btn-font-weight: 600;
+$badge-font-weight: 600;
+
+// Formen: Flächen und Badges rund, Knöpfe eckig (Abschrägung in _theme.scss)
+$border-radius: 0.75rem;
+$border-radius-sm: 0.5rem;
+$border-radius-lg: 1rem;
+$badge-border-radius: 50rem;
+$btn-border-radius: 0;
+$btn-border-radius-sm: 0;
+$btn-border-radius-lg: 0;
