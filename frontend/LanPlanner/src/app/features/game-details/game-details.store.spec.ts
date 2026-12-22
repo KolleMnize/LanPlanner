@@ -395,6 +395,37 @@ describe('GameDetailsStore', () => {
       expect(store.ratingBusy()).toBe(true);
     });
 
+    it('rate_ReloadedWhileSending_ClearsBusyWithResponse', async () => {
+      const done = store.rate(null, 4);
+      // Das Backend meldet `CatalogChanged`, bevor es antwortet. Hier ist sogar das Neuladen vorher fertig.
+      live.emitCatalogChanged('g1');
+      await answer(Promise.resolve(), 'g1', { game: game('g1', 'Catan') });
+      await Promise.resolve();
+      expect(store.ratingBusy()).toBe(true);
+
+      http
+        .expectOne({ method: 'POST', url: ratingUrl })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await done;
+
+      expect(store.ratingBusy()).toBe(false);
+    });
+
+    it('rate_SignalBeforeResponse_ClearsBusyAfterReload', async () => {
+      const done = store.rate(null, 4);
+      live.emitCatalogChanged('g1');
+      http
+        .expectOne({ method: 'POST', url: ratingUrl })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await done;
+      expect(store.ratingBusy()).toBe(true);
+
+      await answer(Promise.resolve(), 'g1', { game: game('g1', 'Catan') });
+      await Promise.resolve();
+
+      expect(store.ratingBusy()).toBe(false);
+    });
+
     it('removeRating_CallsRemoveGameRating', async () => {
       const done = store.removeRating();
       http.expectOne({ method: 'DELETE', url: ratingUrl }).flush(null, {
@@ -525,6 +556,37 @@ describe('GameDetailsStore', () => {
       await answer(olderLoad, 'g1', { game: game('g1', 'Catan') });
 
       expect(store.ownershipBusy()).toBe(true);
+    });
+
+    it('reportOwnership_ReloadedWhileSending_ClearsBusyWithResponse', async () => {
+      const done = store.reportOwnership();
+      // Das Backend meldet `CatalogChanged`, bevor es antwortet. Hier ist sogar das Neuladen vorher fertig.
+      live.emitCatalogChanged('g1');
+      await answer(Promise.resolve(), 'g1', { game: game('g1', 'Catan') });
+      await Promise.resolve();
+      expect(store.ownershipBusy()).toBe(true);
+
+      http
+        .expectOne({ method: 'PUT', url: ownershipUrl })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await done;
+
+      expect(store.ownershipBusy()).toBe(false);
+    });
+
+    it('reportOwnership_SignalBeforeResponse_ClearsBusyAfterReload', async () => {
+      const done = store.reportOwnership();
+      live.emitCatalogChanged('g1');
+      http
+        .expectOne({ method: 'PUT', url: ownershipUrl })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await done;
+      expect(store.ownershipBusy()).toBe(true);
+
+      await answer(Promise.resolve(), 'g1', { game: game('g1', 'Catan') });
+      await Promise.resolve();
+
+      expect(store.ownershipBusy()).toBe(false);
     });
 
     it('withdrawOwnership_CallsWithdrawGameOwnership', async () => {

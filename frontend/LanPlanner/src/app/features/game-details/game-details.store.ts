@@ -42,12 +42,13 @@ export type GameDetailsState =
 /** Sperre für eine Art von Aufruf (Bewertung oder Besitz), siehe `runLocked`. */
 interface ReloadLock {
   readonly busy: WritableSignal<boolean>;
+  /** Läuft der Aufruf noch? */
+  sending: boolean;
   /**
-   * Nummer der Anfrage, die bei Ende des Aufrufs zuletzt gestartet war. `busy` endet erst,
-   * wenn eine spätere Anfrage fertig ist: erst dann stimmt der eigene Eintrag in `state` wieder (#168).
-   * `null`, solange nichts auf ein Neuladen wartet.
+   * Nummer der Anfrage, die zuletzt gestartet war, als der Aufruf begann (bei einem Fehler: als er endete).
+   * `busy` endet erst, wenn eine spätere Anfrage fertig ist: erst dann stimmt der eigene Eintrag in `state` (#168).
    */
-  lockedAfter: number | null;
+  lockedAfter: number;
 }
 
 /**
@@ -60,12 +61,18 @@ export class GameDetailsStore {
   private readonly errors = inject(ErrorService);
   private readonly _state = signal<GameDetailsState>({ kind: 'loading' });
   /** Bewertung und Besitz sperren sich nicht gegenseitig (#171). */
-  private readonly ratingLock: ReloadLock = { busy: signal(false), lockedAfter: null };
-  private readonly ownershipLock: ReloadLock = { busy: signal(false), lockedAfter: null };
+  private readonly ratingLock: ReloadLock = { busy: signal(false), sending: false, lockedAfter: 0 };
+  private readonly ownershipLock: ReloadLock = {
+    busy: signal(false),
+    sending: false,
+    lockedAfter: 0,
+  };
   /** Id des Spiels, das zuletzt geladen wurde. Nur für dieses Spiel zählen Live-Signale. */
   private gameId: string | null = null;
   /** Nummer der jüngsten Anfrage. Ältere Antworten werden verworfen, damit nie veraltete Daten gewinnen. */
   private latestRequest = 0;
+  /** Nummer der letzten fertigen Anfrage, deren Antwort nicht verworfen wurde. */
+  private latestFinished = 0;
 
   readonly state = this._state.asReadonly();
   /** `true` ab einem Aufruf zur eigenen Bewertung, bis das Spiel danach neu geladen ist. */
@@ -124,8 +131,9 @@ export class GameDetailsStore {
       }
     } finally {
       if (request === this.latestRequest) {
-        this.releaseLock(this.ratingLock, request);
-        this.releaseLock(this.ownershipLock, request);
+        this.latestFinished = request;
+        this.releaseLock(this.ratingLock);
+        this.releaseLock(this.ownershipLock);
       }
     }
   }
@@ -203,9 +211,11 @@ export class GameDetailsStore {
   }
 
   /**
-   * Führt `call` aus und setzt `lock.busy`. Die Sperre endet erst mit dem nächsten Neuladen, das danach
-   * startet: bei Erfolg über `CatalogChanged` (A7) oder nach einem Reconnect, bei einem Fehler über das
-   * eigene Neuladen nach dem Toast. So kann kein zweiter Klick mit veraltetem eigenem Eintrag losgehen.
+   * Führt `call` aus und setzt `lock.busy`. Die Sperre endet, wenn die Antwort da ist und ein Neuladen fertig
+   * ist, das nach Beginn des Aufrufs gestartet wurde. Bei Erfolg kommt es über `CatalogChanged` (A7) oder einen
+   * Reconnect. Das Backend meldet `CatalogChanged` vor der Antwort, darum zählt schon der Beginn des Aufrufs.
+   * Bei einem Fehler zählt nur das eigene Neuladen nach dem Toast.
+   * So kann kein zweiter Klick mit veraltetem eigenem Eintrag losgehen.
    */
   private async runLocked(
     lock: ReloadLock,
@@ -213,22 +223,27 @@ export class GameDetailsStore {
     call: () => Promise<unknown>,
   ): Promise<boolean> {
     lock.busy.set(true);
+    lock.sending = true;
+    lock.lockedAfter = this.latestRequest;
     try {
       await call();
-      lock.lockedAfter = this.latestRequest;
+      lock.sending = false;
+      this.releaseLock(lock);
       return true;
     } catch (error) {
       this.errors.show(withOwnText(readProblem(error)));
+      lock.sending = false;
       lock.lockedAfter = this.latestRequest;
       void this.load(gameId);
       return false;
     }
   }
 
-  /** Hebt `lock` auf, wenn `request` nach dem Ende des gesperrten Aufrufs gestartet wurde. */
-  private releaseLock(lock: ReloadLock, request: number): void {
-    if (lock.lockedAfter !== null && request > lock.lockedAfter) {
-      lock.lockedAfter = null;
+  /** Hebt `lock` auf, wenn der Aufruf beendet und das jüngste Neuladen nach `lockedAfter` fertig ist. */
+  private releaseLock(lock: ReloadLock): void {
+    const reloaded =
+      this.latestFinished === this.latestRequest && this.latestFinished > lock.lockedAfter;
+    if (!lock.sending && reloaded) {
       lock.busy.set(false);
     }
   }
