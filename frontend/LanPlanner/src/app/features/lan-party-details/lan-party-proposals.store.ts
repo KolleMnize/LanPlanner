@@ -32,7 +32,8 @@ export const PROPOSAL_NOT_A_PARTICIPANT_TEXT = 'Du nimmst an dieser Veranstaltun
 /**
  * Store der Vorschläge einer Veranstaltung (S16, Annahme 1 in #160). Die Namen kommen aus dem Ranking,
  * weil `LanPartyDto` nur Ids liefert. Wird in `providers` der Detailseite bereitgestellt, neben
- * `LanPartyDetailsStore`. Lädt bei `LanPartyChanged` für diese Veranstaltung und nach einem Reconnect neu (A7).
+ * `LanPartyDetailsStore`. Lädt bei `LanPartyChanged` für diese Veranstaltung, bei jedem `CatalogChanged`
+ * (Sterne und Namen im Ranking, Entscheidung 2 in #162) und nach einem Reconnect neu (A7).
  */
 @Service({ autoProvided: false })
 export class LanPartyProposalsStore {
@@ -57,6 +58,11 @@ export class LanPartyProposalsStore {
         void this.load(changedLanPartyId);
       }
     });
+    const unsubscribeCatalogChanged = live.onCatalogChanged(() => {
+      if (this.lanPartyId !== null) {
+        void this.load(this.lanPartyId);
+      }
+    });
     const unsubscribeReconnected = live.onReconnected(() => {
       if (this.lanPartyId !== null) {
         void this.load(this.lanPartyId);
@@ -64,6 +70,7 @@ export class LanPartyProposalsStore {
     });
     inject(DestroyRef).onDestroy(() => {
       unsubscribeLanPartyChanged();
+      unsubscribeCatalogChanged();
       unsubscribeReconnected();
     });
   }

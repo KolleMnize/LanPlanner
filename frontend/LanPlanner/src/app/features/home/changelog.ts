@@ -15,6 +15,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       'Veranstaltungen: Auf der Detailseite siehst du, wer teilnimmt und wer Moderator ist. Du kannst die Veranstaltung verlassen. Änderungen anderer erscheinen ohne Neuladen.',
       'Veranstaltungen: Moderatoren können die Abstimmung öffnen und schließen.',
       'Veranstaltungen: Teilnehmer können bei offener Abstimmung Spielmodi vorschlagen, Moderatoren können Vorschläge entfernen.',
+      'Veranstaltungen: Die Vorschläge zeigen jetzt das Ranking mit Score, Stimmen, Vetos, Sternen und Bewertungen. Vorschläge mit Veto sind ausgegraut.',
     ],
   },
   {

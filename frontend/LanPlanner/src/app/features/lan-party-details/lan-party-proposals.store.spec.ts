@@ -252,6 +252,34 @@ describe('LanPartyProposalsStore', () => {
     http.expectNone(rankingUrl('lp1'));
   });
 
+  it('catalogChanged_LanPartyLoaded_LoadsAgainSilently', async () => {
+    await loaded([entry('m1', 'Catan', 'Standard')]);
+
+    live.emitCatalogChanged('g1');
+
+    expect(store.state().kind).toBe('ready');
+    const fresh = [entry('m1', 'Catan Neu', 'Standard')];
+    http.expectOne({ method: 'GET', url: rankingUrl('lp1') }).flush({ entries: fresh });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(store.state()).toEqual({ kind: 'ready', entries: fresh });
+  });
+
+  it('catalogChanged_NoLanPartyLoaded_DoesNotLoad', () => {
+    live.emitCatalogChanged('g1');
+
+    http.expectNone(rankingUrl('lp1'));
+  });
+
+  it('catalogChanged_AfterDestroy_DoesNotLoad', async () => {
+    await loaded();
+
+    storeInjector.destroy();
+    live.emitCatalogChanged('g1');
+
+    http.expectNone(rankingUrl('lp1'));
+  });
+
   it('propose_Ok_CallsEndpointWithoutReload', async () => {
     await loaded();
 
