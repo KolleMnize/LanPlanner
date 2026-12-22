@@ -7,7 +7,7 @@ import { CurrentUserService } from '../../core/current-user/current-user.service
 import { LiveService } from '../../core/live/live.service';
 import { LanPartyDetailsView } from './lan-party-details-view';
 import { isModerator, LanPartyDetailsStore, VotingDirection } from './lan-party-details.store';
-import { LanPartyProposalList } from './lan-party-proposal-list';
+import { LanPartyProposalList, VoteRequest } from './lan-party-proposal-list';
 import { LanPartyProposalsStore } from './lan-party-proposals.store';
 import { LeaveLanPartyDialog } from './leave-lan-party-dialog';
 import { ProposeGameModeDialog } from './propose-game-mode-dialog';
@@ -94,7 +94,12 @@ import { ProposeGameModeDialog } from './propose-game-mode-dialog';
                   [entries]="proposalEntries()"
                   [canRemove]="canRemoveProposals()"
                   [removingId]="removingId()"
+                  [canVote]="canPropose()"
+                  [busyId]="busyId()"
                   (remove)="removeProposal($event)"
+                  (vote)="vote($event)"
+                  (castVeto)="castVeto($event)"
+                  (removeVeto)="removeVeto($event)"
                 />
               }
             }
@@ -121,6 +126,7 @@ export class LanPartyDetails {
   protected readonly votingSending = this.store.votingSending;
   protected readonly proposals = this.proposalsStore.state;
   protected readonly removingId = this.proposalsStore.removingId;
+  protected readonly busyId = this.proposalsStore.busyId;
   /** Eigene Id aus `/me`. Die Shell zeigt Features nur bei `ready`, `null` kommt hier nicht vor. */
   protected readonly myUserId = computed(() => this.currentUser.user()?.id ?? null);
 
@@ -146,7 +152,10 @@ export class LanPartyDetails {
     return proposals.kind === 'ready' ? proposals.entries : [];
   });
 
-  /** Vorschlagen geht nur bei offener Abstimmung einer laufenden Veranstaltung (Annahme 3 in #160). */
+  /**
+   * Vorschlagen geht nur bei offener Abstimmung einer laufenden Veranstaltung (Annahme 3 in #160).
+   * Abstimmen und Veto hängen an derselben Bedingung (Annahme 1 in #164).
+   */
   protected readonly canPropose = computed(() => {
     const lanParty = this.readyLanParty();
     return lanParty !== null && lanParty.votingIsOpen && !lanParty.isEnded;
@@ -210,6 +219,21 @@ export class LanPartyDetails {
   /** Entfernt einen Vorschlag ohne Bestätigung (Entscheidung 3 in #160). Neu lädt `LanPartyChanged` (A7). */
   protected removeProposal(gameModeId: string): void {
     void this.proposalsStore.remove(gameModeId);
+  }
+
+  /** Stimme abgeben, umdrehen oder entfernen (Entscheidung 1 in #164). Neu lädt `LanPartyChanged` (A7). */
+  protected vote(request: VoteRequest): void {
+    void this.proposalsStore.vote(request.gameModeId, request.direction);
+  }
+
+  /** Veto setzen, ohne Bestätigung (Entscheidung 2 in #164). Neu lädt `LanPartyChanged` (A7). */
+  protected castVeto(gameModeId: string): void {
+    void this.proposalsStore.castVeto(gameModeId);
+  }
+
+  /** Eigenes Veto entfernen. Neu lädt `LanPartyChanged` (A7). */
+  protected removeVeto(gameModeId: string): void {
+    void this.proposalsStore.removeVeto(gameModeId);
   }
 
   /** Öffnet oder schließt die Abstimmung. Den neuen Status bringt `LanPartyChanged` (A7). */
