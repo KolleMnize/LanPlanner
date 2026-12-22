@@ -55,13 +55,13 @@ describe('LanPartyProposalList', () => {
     );
   }
 
-  function cell(testId: string, row = 0): HTMLElement {
+  function cell(testId: string, row = 0): HTMLElement | null {
     const rows = element.querySelectorAll('[data-testid="proposal"]');
-    return rows[row].querySelector<HTMLElement>(`[data-testid="${testId}"]`)!;
+    return rows[row].querySelector<HTMLElement>(`[data-testid="${testId}"]`);
   }
 
   function cellText(testId: string, row = 0): string {
-    return cell(testId, row).textContent?.trim() ?? '';
+    return cell(testId, row)!.textContent?.trim() ?? '';
   }
 
   function isGrayedOut(row = 0): boolean {
