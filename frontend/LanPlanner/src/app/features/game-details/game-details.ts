@@ -45,6 +45,9 @@ import { GameDetailsStore } from './game-details.store';
             [ratingBusy]="ratingBusy()"
             (rate)="rate(game, me, $event)"
             (removeRating)="removeRating()"
+            [ownershipBusy]="ownershipBusy()"
+            (reportOwnership)="reportOwnership()"
+            (withdrawOwnership)="withdrawOwnership()"
           >
             <app-add-game-mode-form
               [fieldError]="modeFieldError()"
@@ -69,6 +72,7 @@ export class GameDetails {
 
   protected readonly state = this.store.state;
   protected readonly ratingBusy = this.store.ratingBusy;
+  protected readonly ownershipBusy = this.store.ownershipBusy;
   protected readonly addingMode = signal(false);
   /** Fachlicher Fehler vom Backend für das Formular „Modus hinzufügen“. */
   protected readonly modeFieldError = signal<FieldError | null>(null);
@@ -101,6 +105,16 @@ export class GameDetails {
   /** Entfernt die eigene Bewertung, ohne Bestätigung (#167, Entscheidung 2). */
   protected removeRating(): void {
     void this.store.removeRating();
+  }
+
+  /** Meldet den eigenen Besitz. Die Anzeige aktualisiert sich über `CatalogChanged` (A7). */
+  protected reportOwnership(): void {
+    void this.store.reportOwnership();
+  }
+
+  /** Zieht den eigenen Besitz zurück, ohne Bestätigung (#171, Entscheidung 2). */
+  protected withdrawOwnership(): void {
+    void this.store.withdrawOwnership();
   }
 
   /** Fügt den Modus hinzu. Die Tabelle aktualisiert sich über `CatalogChanged` (F27). */

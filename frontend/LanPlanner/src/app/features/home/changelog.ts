@@ -19,6 +19,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       'Veranstaltungen: Du kannst im Ranking für Vorschläge stimmen (👍/👎), deine Stimme umdrehen oder zurücknehmen und ein Veto setzen oder entfernen.',
       'Spieldetails: Du kannst Spiele mit 1 bis 5 Sternen bewerten, deine Bewertung ändern und wieder entfernen.',
       'LanPlanner hat ein neues Aussehen.',
+      'Spieldetails: Du kannst angeben, dass du ein Spiel besitzt, und das wieder zurücknehmen.',
+      'Spieldetails: Ein Diagramm zeigt, wie sich die Bewertungen auf 1 bis 5 Sterne verteilen.',
     ],
   },
   {

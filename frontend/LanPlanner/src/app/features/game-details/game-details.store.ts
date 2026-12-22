@@ -1,4 +1,4 @@
-import { DestroyRef, inject, Service, signal } from '@angular/core';
+import { DestroyRef, inject, Service, signal, WritableSignal } from '@angular/core';
 import { Api } from '../../api/api';
 import {
   addGameMode,
@@ -6,6 +6,8 @@ import {
   getGame,
   rateGame,
   removeGameRating,
+  reportGameOwnership,
+  withdrawGameOwnership,
 } from '../../api/functions';
 import { GameDto, GameModeDto } from '../../api/models';
 import { ErrorService } from '../../core/errors/error.service';
@@ -22,12 +24,32 @@ export const ALREADY_RATED_TEXT =
 export const RATING_NOT_FOUND_TEXT =
   'Du hast dieses Spiel nicht bewertet. Die Seite wurde neu geladen.';
 
+/** Toast für `Game.ActorOwnershipAlreadyReported`, z. B. aus einem zweiten Tab (#171). */
+export const ALREADY_OWNED_TEXT =
+  'Du hast schon angegeben, dass du dieses Spiel besitzt. Die Seite wurde neu geladen.';
+
+/** Toast für `Game.ActorOwnershipNotFound`, z. B. aus einem zweiten Tab (#171). */
+export const OWNERSHIP_NOT_FOUND_TEXT =
+  'Du hast nicht angegeben, dass du dieses Spiel besitzt. Die Seite wurde neu geladen.';
+
 /** Zustand der Detailseite eines Spiels. `game.gameModes` ist nach Name sortiert. */
 export type GameDetailsState =
   | { kind: 'loading' }
   | { kind: 'notFound' }
   | { kind: 'failed' }
   | { kind: 'ready'; game: GameDto };
+
+/** Sperre für eine Art von Aufruf (Bewertung oder Besitz), siehe `runLocked`. */
+interface ReloadLock {
+  readonly busy: WritableSignal<boolean>;
+  /** Läuft der Aufruf noch? */
+  sending: boolean;
+  /**
+   * Nummer der Anfrage, die zuletzt gestartet war, als der Aufruf begann (bei einem Fehler: als er endete).
+   * `busy` endet erst, wenn eine spätere Anfrage fertig ist: erst dann stimmt der eigene Eintrag in `state` (#168).
+   */
+  lockedAfter: number;
+}
 
 /**
  * Store der Detailseite eines Spiels (F26). Wird in `providers` der Seite bereitgestellt und lebt so lange wie sie.
@@ -38,21 +60,25 @@ export class GameDetailsStore {
   private readonly api = inject(Api);
   private readonly errors = inject(ErrorService);
   private readonly _state = signal<GameDetailsState>({ kind: 'loading' });
-  private readonly _ratingBusy = signal(false);
+  /** Bewertung und Besitz sperren sich nicht gegenseitig (#171). */
+  private readonly ratingLock: ReloadLock = { busy: signal(false), sending: false, lockedAfter: 0 };
+  private readonly ownershipLock: ReloadLock = {
+    busy: signal(false),
+    sending: false,
+    lockedAfter: 0,
+  };
   /** Id des Spiels, das zuletzt geladen wurde. Nur für dieses Spiel zählen Live-Signale. */
   private gameId: string | null = null;
   /** Nummer der jüngsten Anfrage. Ältere Antworten werden verworfen, damit nie veraltete Daten gewinnen. */
   private latestRequest = 0;
-  /**
-   * Nummer der Anfrage, die bei Ende eines Bewertungsaufrufs zuletzt gestartet war. `ratingBusy` endet erst,
-   * wenn eine spätere Anfrage fertig ist: erst dann stimmt die eigene Bewertung in `state` wieder (#168).
-   * `null`, solange nichts auf ein Neuladen wartet.
-   */
-  private ratingLockedAfter: number | null = null;
+  /** Nummer der letzten fertigen Anfrage, deren Antwort nicht verworfen wurde. */
+  private latestFinished = 0;
 
   readonly state = this._state.asReadonly();
   /** `true` ab einem Aufruf zur eigenen Bewertung, bis das Spiel danach neu geladen ist. */
-  readonly ratingBusy = this._ratingBusy.asReadonly();
+  readonly ratingBusy = this.ratingLock.busy.asReadonly();
+  /** `true` ab einem Aufruf zum eigenen Besitz, bis das Spiel danach neu geladen ist. */
+  readonly ownershipBusy = this.ownershipLock.busy.asReadonly();
 
   constructor() {
     const live = inject(LiveService);
@@ -105,7 +131,9 @@ export class GameDetailsStore {
       }
     } finally {
       if (request === this.latestRequest) {
-        this.releaseRatingLock(request);
+        this.latestFinished = request;
+        this.releaseLock(this.ratingLock);
+        this.releaseLock(this.ownershipLock);
       }
     }
   }
@@ -145,9 +173,11 @@ export class GameDetailsStore {
     const id = this.requireGameId('rate');
     switch (ratingAction(myStars, stars)) {
       case 'rate':
-        return this.runRating(id, () => this.api.invoke(rateGame, { id, body: { stars } }));
+        return this.runLocked(this.ratingLock, id, () =>
+          this.api.invoke(rateGame, { id, body: { stars } }),
+        );
       case 'change':
-        return this.runRating(id, () =>
+        return this.runLocked(this.ratingLock, id, () =>
           this.api.invoke(changeGameRating, { id, body: { newStars: stars } }),
         );
       case 'none':
@@ -158,33 +188,63 @@ export class GameDetailsStore {
   /** Entfernt die eigene Bewertung. Nach Erfolg lädt `CatalogChanged` neu (A7). */
   async removeRating(): Promise<boolean> {
     const id = this.requireGameId('removeRating');
-    return this.runRating(id, () => this.api.invoke(removeGameRating, { id }));
+    return this.runLocked(this.ratingLock, id, () => this.api.invoke(removeGameRating, { id }));
   }
 
   /**
-   * Führt `call` aus und setzt `ratingBusy`. Die Sperre endet erst mit dem nächsten Neuladen, das danach
-   * startet: bei Erfolg über `CatalogChanged` (A7) oder nach einem Reconnect, bei einem Fehler über das
-   * eigene Neuladen nach dem Toast. So kann kein zweiter Klick mit veralteter eigener Bewertung losgehen.
+   * Meldet, dass der Gamer das Spiel besitzt. Nach Erfolg lädt `CatalogChanged` neu (A7).
+   * @returns `true` bei Erfolg, `false` bei einem Fehler (Toast, danach Neuladen).
    */
-  private async runRating(gameId: string, call: () => Promise<unknown>): Promise<boolean> {
-    this._ratingBusy.set(true);
+  async reportOwnership(): Promise<boolean> {
+    const id = this.requireGameId('reportOwnership');
+    return this.runLocked(this.ownershipLock, id, () =>
+      this.api.invoke(reportGameOwnership, { id }),
+    );
+  }
+
+  /** Zieht den eigenen Besitz zurück. Ergebnis und Neuladen wie bei {@link reportOwnership}. */
+  async withdrawOwnership(): Promise<boolean> {
+    const id = this.requireGameId('withdrawOwnership');
+    return this.runLocked(this.ownershipLock, id, () =>
+      this.api.invoke(withdrawGameOwnership, { id }),
+    );
+  }
+
+  /**
+   * Führt `call` aus und setzt `lock.busy`. Die Sperre endet, wenn die Antwort da ist und ein Neuladen fertig
+   * ist, das nach Beginn des Aufrufs gestartet wurde. Bei Erfolg kommt es über `CatalogChanged` (A7) oder einen
+   * Reconnect. Das Backend meldet `CatalogChanged` vor der Antwort, darum zählt schon der Beginn des Aufrufs.
+   * Bei einem Fehler zählt nur das eigene Neuladen nach dem Toast.
+   * So kann kein zweiter Klick mit veraltetem eigenem Eintrag losgehen.
+   */
+  private async runLocked(
+    lock: ReloadLock,
+    gameId: string,
+    call: () => Promise<unknown>,
+  ): Promise<boolean> {
+    lock.busy.set(true);
+    lock.sending = true;
+    lock.lockedAfter = this.latestRequest;
     try {
       await call();
-      this.ratingLockedAfter = this.latestRequest;
+      lock.sending = false;
+      this.releaseLock(lock);
       return true;
     } catch (error) {
-      this.errors.show(withRatingText(readProblem(error)));
-      this.ratingLockedAfter = this.latestRequest;
+      this.errors.show(withOwnText(readProblem(error)));
+      lock.sending = false;
+      lock.lockedAfter = this.latestRequest;
       void this.load(gameId);
       return false;
     }
   }
 
-  /** Hebt `ratingBusy` auf, wenn `request` nach dem Ende des Bewertungsaufrufs gestartet wurde. */
-  private releaseRatingLock(request: number): void {
-    if (this.ratingLockedAfter !== null && request > this.ratingLockedAfter) {
-      this.ratingLockedAfter = null;
-      this._ratingBusy.set(false);
+  /** Hebt `lock` auf, wenn der Aufruf beendet und das jüngste Neuladen nach `lockedAfter` fertig ist. */
+  private releaseLock(lock: ReloadLock): void {
+    const reloaded =
+      this.latestFinished === this.latestRequest && this.latestFinished > lock.lockedAfter;
+    if (!lock.sending && reloaded) {
+      lock.busy.set(false);
     }
   }
 
@@ -196,14 +256,16 @@ export class GameDetailsStore {
   }
 }
 
-const RATING_TEXTS: Readonly<Record<string, string>> = {
+const OWN_TEXTS: Readonly<Record<string, string>> = {
   'Game.ActorAlreadyRated': ALREADY_RATED_TEXT,
   'Game.ActorRatingNotFound': RATING_NOT_FOUND_TEXT,
+  'Game.ActorOwnershipAlreadyReported': ALREADY_OWNED_TEXT,
+  'Game.ActorOwnershipNotFound': OWNERSHIP_NOT_FOUND_TEXT,
 };
 
-/** Eigene Texte für die fachlichen Fehler der Bewertung; `ErrorService` bleibt unverändert. */
-function withRatingText(problem: Problem): Problem {
-  const message = problem.code === null ? undefined : RATING_TEXTS[problem.code];
+/** Eigene Texte für die fachlichen Fehler von Bewertung und Besitz; `ErrorService` bleibt unverändert. */
+function withOwnText(problem: Problem): Problem {
+  const message = problem.code === null ? undefined : OWN_TEXTS[problem.code];
   return message === undefined ? problem : { ...problem, message };
 }
 

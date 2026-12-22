@@ -237,4 +237,55 @@ describe('GameDetailsView', () => {
     expect(compiled.querySelector('[data-testid="owned-badge"]')).toBeNull();
     expect(text(compiled, 'owner-count')).toBe('1');
   });
+
+  const OWNED_BY_ME = { owners: [{ userId: ME, name: 'Anna' }] };
+
+  function button(compiled: HTMLElement, testId: string): HTMLButtonElement | null {
+    return compiled.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
+  }
+
+  it('render_NotOwned_ShowsReportButton', async () => {
+    const compiled = await render(game({ owners: [{ userId: OTHER, name: 'Ben' }] }));
+
+    expect(text(compiled, 'report-ownership')).toBe('Besitze ich');
+    expect(button(compiled, 'withdraw-ownership')).toBeNull();
+  });
+
+  it('render_Owned_ShowsWithdrawButton', async () => {
+    const compiled = await render(game(OWNED_BY_ME));
+
+    expect(text(compiled, 'withdraw-ownership')).toBe('Besitze ich nicht mehr');
+    expect(button(compiled, 'report-ownership')).toBeNull();
+  });
+
+  it('clickReport_EmitsReportOwnership', async () => {
+    const { fixture, compiled } = await create(game());
+    let reported = 0;
+    fixture.componentInstance.reportOwnership.subscribe(() => reported++);
+
+    button(compiled, 'report-ownership')!.click();
+
+    expect(reported).toBe(1);
+  });
+
+  it('clickWithdraw_EmitsWithdrawOwnership', async () => {
+    const { fixture, compiled } = await create(game(OWNED_BY_ME));
+    let withdrawn = 0;
+    fixture.componentInstance.withdrawOwnership.subscribe(() => withdrawn++);
+
+    button(compiled, 'withdraw-ownership')!.click();
+
+    expect(withdrawn).toBe(1);
+  });
+
+  it('render_OwnershipBusy_DisablesButton', async () => {
+    const { fixture, compiled } = await create(game());
+    fixture.componentRef.setInput('ownershipBusy', true);
+    await fixture.whenStable();
+    expect(button(compiled, 'report-ownership')!.disabled).toBe(true);
+
+    fixture.componentRef.setInput('game', game(OWNED_BY_ME));
+    await fixture.whenStable();
+    expect(button(compiled, 'withdraw-ownership')!.disabled).toBe(true);
+  });
 });

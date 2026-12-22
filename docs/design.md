@@ -84,11 +84,14 @@ Unter Tabellen setzt das Theme den Abstand selbst.
 | Entfernen, verlassen | `btn btn-outline-danger` |
 | Bestätigen im Dialog, wenn etwas endet oder verloren geht | `btn btn-danger` |
 | Eigene Bewertung entfernen | `btn btn-outline-secondary`, weil sie sich jederzeit neu abgeben lässt |
+| Besitz melden | `btn btn-outline-primary` |
+| Besitz zurückziehen | `btn btn-outline-secondary`, weil er sich jederzeit neu melden lässt |
 | Veto setzen und entfernen | `btn btn-outline-warning` |
 | Stimme dafür / dagegen | `btn-outline-success` / `btn-outline-danger`, eigene Stimme gefüllt (`btn-success` / `btn-danger`) |
 | Abbrechen, erneut versuchen | `btn btn-outline-light` |
 | Aktion in einer Tabellenzeile | zusätzlich `btn-sm` |
 | Tabelle | `table align-middle` in einem `div` mit `table-responsive` |
+| Sterneverteilung | `app-star-distribution`: fünf Säulen in `bg-warning`, Anzahl über jeder Säule, Höhe = Anteil an allen Bewertungen |
 | Status oder Rolle | `badge text-bg-…` |
 
 ## Zustände
