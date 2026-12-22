@@ -117,4 +117,63 @@ describe('LanPartyDetailsView', () => {
 
     expect(element.querySelector('.table-responsive table')).not.toBeNull();
   });
+  function toggleButton(): HTMLButtonElement | null {
+    return element.querySelector<HTMLButtonElement>('[data-testid="toggle-voting"]');
+  }
+
+  const moderator = participant('user-me', 'Alice', true);
+
+  it('toggleVoting_ModeratorVotingClosed_ShowsOpenButton', async () => {
+    await render(lanParty({ votingIsOpen: false, participants: [moderator] }));
+
+    expect(toggleButton()?.textContent?.trim()).toBe('Abstimmung öffnen');
+  });
+
+  it('toggleVoting_ModeratorVotingOpen_ShowsCloseButton', async () => {
+    await render(lanParty({ votingIsOpen: true, participants: [moderator] }));
+
+    expect(toggleButton()?.textContent?.trim()).toBe('Abstimmung schließen');
+  });
+
+  it('toggleVoting_NotModerator_HidesButton', async () => {
+    await render(
+      lanParty({
+        participants: [participant('user-me', 'Alice'), participant('u2', 'Bob', true)],
+      }),
+    );
+
+    expect(toggleButton()).toBeNull();
+  });
+
+  it('toggleVoting_Ended_HidesButton', async () => {
+    await render(lanParty({ isEnded: true, votingIsOpen: false, participants: [moderator] }));
+
+    expect(toggleButton()).toBeNull();
+  });
+
+  it('toggleVoting_Sending_DisablesButton', async () => {
+    await render(lanParty({ participants: [moderator] }));
+    expect(toggleButton()?.disabled).toBe(false);
+
+    fixture.componentRef.setInput('votingSending', true);
+    await fixture.whenStable();
+
+    expect(toggleButton()?.disabled).toBe(true);
+  });
+
+  it('toggleVoting_Click_EmitsDirection', async () => {
+    const emitted: string[] = [];
+    await render(lanParty({ votingIsOpen: false, participants: [moderator] }));
+    fixture.componentInstance.toggleVoting.subscribe((direction) => emitted.push(direction));
+
+    toggleButton()?.click();
+    fixture.componentRef.setInput(
+      'lanParty',
+      lanParty({ votingIsOpen: true, participants: [moderator] }),
+    );
+    await fixture.whenStable();
+    toggleButton()?.click();
+
+    expect(emitted).toEqual(['open', 'close']);
+  });
 });

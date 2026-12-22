@@ -6,7 +6,7 @@ import { map } from 'rxjs';
 import { CurrentUserService } from '../../core/current-user/current-user.service';
 import { LiveService } from '../../core/live/live.service';
 import { LanPartyDetailsView } from './lan-party-details-view';
-import { LanPartyDetailsStore } from './lan-party-details.store';
+import { LanPartyDetailsStore, VotingDirection } from './lan-party-details.store';
 import { LeaveLanPartyDialog } from './leave-lan-party-dialog';
 
 /**
@@ -48,7 +48,12 @@ import { LeaveLanPartyDialog } from './leave-lan-party-dialog';
         @let lanParty = readyLanParty();
         @let me = myUserId();
         @if (lanParty && me) {
-          <app-lan-party-details-view [lanParty]="lanParty" [currentUserId]="me" />
+          <app-lan-party-details-view
+            [lanParty]="lanParty"
+            [currentUserId]="me"
+            [votingSending]="votingSending()"
+            (toggleVoting)="toggleVoting($event)"
+          />
         }
       }
     }
@@ -67,6 +72,7 @@ export class LanPartyDetails {
   );
 
   protected readonly state = this.store.state;
+  protected readonly votingSending = this.store.votingSending;
   /** Eigene Id aus `/me`. Die Shell zeigt Features nur bei `ready`, `null` kommt hier nicht vor. */
   protected readonly myUserId = computed(() => this.currentUser.user()?.id ?? null);
 
@@ -110,6 +116,11 @@ export class LanPartyDetails {
       },
       () => undefined,
     );
+  }
+
+  /** Öffnet oder schließt die Abstimmung. Den neuen Status bringt `LanPartyChanged` (A7). */
+  protected toggleVoting(direction: VotingDirection): void {
+    void (direction === 'open' ? this.store.openVoting() : this.store.closeVoting());
   }
 
   private async joinThenLoad(lanPartyId: string): Promise<void> {

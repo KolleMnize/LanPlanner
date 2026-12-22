@@ -6,7 +6,16 @@ import { LanPartyDto } from '../../api/models';
 import { ErrorService } from '../../core/errors/error.service';
 import { FakeLiveService } from '../../core/live/fake-live.service';
 import { LiveService } from '../../core/live/live.service';
-import { ENDED_TEXT, LAST_MODERATOR_TEXT, LanPartyDetailsStore } from './lan-party-details.store';
+import {
+  ENDED_TEXT,
+  LAST_MODERATOR_TEXT,
+  LanPartyDetailsStore,
+  NOT_A_MODERATOR_TEXT,
+  VOTING_ALREADY_CLOSED_TEXT,
+  VOTING_ALREADY_OPEN_TEXT,
+  VOTING_ENDED_TEXT,
+  VotingDirection,
+} from './lan-party-details.store';
 
 function lanPartyUrl(id: string): string {
   return `/api/lan-parties/${id}`;
@@ -14,6 +23,10 @@ function lanPartyUrl(id: string): string {
 
 function participationUrl(id: string): string {
   return `${lanPartyUrl(id)}/my-participation`;
+}
+
+function votingUrl(id: string, direction: VotingDirection): string {
+  return `${lanPartyUrl(id)}/voting/${direction}`;
 }
 
 function lanParty(id: string, name: string): LanPartyDto {
@@ -81,6 +94,28 @@ describe('LanPartyDetailsStore', () => {
       .expectOne({ method: 'DELETE', url: participationUrl(id) })
       .flush(body, { status, statusText });
     return done;
+  }
+
+  /** Beantwortet den offenen POST zum Öffnen oder Schließen und liefert das Ergebnis. */
+  async function answerVoting(
+    done: Promise<boolean>,
+    id: string,
+    direction: VotingDirection,
+    body: object | null,
+    status: number,
+    statusText: string,
+  ): Promise<boolean> {
+    http
+      .expectOne({ method: 'POST', url: votingUrl(id, direction) })
+      .flush(body, { status, statusText });
+    return done;
+  }
+
+  /** Erwartet das Neuladen nach einem Fehler und beantwortet es. */
+  function expectReload(id: string): void {
+    http.expectOne({ method: 'GET', url: lanPartyUrl(id) }).flush({
+      lanParty: lanParty(id, 'Winter-LAN'),
+    });
   }
 
   it('load_Ok_SetsReady', async () => {
@@ -287,5 +322,124 @@ describe('LanPartyDetailsStore', () => {
     http.expectOne({ method: 'GET', url: lanPartyUrl('lp1') }).flush({
       lanParty: lanParty('lp1', 'Winter-LAN'),
     });
+  });
+  it('openVoting_Ok_CallsEndpointWithoutReload', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    const opened = await answerVoting(store.openVoting(), 'lp1', 'open', null, 204, 'No Content');
+
+    expect(opened).toBe(true);
+    expect(errors.messages()).toEqual([]);
+    http.expectNone(lanPartyUrl('lp1'));
+  });
+
+  it('openVoting_VotingNotClosed_ShowsToastAndLoadsAgain', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    const opened = await answerVoting(
+      store.openVoting(),
+      'lp1',
+      'open',
+      { title: 'LanParty.VotingNotClosed', detail: 'Voting is not closed.' },
+      409,
+      'Conflict',
+    );
+
+    expect(opened).toBe(false);
+    expect(errors.messages().map((m) => m.text)).toEqual([VOTING_ALREADY_OPEN_TEXT]);
+    expectReload('lp1');
+  });
+
+  it('openVoting_Ended_ShowsToastAndLoadsAgain', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    const opened = await answerVoting(
+      store.openVoting(),
+      'lp1',
+      'open',
+      { title: 'LanParty.Ended', detail: 'Ended.' },
+      409,
+      'Conflict',
+    );
+
+    expect(opened).toBe(false);
+    expect(errors.messages().map((m) => m.text)).toEqual([VOTING_ENDED_TEXT]);
+    expectReload('lp1');
+  });
+
+  it('openVoting_NotAModerator_ShowsToastAndLoadsAgain', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    const opened = await answerVoting(
+      store.openVoting(),
+      'lp1',
+      'open',
+      { title: 'LanParty.NotAModerator', detail: 'User is not a moderator.' },
+      403,
+      'Forbidden',
+    );
+
+    expect(opened).toBe(false);
+    expect(errors.messages().map((m) => m.text)).toEqual([NOT_A_MODERATOR_TEXT]);
+    expectReload('lp1');
+  });
+
+  it('closeVoting_Ok_CallsEndpointWithoutReload', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    const closed = await answerVoting(store.closeVoting(), 'lp1', 'close', null, 204, 'No Content');
+
+    expect(closed).toBe(true);
+    expect(errors.messages()).toEqual([]);
+    http.expectNone(lanPartyUrl('lp1'));
+  });
+
+  it('closeVoting_VotingNotOpen_ShowsToastAndLoadsAgain', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    const closed = await answerVoting(
+      store.closeVoting(),
+      'lp1',
+      'close',
+      { title: 'LanParty.VotingNotOpen', detail: 'Voting is not open.' },
+      409,
+      'Conflict',
+    );
+
+    expect(closed).toBe(false);
+    expect(errors.messages().map((m) => m.text)).toEqual([VOTING_ALREADY_CLOSED_TEXT]);
+    expectReload('lp1');
+  });
+
+  it('closeVoting_ServerError_ShowsDefaultToastAndLoadsAgain', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    const closed = await answerVoting(
+      store.closeVoting(),
+      'lp1',
+      'close',
+      { title: 'LanParty.Unexpected', detail: 'Kaputt.' },
+      500,
+      'Error',
+    );
+
+    expect(closed).toBe(false);
+    expect(errors.messages().map((m) => m.text)).toEqual(['Kaputt.']);
+    expectReload('lp1');
+  });
+
+  it('votingSending_DuringCall_IsTrue', async () => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    const opened = store.openVoting();
+    expect(store.votingSending()).toBe(true);
+    await answerVoting(opened, 'lp1', 'open', null, 204, 'No Content');
+    expect(store.votingSending()).toBe(false);
+
+    const closed = store.closeVoting();
+    expect(store.votingSending()).toBe(true);
+    await answerVoting(closed, 'lp1', 'close', { title: 'X', detail: 'Kaputt.' }, 500, 'Error');
+    expect(store.votingSending()).toBe(false);
+    expectReload('lp1');
   });
 });

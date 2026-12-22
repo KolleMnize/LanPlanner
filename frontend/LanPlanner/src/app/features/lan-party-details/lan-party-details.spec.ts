@@ -279,4 +279,46 @@ describe('LanPartyDetails', () => {
     modal.sending.set(true);
     expect(beforeDismiss()).toBe(false);
   });
+  it('toggleVoting_Open_CallsStoreOpenVoting', async () => {
+    await open('lp1');
+    const compiled = await answer('lp1', {
+      lanParty: { ...lanParty('lp1', 'Winter-LAN'), votingIsOpen: false },
+    });
+
+    button(compiled, 'Abstimmung öffnen')!.click();
+    await settle();
+
+    http
+      .expectOne({ method: 'POST', url: '/api/lan-parties/lp1/voting/open' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+  });
+
+  it('toggleVoting_Close_CallsStoreCloseVoting', async () => {
+    await open('lp1');
+    const compiled = await answer('lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    button(compiled, 'Abstimmung schließen')!.click();
+    await settle();
+
+    http
+      .expectOne({ method: 'POST', url: '/api/lan-parties/lp1/voting/close' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+  });
+
+  it('toggleVoting_WhileSending_DisablesButton', async () => {
+    await open('lp1');
+    const compiled = await answer('lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+    button(compiled, 'Abstimmung schließen')!.click();
+    await settle();
+    expect(button(compiled, 'Abstimmung schließen')!.disabled).toBe(true);
+
+    http
+      .expectOne({ method: 'POST', url: '/api/lan-parties/lp1/voting/close' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    expect(button(compiled, 'Abstimmung schließen')!.disabled).toBe(false);
+  });
 });
