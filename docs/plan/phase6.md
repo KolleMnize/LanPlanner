@@ -1,6 +1,6 @@
 # LanPlanner – Phase 6: Umsetzungsplan Frontend
 
-Stand: 2026-12-20 · Basis: `main` nach Abschluss von Phase 5 (#127) · Entscheidungen (F…) und Annahmen (A…) aus `phase5.md` gelten weiter. Dieser Plan ändert keine davon, er ergänzt F22–F36 und A15–A31. Aktuelle Phase: siehe `docs/plan/README.md`
+Stand: 2026-12-22 · Änderung 2026-12-22: MVP-Umfang aus 4a ohne S11 erledigt (S18 #165), Deploy-Update am 22.12. · Basis: `main` nach Abschluss von Phase 5 (#127) · Entscheidungen (F…) und Annahmen (A…) aus `phase5.md` gelten weiter. Dieser Plan ändert keine davon, er ergänzt F22–F36 und A15–A31. Aktuelle Phase: siehe `docs/plan/README.md`
 
 ## 1. Entscheidungen (bestätigt am 2026-12-20)
 
@@ -79,6 +79,13 @@ Gilt vor Abschnitt 4. Sessions sind nach Abschnitt 4 benannt, „schlank“ hei�
 | Nachmittag 2       | S9 schlank (Details ohne Namen) · S10 schlank (Spiel mit Standardmodus anlegen → Detailseite, Modus hinzufügen) · S21 · S13 · S14 schlank (Teilnehmer mit Namen dank S6, verlassen, Hub-Gruppe, `LanPartyChanged`)                                                                                                      | 3,5 h |
 | Do 24.12.          | S15 schlank (nur Abstimmung öffnen/schließen) · S16 · S17 + S18 · Deploy aktualisieren                                                                                                                                             | 4 h   |
 | Puffer (kein Slot) | S11 schlank (nur Bewerten). Erster Streichkandidat nach A31                                                                                                                                                                       | 1 h   |
+
+**Stand 2026-12-22, 21:12:**
+
+- 20.12.: S1, S2, S3, S5, S7, S8, S9, S10, S21, S13, erster Deploy auf dem Server
+- 22.12.: S6, S14, S15, S16, S17, S18, Deploy-Update mit S18
+- Der Slot „Do 24.12.“ ist damit vorgezogen erledigt. Streichen nach A31 ist nicht nötig
+- Weiter: S11 schlank (nur Bewerten) schließt das MVP ab, danach Deploy aktualisieren. Anschließend der volle Umfang nach Abschnitt 4 (die nach F36 verschobenen Teile)
 
 Seit S6 (vorgezogen, #153) zeigen Teilnehmerlisten die Namen, die eigene Zeile wird über `Id` aus `/me` als „du“ markiert. Moderator-Knöpfe hängen an `IsModerator` des eigenen Eintrags.
 
