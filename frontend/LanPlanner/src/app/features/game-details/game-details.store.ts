@@ -1,11 +1,26 @@
 import { DestroyRef, inject, Service, signal } from '@angular/core';
 import { Api } from '../../api/api';
-import { addGameMode, getGame } from '../../api/functions';
+import {
+  addGameMode,
+  changeGameRating,
+  getGame,
+  rateGame,
+  removeGameRating,
+} from '../../api/functions';
 import { GameDto, GameModeDto } from '../../api/models';
 import { ErrorService } from '../../core/errors/error.service';
 import { Problem, readProblem } from '../../core/errors/problem-details';
 import { LiveService } from '../../core/live/live.service';
 import { fieldErrorFor } from '../catalog/catalog.store';
+import { ratingAction } from './rating-action';
+
+/** Toast für `Game.ActorAlreadyRated`, z. B. aus einem zweiten Tab (#167). */
+export const ALREADY_RATED_TEXT =
+  'Du hast dieses Spiel schon bewertet. Die Seite wurde neu geladen.';
+
+/** Toast für `Game.ActorRatingNotFound`, z. B. aus einem zweiten Tab (#167). */
+export const RATING_NOT_FOUND_TEXT =
+  'Du hast dieses Spiel nicht bewertet. Die Seite wurde neu geladen.';
 
 /** Zustand der Detailseite eines Spiels. `game.gameModes` ist nach Name sortiert. */
 export type GameDetailsState =
@@ -23,12 +38,15 @@ export class GameDetailsStore {
   private readonly api = inject(Api);
   private readonly errors = inject(ErrorService);
   private readonly _state = signal<GameDetailsState>({ kind: 'loading' });
+  private readonly _ratingBusy = signal(false);
   /** Id des Spiels, das zuletzt geladen wurde. Nur für dieses Spiel zählen Live-Signale. */
   private gameId: string | null = null;
   /** Nummer der jüngsten Anfrage. Ältere Antworten werden verworfen, damit nie veraltete Daten gewinnen. */
   private latestRequest = 0;
 
   readonly state = this._state.asReadonly();
+  /** `true`, solange ein Aufruf zur eigenen Bewertung läuft (bis zur HTTP-Antwort). */
+  readonly ratingBusy = this._ratingBusy.asReadonly();
 
   constructor() {
     const live = inject(LiveService);
@@ -107,6 +125,64 @@ export class GameDetailsStore {
       return problem;
     }
   }
+
+  /**
+   * Klick auf `stars` bei der bisherigen Bewertung `myStars`. {@link ratingAction} entscheidet:
+   * bewerten (`POST`), ändern (`PUT`) oder nichts. Nach Erfolg lädt `CatalogChanged` neu (A7).
+   * @returns `true` bei Erfolg oder ohne Aufruf, `false` bei einem Fehler (Toast, danach Neuladen).
+   */
+  async rate(myStars: number | null, stars: number): Promise<boolean> {
+    const id = this.requireGameId('rate');
+    switch (ratingAction(myStars, stars)) {
+      case 'rate':
+        return this.runRating(id, () => this.api.invoke(rateGame, { id, body: { stars } }));
+      case 'change':
+        return this.runRating(id, () =>
+          this.api.invoke(changeGameRating, { id, body: { newStars: stars } }),
+        );
+      case 'none':
+        return true;
+    }
+  }
+
+  /** Entfernt die eigene Bewertung. Nach Erfolg lädt `CatalogChanged` neu (A7). */
+  async removeRating(): Promise<boolean> {
+    const id = this.requireGameId('removeRating');
+    return this.runRating(id, () => this.api.invoke(removeGameRating, { id }));
+  }
+
+  /** Führt `call` aus, während `ratingBusy` steht. Bei einem Fehler: Toast, danach Neuladen. */
+  private async runRating(gameId: string, call: () => Promise<unknown>): Promise<boolean> {
+    this._ratingBusy.set(true);
+    try {
+      await call();
+      return true;
+    } catch (error) {
+      this.errors.show(withRatingText(readProblem(error)));
+      void this.load(gameId);
+      return false;
+    } finally {
+      this._ratingBusy.set(false);
+    }
+  }
+
+  private requireGameId(method: string): string {
+    if (this.gameId === null) {
+      throw new Error(`${method} vor load aufgerufen.`);
+    }
+    return this.gameId;
+  }
+}
+
+const RATING_TEXTS: Readonly<Record<string, string>> = {
+  'Game.ActorAlreadyRated': ALREADY_RATED_TEXT,
+  'Game.ActorRatingNotFound': RATING_NOT_FOUND_TEXT,
+};
+
+/** Eigene Texte für die fachlichen Fehler der Bewertung; `ErrorService` bleibt unverändert. */
+function withRatingText(problem: Problem): Problem {
+  const message = problem.code === null ? undefined : RATING_TEXTS[problem.code];
+  return message === undefined ? problem : { ...problem, message };
 }
 
 function withModesSortedByName(game: GameDto): GameDto {
