@@ -5,7 +5,7 @@
 | Phase | Datei       | Inhalt                  | Stand                         |
 | ----- | ----------- | ----------------------- | ----------------------------- |
 | 5     | `phase5.md` | Backend                 | Abgeschlossen 2026-12-19      |
-| 6     | `phase6.md` | Frontend                | In Planung                    |
+| 6     | `phase6.md` | Frontend                | In Arbeit, MVP ohne S11 auf dem Server (2026-12-22) |
 | 7     | `phase7.md` | Deployment und Betrieb  | Geplant, nach Phase 6         |
 
 ## Regeln
