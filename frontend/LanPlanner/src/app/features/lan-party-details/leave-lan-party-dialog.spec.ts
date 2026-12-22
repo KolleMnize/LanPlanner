@@ -20,6 +20,8 @@ class FakeLanPartyDetailsStore {
     },
   });
   result = true;
+  /** Gesetzt: `leave` scheitert mit diesem Fehler. */
+  error: Error | null = null;
   /** `true`: die Antwort bleibt aus, bis `answer()` aufgerufen wird. */
   hold = false;
   leaveCalls = 0;
@@ -27,6 +29,9 @@ class FakeLanPartyDetailsStore {
 
   leave(): Promise<boolean> {
     this.leaveCalls++;
+    if (this.error) {
+      return Promise.reject(this.error);
+    }
     if (!this.hold) {
       return Promise.resolve(this.result);
     }
@@ -121,5 +126,28 @@ describe('LeaveLanPartyDialog', () => {
     store.answer();
     await fixture.whenStable();
     expect(fixture.componentInstance.sending()).toBe(false);
+  });
+
+  it('render_NotReady_DisablesLeaveAndAsksWithoutName', async () => {
+    store.state.set({ kind: 'loading' });
+    await fixture.whenStable();
+
+    expect(button('Verlassen').disabled).toBe(true);
+    expect(element.querySelector('[data-testid="question"]')?.textContent?.trim()).toBe(
+      'Willst du die Veranstaltung wirklich verlassen?',
+    );
+  });
+
+  it('leave_StoreThrows_UnlocksButtons', async () => {
+    store.error = new Error('leave vor load aufgerufen.');
+    // Direkt aufrufen statt klicken, damit der Fehler hier ankommt und nicht als unbehandelt gilt.
+    const dialog = fixture.componentInstance as unknown as { leave(): Promise<void> };
+
+    await expect(dialog.leave()).rejects.toThrow('leave vor load aufgerufen.');
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.sending()).toBe(false);
+    expect(button('Verlassen').disabled).toBe(false);
+    expect(button('Abbrechen').disabled).toBe(false);
   });
 });
