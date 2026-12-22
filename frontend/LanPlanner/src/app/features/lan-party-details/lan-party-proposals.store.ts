@@ -1,11 +1,21 @@
 import { DestroyRef, inject, Service, signal } from '@angular/core';
 import { Api } from '../../api/api';
-import { getLanPartyRanking, proposeGameMode, removeLanPartyProposal } from '../../api/functions';
+import {
+  castLanPartyVeto,
+  castLanPartyVote,
+  changeLanPartyVote,
+  getLanPartyRanking,
+  proposeGameMode,
+  removeLanPartyProposal,
+  removeLanPartyVeto,
+  removeLanPartyVote,
+} from '../../api/functions';
 import { RankingEntryDto } from '../../api/models';
 import { ErrorService } from '../../core/errors/error.service';
 import { Problem, readProblem } from '../../core/errors/problem-details';
 import { LiveService } from '../../core/live/live.service';
 import { LanPartyDetailsStore } from './lan-party-details.store';
+import { ALREADY_VETOED_HINT, voteAction } from './lan-party-proposal-list';
 
 /** Zustand der Vorschlagsliste. `entries` in der Reihenfolge des Ranking-Endpunkts (Entscheidung 1 in #160). */
 export type ProposalsState =
@@ -14,20 +24,32 @@ export type ProposalsState =
 /** Toast für `LanParty.GameModeAlreadyProposed` (Annahme 6 in #160). */
 export const ALREADY_PROPOSED_TEXT = 'Dieser Modus ist schon vorgeschlagen.';
 
-/** Toast für `LanParty.VotingNotOpen` beim Vorschlagen und Entfernen (Annahme 6 in #160). */
+/** Toast für `LanParty.VotingNotOpen` bei allen Aktionen der Vorschläge (Annahme 6 in #160, Annahme 3 in #164). */
 export const PROPOSAL_VOTING_NOT_OPEN_TEXT = 'Die Abstimmung ist nicht offen.';
 
-/** Toast für `Game.ModeNotFound` (Annahme 6 in #160). */
+/** Toast für `Game.ModeNotFound` beim Vorschlagen, Abstimmen und Veto (Annahme 6 in #160, Annahme 3 in #164). */
 export const GAME_MODE_NOT_FOUND_TEXT = 'Diesen Modus gibt es nicht mehr.';
 
 /** Toast für `LanParty.NotAModerator` beim Entfernen (Annahme 6 in #160). */
 export const PROPOSAL_NOT_A_MODERATOR_TEXT = 'Nur Moderatoren können Vorschläge entfernen.';
 
-/** Toast für `LanParty.GameModeNotProposed` (Annahme 6 in #160). */
+/** Toast für `LanParty.GameModeNotProposed` beim Entfernen, Abstimmen und Veto (Annahme 6 in #160, Annahme 3 in #164). */
 export const NOT_PROPOSED_TEXT = 'Dieser Vorschlag ist schon entfernt.';
 
-/** Toast für `LanParty.NotAParticipant` beim Vorschlagen (Annahme 6 in #160). */
+/** Toast für `LanParty.NotAParticipant` bei allen Aktionen der Vorschläge (Annahme 6 in #160, Annahme 3 in #164). */
 export const PROPOSAL_NOT_A_PARTICIPANT_TEXT = 'Du nimmst an dieser Veranstaltung nicht teil.';
+
+/** Toast für `LanParty.AlreadyVoted` (Annahme 3 in #164). */
+export const ALREADY_VOTED_TEXT = 'Du hast hier schon abgestimmt.';
+
+/** Toast für `LanParty.NotVoted` (Annahme 3 in #164). */
+export const NOT_VOTED_TEXT = 'Du hast hier nicht abgestimmt.';
+
+/** Toast für `LanParty.UserAlreadyVetoed`, gleicher Text wie der Hinweis am Knopf (Annahme 3 in #164). */
+export const ALREADY_VETOED_TEXT = ALREADY_VETOED_HINT;
+
+/** Toast für `LanParty.NotVetoed` (Annahme 3 in #164). */
+export const NOT_VETOED_TEXT = 'Du hast kein Veto gesetzt.';
 
 /**
  * Store der Vorschläge einer Veranstaltung (S16, Annahme 1 in #160). Die Namen kommen aus dem Ranking,
@@ -42,6 +64,7 @@ export class LanPartyProposalsStore {
   private readonly details = inject(LanPartyDetailsStore);
   private readonly _state = signal<ProposalsState>({ kind: 'loading' });
   private readonly _removingId = signal<string | null>(null);
+  private readonly _busyId = signal<string | null>(null);
   /** Id der Veranstaltung, die zuletzt geladen wurde. Nur für diese zählen Live-Signale. */
   private lanPartyId: string | null = null;
   /** Nummer der jüngsten Anfrage. Ältere Antworten werden verworfen. */
@@ -50,6 +73,8 @@ export class LanPartyProposalsStore {
   readonly state = this._state.asReadonly();
   /** Id des Modus, dessen Vorschlag gerade entfernt wird, sonst `null`. */
   readonly removingId = this._removingId.asReadonly();
+  /** Id des Modus, dessen Stimme oder Veto gerade gesendet wird, sonst `null`. */
+  readonly busyId = this._busyId.asReadonly();
 
   constructor() {
     const live = inject(LiveService);
@@ -149,6 +174,78 @@ export class LanPartyProposalsStore {
     }
   }
 
+  /**
+   * Klick auf 👍 oder 👎 beim Vorschlag `gameModeId` (Entscheidung 1 in #164). Die Aktion bestimmt
+   * {@link voteAction} aus `myVote` des geladenen Eintrags: abgeben (`POST`), umdrehen (`PUT`) oder
+   * entfernen (`DELETE`). Bei Erfolg kein eigenes Neuladen, `LanPartyChanged` kommt über den Hub (A7).
+   * Solange der Aufruf läuft, steht `busyId` auf `gameModeId`.
+   * @returns `true` bei Erfolg. Fehler: Toast, danach laden Vorschläge und Details neu.
+   */
+  async vote(gameModeId: string, direction: number): Promise<boolean> {
+    const lanPartyId = this.requireLanPartyId('vote');
+    const params = { id: lanPartyId, gameModeId };
+    switch (voteAction(this.myVoteOf(gameModeId), direction)) {
+      case 'cast':
+        return this.runBusy(lanPartyId, gameModeId, () =>
+          this.api.invoke(castLanPartyVote, { ...params, body: { voteDirection: direction } }),
+        );
+      case 'change':
+        return this.runBusy(lanPartyId, gameModeId, () =>
+          this.api.invoke(changeLanPartyVote, params),
+        );
+      case 'remove':
+        return this.runBusy(lanPartyId, gameModeId, () =>
+          this.api.invoke(removeLanPartyVote, params),
+        );
+    }
+  }
+
+  /** Setzt das Veto gegen `gameModeId`. Verhalten wie {@link vote}. */
+  async castVeto(gameModeId: string): Promise<boolean> {
+    const lanPartyId = this.requireLanPartyId('castVeto');
+    return this.runBusy(lanPartyId, gameModeId, () =>
+      this.api.invoke(castLanPartyVeto, { id: lanPartyId, body: { gameModeId } }),
+    );
+  }
+
+  /**
+   * Entfernt das eigene Veto. Verhalten wie {@link vote}.
+   * `gameModeId` geht nicht an das Backend, sie sperrt nur die Zeile über `busyId`.
+   */
+  async removeVeto(gameModeId: string): Promise<boolean> {
+    const lanPartyId = this.requireLanPartyId('removeVeto');
+    return this.runBusy(lanPartyId, gameModeId, () =>
+      this.api.invoke(removeLanPartyVeto, { id: lanPartyId }),
+    );
+  }
+
+  /** Eigene Stimme beim Vorschlag `gameModeId` laut geladenem Ranking, `null` ohne Stimme oder Eintrag. */
+  private myVoteOf(gameModeId: string): number | null {
+    const state = this._state();
+    if (state.kind !== 'ready') {
+      return null;
+    }
+    return state.entries.find((entry) => entry.gameModeId === gameModeId)?.myVote ?? null;
+  }
+
+  /** Führt `call` aus, während `busyId` auf `gameModeId` steht. Fehler gehen an {@link failed}. */
+  private async runBusy(
+    lanPartyId: string,
+    gameModeId: string,
+    call: () => Promise<unknown>,
+  ): Promise<boolean> {
+    this._busyId.set(gameModeId);
+    try {
+      await call();
+      return true;
+    } catch (error) {
+      this.failed(lanPartyId, error);
+      return false;
+    } finally {
+      this._busyId.set(null);
+    }
+  }
+
   private requireLanPartyId(method: string): string {
     if (this.lanPartyId === null) {
       throw new Error(`${method} vor load aufgerufen.`);
@@ -171,9 +268,13 @@ const PROPOSAL_TEXTS: Readonly<Record<string, string>> = {
   'LanParty.NotAModerator': PROPOSAL_NOT_A_MODERATOR_TEXT,
   'LanParty.GameModeNotProposed': NOT_PROPOSED_TEXT,
   'LanParty.NotAParticipant': PROPOSAL_NOT_A_PARTICIPANT_TEXT,
+  'LanParty.AlreadyVoted': ALREADY_VOTED_TEXT,
+  'LanParty.NotVoted': NOT_VOTED_TEXT,
+  'LanParty.UserAlreadyVetoed': ALREADY_VETOED_TEXT,
+  'LanParty.NotVetoed': NOT_VETOED_TEXT,
 };
 
-/** Eigene Texte für die fachlichen Fehler beim Vorschlagen und Entfernen; `ErrorService` bleibt unverändert. */
+/** Eigene Texte für die fachlichen Fehler der Vorschläge, Stimmen und Vetos; `ErrorService` bleibt unverändert. */
 function withProposalText(problem: Problem): Problem {
   const message = problem.code === null ? undefined : PROPOSAL_TEXTS[problem.code];
   return message === undefined ? problem : { ...problem, message };
