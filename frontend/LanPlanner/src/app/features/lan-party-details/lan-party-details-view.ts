@@ -8,7 +8,9 @@ import { isModerator, VotingDirection } from './lan-party-details.store';
  * Teilnehmer nach Name sortiert (Annahme 5 in #155), die eigene Zeile wird über `currentUserId` erkannt.
  * Moderatoren sehen beim Status einen Knopf zum Öffnen oder Schließen der Abstimmung (A20), nicht bei
  * beendeter Veranstaltung. Der Klick meldet nur `toggleVoting`, den Aufruf macht die Seite.
- * Unter denselben Bedingungen steht neben dem Namen „Bearbeiten“ (Entscheidung 3 in #181).
+ * Unter denselben Bedingungen steht neben dem Namen „Bearbeiten“ (Entscheidung 3 in #181), beim Status
+ * „Veranstaltung beenden“ und je Teilnehmer „Ernennen“ oder „Entlassen“ (#183). Ist einer dieser Knöpfe
+ * durch eine Regel gesperrt, steht der Grund als Text daneben.
  */
 @Component({
   selector: 'app-lan-party-details-view',
@@ -49,6 +51,19 @@ import { isModerator, VotingDirection } from './lan-party-details.store';
           >
             {{ lanParty().votingIsOpen ? 'Abstimmung schließen' : 'Abstimmung öffnen' }}
           </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-danger ms-3"
+            data-testid="end"
+            [disabled]="lanParty().votingIsOpen"
+            [attr.aria-describedby]="lanParty().votingIsOpen ? 'end-hint' : null"
+            (click)="end.emit()"
+          >
+            Veranstaltung beenden
+          </button>
+          @if (lanParty().votingIsOpen) {
+            <div id="end-hint" class="form-text">Schließ zuerst die Abstimmung.</div>
+          }
         }
       </dd>
     </dl>
@@ -61,6 +76,9 @@ import { isModerator, VotingDirection } from './lan-party-details.store';
             <tr>
               <th scope="col">Name</th>
               <th scope="col">Rolle</th>
+              @if (canModerate()) {
+                <th scope="col"><span class="visually-hidden">Aktionen</span></th>
+              }
             </tr>
           </thead>
           <tbody>
@@ -79,6 +97,39 @@ import { isModerator, VotingDirection } from './lan-party-details.store';
                     >
                   }
                 </td>
+                @if (canModerate()) {
+                  <td class="text-end">
+                    @if (participant.isModerator) {
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-danger"
+                        data-testid="dismiss"
+                        [disabled]="moderatorBusyId() !== null || hasSingleModerator()"
+                        [attr.aria-describedby]="
+                          hasSingleModerator() ? 'last-moderator-hint' : null
+                        "
+                        (click)="dismiss.emit(participant.userId)"
+                      >
+                        Entlassen<span class="visually-hidden">: {{ participant.name }}</span>
+                      </button>
+                      @if (hasSingleModerator()) {
+                        <div id="last-moderator-hint" class="form-text">
+                          Du bist der letzte Moderator.
+                        </div>
+                      }
+                    } @else {
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-primary"
+                        data-testid="appoint"
+                        [disabled]="moderatorBusyId() !== null"
+                        (click)="appoint.emit(participant.userId)"
+                      >
+                        Ernennen<span class="visually-hidden">: {{ participant.name }}</span>
+                      </button>
+                    }
+                  </td>
+                }
               </tr>
             }
           </tbody>
@@ -92,14 +143,31 @@ export class LanPartyDetailsView {
   readonly currentUserId = input.required<string>();
   /** Sperrt den Knopf, solange das Öffnen oder Schließen läuft. */
   readonly votingSending = input(false);
+  /** Id des Teilnehmers, dessen Rolle gerade geändert wird. Sperrt alle Knöpfe „Ernennen“ und „Entlassen“. */
+  readonly moderatorBusyId = input<string | null>(null);
   /** Moderator will die Abstimmung öffnen (`'open'`) oder schließen (`'close'`). */
   readonly toggleVoting = output<VotingDirection>();
   /** Moderator will Name und Zeitraum ändern. */
   readonly edit = output<void>();
+  /** Moderator will den Teilnehmer mit dieser `userId` ernennen. */
+  readonly appoint = output<string>();
+  /** Moderator will den Moderator mit dieser `userId` entlassen, auch sich selbst. */
+  readonly dismiss = output<string>();
+  /** Moderator will die Veranstaltung beenden. */
+  readonly end = output<void>();
 
   /** Eigener Eintrag ist Moderator und die Veranstaltung läuft noch. */
   protected readonly canModerate = computed(
     () => !this.lanParty().isEnded && isModerator(this.lanParty(), this.currentUserId()),
+  );
+
+  /**
+   * Nur ein Moderator übrig, er lässt sich nicht entlassen (`LanParty.LastModerator`). Die Knöpfe sehen
+   * nur Moderatoren, also ist es immer der Betrachter.
+   */
+  protected readonly hasSingleModerator = computed(
+    () =>
+      this.lanParty().participants.filter((participant) => participant.isModerator).length === 1,
   );
 
   protected readonly period = computed(
