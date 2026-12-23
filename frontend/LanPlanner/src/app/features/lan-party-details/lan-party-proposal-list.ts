@@ -294,7 +294,7 @@ export const ALREADY_VETOED_HINT = 'Du hast schon ein Veto gesetzt.';
         display: grid;
         grid-template-columns: 1fr 1fr;
         column-gap: 1rem;
-        padding-block: 0.75rem;
+        padding-block: 0.5rem;
         border-bottom: 1px solid var(--bs-border-color);
       }
 
