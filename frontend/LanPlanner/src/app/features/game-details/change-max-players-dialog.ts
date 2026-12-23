@@ -4,6 +4,7 @@ import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { Problem } from '../../core/errors/problem-details';
 import { fieldErrorFor } from '../catalog/catalog.store';
 import { GameDetailsStore } from './game-details.store';
+import { KeepFocus } from '../../core/focus/keep-focus';
 
 /** Modus, dessen Spieleranzahl geändert wird, mit den Werten beim Öffnen des Dialogs. */
 export interface MaxPlayersTarget {
@@ -28,6 +29,7 @@ export const FALLBACK_MAX_PLAYERS_ERROR_TEXT = 'Diese Spieleranzahl geht nicht.'
  */
 @Component({
   selector: 'app-change-max-players-dialog',
+  hostDirectives: [KeepFocus],
   imports: [FormField],
   template: `
     <form (submit)="send($event)" novalidate>
@@ -74,7 +76,14 @@ export const FALLBACK_MAX_PLAYERS_ERROR_TEXT = 'Diese Spieleranzahl geht nicht.'
         >
           Abbrechen
         </button>
-        <button type="submit" class="btn btn-primary" [disabled]="!canSend()">Speichern</button>
+        <button
+          type="submit"
+          data-focus-key="submit"
+          class="btn btn-primary"
+          [disabled]="!canSend()"
+        >
+          Speichern
+        </button>
       </div>
     </form>
   `,

@@ -70,7 +70,12 @@ function emptyModel(): { name: string; maxPlayers: number | null } {
           }
         </div>
         <div class="col-sm-3 align-self-sm-center">
-          <button type="submit" class="btn btn-primary w-100" [disabled]="!canSend()">
+          <button
+            type="submit"
+            data-focus-key="submit"
+            class="btn btn-primary w-100"
+            [disabled]="!canSend()"
+          >
             Hinzufügen
           </button>
         </div>
@@ -101,9 +106,11 @@ export class AddGameModeForm {
   protected readonly shownMaxPlayersError = linkedSignal(() => this.textFor('maxPlayers'));
   protected readonly canSend = computed(() => this.modeForm().valid() && !this.sending());
 
-  /** Leert das Formular: Name leer, Spieleranzahl 1. */
+  /** Leert das Formular: Name leer, Spieleranzahl 1. Der Fokus geht auf den Namen. */
   reset(): void {
     this.modeForm().reset(emptyModel());
+    // „Hinzufügen“ ist jetzt gesperrt und kann den Fokus nicht halten.
+    this.modeForm.name().focusBoundControl();
   }
 
   private textFor(field: FieldError['field']): string | null {

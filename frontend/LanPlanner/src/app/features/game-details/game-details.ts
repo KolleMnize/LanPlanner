@@ -15,6 +15,7 @@ import { map } from 'rxjs';
 import { GameDto, GameModeDto } from '../../api/models';
 import { CurrentUserService } from '../../core/current-user/current-user.service';
 import { FieldError, fieldErrorFor } from '../catalog/catalog.store';
+import { KeepFocus } from '../../core/focus/keep-focus';
 import { AddGameModeForm, NewGameMode } from './add-game-mode-form';
 import {
   CHANGE_MAX_PLAYERS_TITLE_ID,
@@ -37,6 +38,7 @@ import { RENAME_TARGET, RENAME_TITLE_ID, RenameDialog, RenameTarget } from './re
   selector: 'app-game-details',
   imports: [AddGameModeForm, GameDetailsView, RouterLink],
   providers: [GameDetailsStore],
+  hostDirectives: [KeepFocus],
   template: `
     <a routerLink="/katalog" class="d-inline-block mb-3">Zurück zum Katalog</a>
     @switch (state().kind) {
@@ -53,7 +55,12 @@ import { RENAME_TARGET, RENAME_TITLE_ID, RenameDialog, RenameTarget } from './re
       @case ('failed') {
         <div class="alert alert-danger" role="alert">
           <p>Das Spiel konnte nicht geladen werden.</p>
-          <button type="button" class="btn btn-outline-light" (click)="retry()">
+          <button
+            type="button"
+            class="btn btn-outline-light"
+            data-focus-key="retry"
+            (click)="retry()"
+          >
             Erneut versuchen
           </button>
         </div>

@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, maxLength, required } from '@angular/forms/signals';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { CurrentUserService } from './current-user.service';
+import { KeepFocus } from '../focus/keep-focus';
 
 /** Höchstlänge des Namens, nur im Frontend geprüft (A9). */
 export const MAX_NAME_LENGTH = 30;
@@ -12,6 +13,7 @@ export const MAX_NAME_LENGTH = 30;
  */
 @Component({
   selector: 'app-name-dialog',
+  hostDirectives: [KeepFocus],
   imports: [FormField],
   template: `
     <form (submit)="send($event)" novalidate>
@@ -38,7 +40,14 @@ export const MAX_NAME_LENGTH = 30;
         }
       </div>
       <div class="modal-footer">
-        <button type="submit" class="btn btn-primary" [disabled]="!canSend()">Speichern</button>
+        <button
+          type="submit"
+          data-focus-key="submit"
+          class="btn btn-primary"
+          [disabled]="!canSend()"
+        >
+          Speichern
+        </button>
       </div>
     </form>
   `,

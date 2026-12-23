@@ -6,6 +6,7 @@ import { fieldErrorFor } from '../catalog/catalog.store';
 import { MAX_GAME_NAME_LENGTH } from '../catalog/create-game-dialog';
 import { MAX_GAME_MODE_NAME_LENGTH } from './add-game-mode-form';
 import { GameDetailsStore } from './game-details.store';
+import { KeepFocus } from '../../core/focus/keep-focus';
 
 /** Was umbenannt wird, mit dem Namen beim Öffnen des Dialogs. */
 export type RenameTarget =
@@ -25,6 +26,7 @@ export const RENAME_TITLE_ID = 'rename-dialog-title';
  */
 @Component({
   selector: 'app-rename-dialog',
+  hostDirectives: [KeepFocus],
   imports: [FormField],
   template: `
     <form (submit)="send($event)" novalidate>
@@ -67,7 +69,14 @@ export const RENAME_TITLE_ID = 'rename-dialog-title';
         >
           Abbrechen
         </button>
-        <button type="submit" class="btn btn-primary" [disabled]="!canSend()">Speichern</button>
+        <button
+          type="submit"
+          data-focus-key="submit"
+          class="btn btn-primary"
+          [disabled]="!canSend()"
+        >
+          Speichern
+        </button>
       </div>
     </form>
   `,

@@ -137,4 +137,15 @@ describe('AddGameModeForm', () => {
     expect(nameInput().value).toBe('');
     expect(maxPlayersInput().value).toBe('1');
   });
+
+  it('reset_Always_FocusesName', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(element);
+
+    fixture.componentInstance.reset();
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(nameInput());
+    element.remove();
+  });
 });
