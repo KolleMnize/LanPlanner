@@ -37,6 +37,11 @@ internal class RankingQuery(LanPlannerDbContext dbContext, ILogger<RankingQuery>
             .Where(lp => lp.Id == lanPartyId)
             .SelectMany(lp => EF.Property<List<Proposal>>(lp, "proposals"));
 
+        // LanPartyId is a shadow property of Participant, see ParticipantConfiguration
+        var participants = dbContext.Set<Participant>()
+            .AsNoTracking()
+            .Where(p => EF.Property<LanPartyId>(p, "LanPartyId") == lanPartyId);
+
         var modes = dbContext.Set<Game>()
             .AsNoTracking()
             .SelectMany(g => g.GameModes, (g, m) => new
@@ -45,7 +50,8 @@ internal class RankingQuery(LanPlannerDbContext dbContext, ILogger<RankingQuery>
                 ModeName = m.Name,
                 GameName = g.Name,
                 AverageStars = g.Ratings.Average(r => (double?)EF.Property<int>(r, "Stars")),
-                RatingCount = g.Ratings.Count
+                RatingCount = g.Ratings.Count,
+                OwnerCount = g.Owners.Count(o => participants.Any(p => p.UserId == o.UserId))
             });
 
         return proposals
@@ -56,6 +62,8 @@ internal class RankingQuery(LanPlannerDbContext dbContext, ILogger<RankingQuery>
                 x.Mode == null ? null : x.Mode.ModeName.Value,
                 x.Mode == null ? null : x.Mode.AverageStars,
                 x.Mode == null ? 0 : x.Mode.RatingCount,
+                x.Mode == null ? 0 : x.Mode.OwnerCount,
+                participants.Count(),
                 EF.Property<List<Vote>>(x.Proposal, "_votes").Count(v => v.Direction == VoteDirection.Up),
                 EF.Property<List<Vote>>(x.Proposal, "_votes").Count(v => v.Direction == VoteDirection.Down),
                 EF.Property<List<Veto>>(x.Proposal, "_vetos").Count(),

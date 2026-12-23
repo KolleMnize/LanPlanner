@@ -79,6 +79,41 @@ public sealed class RankingQueryTests
     }
 
     [TestMethod]
+    public void BuildQuery_Owners_CountsOnlyParticipantsOfLanParty()
+    {
+        // Arrange
+        var lanPartyId = LanPartyId.New();
+
+        // Act
+        var sql = BuildSql(lanPartyId: lanPartyId);
+
+        // Assert
+        Assert.Contains($"@lanPartyId='{lanPartyId.Value}'", sql);
+        Assert.MatchesRegex(
+            """
+            SELECT count\(\*\)::int\s+FROM game_owners AS (?<owner>\w+)\s+WHERE [^()]*"GameId" AND EXISTS \(\s+SELECT 1\s+FROM lan_party_participants AS (?<participant>\w+)\s+WHERE \k<participant>\."LanPartyId" = @lanPartyId AND \k<participant>\."UserId" = \k<owner>\."UserId"\)
+            """,
+            sql);
+    }
+
+    [TestMethod]
+    public void BuildQuery_Participants_ReturnsParticipantCount()
+    {
+        // Arrange
+        // (no data needed: the test checks the generated SQL)
+
+        // Act
+        var sql = BuildSql();
+
+        // Assert
+        Assert.MatchesRegex(
+            """
+            SELECT count\(\*\)::int\s+FROM lan_party_participants AS (?<participant>\w+)\s+WHERE \k<participant>\."LanPartyId" = @lanPartyId\)
+            """,
+            sql);
+    }
+
+    [TestMethod]
     public void BuildQuery_VotesAndVetos_ReturnsCounts()
     {
         // Arrange
@@ -122,7 +157,7 @@ public sealed class RankingQueryTests
         // Assert
         // the subquery yields NULL without a matching vote; COALESCE would turn it into a vote
         Assert.DoesNotContain("COALESCE", sql);
-        Assert.Contains($"SELECT l4.\"Direction\"{NewLine}FROM lan_party_votes", sql);
+        Assert.Contains($".\"Direction\"{NewLine}FROM lan_party_votes", sql);
     }
 
     [TestMethod]
