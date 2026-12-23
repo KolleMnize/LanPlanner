@@ -557,6 +557,27 @@ describe('LanPartyDetails', () => {
     await settle();
   });
 
+  it('castVeto_Succeeds_FocusesRemoveVetoButton', async () => {
+    const compiled = await openReady({}, [entry('m1', 'Catan', 'Standard')]);
+    document.body.appendChild(compiled);
+
+    const castVeto = compiled.querySelector<HTMLButtonElement>('[data-testid="cast-veto"]')!;
+    castVeto.focus();
+    castVeto.click();
+    http
+      .expectOne({ method: 'PUT', url: '/api/lan-parties/lp1/my-veto' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    live.emitLanPartyChanged('lp1');
+    await answer('lp1', { lanParty: lanParty('lp1', 'Winter-LAN') }, 200, 'OK', [
+      { ...entry('m1', 'Catan', 'Standard'), vetoCount: 1, vetoedByMe: true },
+    ]);
+
+    const removeVeto = compiled.querySelector('[data-testid="remove-veto"]');
+    expect(removeVeto).not.toBeNull();
+    expect(document.activeElement).toBe(removeVeto);
+    compiled.remove();
+  });
+
   it('vetoButton_Click_CallsVetoEndpoint', async () => {
     const compiled = await openReady({}, [entry('m1', 'Catan', 'Standard')]);
 

@@ -103,4 +103,31 @@ describe('KeepFocus', () => {
 
     expect(document.activeElement).toBe(document.body);
   });
+
+  it('render_UserPressedElsewhere_DoesNotStealFocus', async () => {
+    clickOld();
+    byId('old').blur();
+    // Ein Klick auf eine freie Stelle löst kein `focusin` aus.
+    byId('other').dispatchEvent(new Event('pointerdown', { bubbles: true }));
+
+    fixture.componentInstance.button.set('new');
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('render_DialogWasFocused_FocusesNewButton', async () => {
+    clickOld();
+    const dialog = document.createElement('ngb-modal-window');
+    const confirm = document.createElement('button');
+    dialog.appendChild(confirm);
+    document.body.appendChild(dialog);
+    confirm.focus();
+    dialog.remove();
+
+    fixture.componentInstance.button.set('new');
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(byId('new'));
+  });
 });

@@ -316,6 +316,22 @@ describe('GameDetailsView', () => {
     expect(removed).toBe(1);
   });
 
+  it('removeRating_Succeeds_FocusesRatingsHeading', async () => {
+    const { fixture, compiled } = await create(
+      game({ ratings: [{ userId: ME, userName: 'Anna', stars: 3 }] }),
+    );
+    document.body.appendChild(compiled);
+
+    const remove = compiled.querySelector<HTMLButtonElement>('[data-testid="remove-rating"]')!;
+    remove.focus();
+    remove.click();
+    fixture.componentRef.setInput('game', game());
+    await fixture.whenStable();
+
+    expect(document.activeElement?.id).toBe('ratings-heading');
+    compiled.remove();
+  });
+
   it('render_RatingBusy_DisablesRatingAndRemoveButton', async () => {
     const { fixture, compiled } = await create(
       game({ ratings: [{ userId: ME, userName: 'Anna', stars: 3 }] }),

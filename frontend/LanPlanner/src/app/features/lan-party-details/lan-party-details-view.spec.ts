@@ -332,6 +332,26 @@ describe('LanPartyDetailsView', () => {
       expect(document.activeElement).toBe(byTestId(rowOf('Carla'), 'appoint'));
     });
 
+    it('toggleVoting_Succeeds_KeepsFocusOnButton', async () => {
+      await render(lanParty({ votingIsOpen: false, participants: [moderator] }));
+      document.body.appendChild(element);
+      toggleButton()!.focus();
+      toggleButton()!.click();
+      fixture.componentRef.setInput('votingSending', true);
+      await fixture.whenStable();
+      // Browser nehmen einem gesperrten Knopf den Fokus, jsdom nicht.
+      toggleButton()!.blur();
+
+      fixture.componentRef.setInput('votingSending', false);
+      fixture.componentRef.setInput(
+        'lanParty',
+        lanParty({ votingIsOpen: true, participants: [moderator] }),
+      );
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(toggleButton());
+    });
+
     it('dismiss_Self_FocusesParticipantsHeading', async () => {
       await clickThenUpdate(
         'Alice',

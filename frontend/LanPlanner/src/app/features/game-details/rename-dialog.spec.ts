@@ -220,6 +220,26 @@ describe('RenameDialog', () => {
     await fixture.whenStable();
   });
 
+  it('send_Fails_KeepsFocusOnSend', async () => {
+    await open(GAME);
+    document.body.appendChild(element);
+    store.hold = true;
+    store.result = { status: 409, code: 'Game.NameAlreadyTaken', message: 'Name vergeben.' };
+    await type('Anno');
+
+    sendButton().focus();
+    sendButton().click();
+    await fixture.whenStable();
+    // Browser nehmen einem gesperrten Knopf den Fokus, jsdom nicht.
+    sendButton().blur();
+    store.answer();
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(sendButton());
+    element.remove();
+  });
+
   it('cancel_Click_DismissesWithoutCall', async () => {
     await open(GAME);
     await type('Anno');
