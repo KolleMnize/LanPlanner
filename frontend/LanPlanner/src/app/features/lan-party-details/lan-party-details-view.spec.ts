@@ -212,4 +212,116 @@ describe('LanPartyDetailsView', () => {
 
     expect(emitted).toBe(1);
   });
+
+  const bob = participant('u2', 'Bob');
+  const carla = participant('u3', 'Carla', true);
+
+  function byTestId(parent: HTMLElement, testId: string): HTMLButtonElement | null {
+    return parent.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
+  }
+
+  /** Text des Hinweises, auf den `aria-describedby` des Knopfs zeigt, `null` ohne Hinweis. */
+  function hintOf(button: HTMLButtonElement): string | null {
+    const id = button.getAttribute('aria-describedby');
+    return id === null ? null : (element.querySelector(`#${id}`)?.textContent?.trim() ?? '');
+  }
+
+  it('moderators_Moderator_ShowsAppointOrDismissPerRole', async () => {
+    await render(lanParty({ participants: [moderator, bob, carla] }));
+
+    expect(byTestId(rowOf('Bob'), 'appoint')?.textContent).toContain('Ernennen');
+    expect(byTestId(rowOf('Bob'), 'dismiss')).toBeNull();
+    expect(byTestId(rowOf('Carla'), 'dismiss')?.textContent).toContain('Entlassen');
+    expect(byTestId(rowOf('Carla'), 'appoint')).toBeNull();
+  });
+
+  it('moderators_Click_EmitsUserId', async () => {
+    const emitted: string[] = [];
+    await render(lanParty({ participants: [moderator, bob, carla] }));
+    fixture.componentInstance.appoint.subscribe((userId) => emitted.push(`appoint ${userId}`));
+    fixture.componentInstance.dismiss.subscribe((userId) => emitted.push(`dismiss ${userId}`));
+
+    byTestId(rowOf('Bob'), 'appoint')!.click();
+    byTestId(rowOf('Carla'), 'dismiss')!.click();
+
+    expect(emitted).toEqual(['appoint u2', 'dismiss u3']);
+  });
+
+  it.each([
+    {
+      situation: 'NotModerator',
+      value: lanParty({
+        votingIsOpen: false,
+        participants: [participant('user-me', 'Alice'), bob, carla],
+      }),
+    },
+    {
+      situation: 'Ended',
+      value: lanParty({
+        isEnded: true,
+        votingIsOpen: false,
+        participants: [moderator, bob, carla],
+      }),
+    },
+  ])('moderation_$situation_HidesButtonsAndColumn', async ({ value }) => {
+    await render(value);
+
+    expect(byTestId(element, 'appoint')).toBeNull();
+    expect(byTestId(element, 'dismiss')).toBeNull();
+    expect(byTestId(element, 'end')).toBeNull();
+    expect(element.querySelectorAll('th')).toHaveLength(2);
+  });
+
+  it('dismiss_SingleModerator_IsDisabledWithHint', async () => {
+    await render(lanParty({ participants: [moderator, bob] }));
+
+    const button = byTestId(rowOf('Alice'), 'dismiss')!;
+    expect(button.disabled).toBe(true);
+    expect(hintOf(button)).toBe('Du bist der letzte Moderator.');
+    expect(byTestId(rowOf('Bob'), 'appoint')!.disabled).toBe(false);
+  });
+
+  it('dismiss_TwoModerators_IsEnabledWithoutHint', async () => {
+    await render(lanParty({ participants: [moderator, carla] }));
+
+    const button = byTestId(rowOf('Alice'), 'dismiss')!;
+    expect(button.disabled).toBe(false);
+    expect(hintOf(button)).toBeNull();
+    expect(element.textContent).not.toContain('Du bist der letzte Moderator.');
+  });
+
+  it('moderatorBusyId_Set_DisablesAllModeratorButtons', async () => {
+    await render(lanParty({ participants: [moderator, bob, carla] }));
+
+    fixture.componentRef.setInput('moderatorBusyId', 'u2');
+    await fixture.whenStable();
+
+    const buttons = Array.from(
+      element.querySelectorAll<HTMLButtonElement>(
+        '[data-testid="appoint"], [data-testid="dismiss"]',
+      ),
+    );
+    expect(buttons.map((b) => b.disabled)).toEqual([true, true, true]);
+  });
+
+  it('end_VotingOpen_IsDisabledWithHint', async () => {
+    await render(lanParty({ votingIsOpen: true, participants: [moderator] }));
+
+    const button = byTestId(element, 'end')!;
+    expect(button.disabled).toBe(true);
+    expect(hintOf(button)).toBe('Schließ zuerst die Abstimmung.');
+  });
+
+  it('end_VotingClosed_EmitsWithoutHint', async () => {
+    let emitted = 0;
+    await render(lanParty({ votingIsOpen: false, participants: [moderator] }));
+    fixture.componentInstance.end.subscribe(() => emitted++);
+
+    const button = byTestId(element, 'end')!;
+    button.click();
+
+    expect(emitted).toBe(1);
+    expect(hintOf(button)).toBeNull();
+    expect(element.textContent).not.toContain('Schließ zuerst die Abstimmung.');
+  });
 });

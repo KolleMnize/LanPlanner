@@ -1,8 +1,11 @@
 import { DestroyRef, inject, Service, signal } from '@angular/core';
 import { Api } from '../../api/api';
 import {
+  appointLanPartyModerator,
   changeLanPartyDetails,
   closeLanPartyVoting,
+  dismissLanPartyModerator,
+  endLanParty,
   getLanParty,
   leaveLanParty,
   openLanPartyVoting,
@@ -57,6 +60,23 @@ export const EDIT_ENDED_TEXT = 'Die Veranstaltung ist beendet. Ändern geht nich
 /** Toast, wenn der Aufrufer beim Bearbeiten kein Moderator ist (`LanParty.NotAModerator`, Annahme 5 in #181). */
 export const EDIT_NOT_A_MODERATOR_TEXT = 'Nur Moderatoren können die Veranstaltung bearbeiten.';
 
+/** Toasts für die fachlichen Fehler beim Ernennen und Entlassen, nach Fehlercode (Annahme 5 in #183). */
+const MODERATOR_ERROR_TEXTS: ReadonlyMap<string, string> = new Map([
+  ['LanParty.Ended', 'Die Veranstaltung ist beendet. Moderatoren lassen sich nicht mehr ändern.'],
+  ['LanParty.NotAModerator', 'Nur Moderatoren können Moderatoren ernennen oder entlassen.'],
+  ['LanParty.TargetNotParticipant', 'Diese Person nimmt nicht mehr teil.'],
+  ['LanParty.TargetAlreadyModerator', 'Diese Person ist schon Moderator.'],
+  ['LanParty.TargetNotModerator', 'Diese Person ist kein Moderator mehr.'],
+  ['LanParty.LastModerator', 'Der letzte Moderator kann nicht entlassen werden.'],
+]);
+
+/** Toasts für die fachlichen Fehler beim Beenden, nach Fehlercode (Annahme 5 in #183). */
+const END_ERROR_TEXTS: ReadonlyMap<string, string> = new Map([
+  ['LanParty.VotingNotClosed', 'Die Abstimmung ist noch offen. Schließ sie zuerst.'],
+  ['LanParty.Ended', 'Die Veranstaltung ist schon beendet.'],
+  ['LanParty.NotAModerator', 'Nur Moderatoren können die Veranstaltung beenden.'],
+]);
+
 /**
  * `true`, wenn nach diesem Problem kein Bearbeiten mehr möglich ist: Veranstaltung beendet oder weg,
  * oder der Aufrufer ist kein Moderator mehr (Annahme 4 in #181).
@@ -80,6 +100,7 @@ export class LanPartyDetailsStore {
   private readonly errors = inject(ErrorService);
   private readonly _state = signal<LanPartyDetailsState>({ kind: 'loading' });
   private readonly _votingSending = signal(false);
+  private readonly _moderatorBusyId = signal<string | null>(null);
   /** Id der Veranstaltung, die zuletzt geladen wurde. Nur für diese zählen Live-Signale. */
   private lanPartyId: string | null = null;
   /** Nummer der jüngsten Anfrage. Ältere Antworten werden verworfen, damit nie veraltete Daten gewinnen. */
@@ -88,6 +109,8 @@ export class LanPartyDetailsStore {
   readonly state = this._state.asReadonly();
   /** `true`, solange das Öffnen oder Schließen der Abstimmung läuft. */
   readonly votingSending = this._votingSending.asReadonly();
+  /** Id des Teilnehmers, dessen Rolle gerade geändert wird, sonst `null`. */
+  readonly moderatorBusyId = this._moderatorBusyId.asReadonly();
 
   constructor() {
     const live = inject(LiveService);
@@ -209,6 +232,73 @@ export class LanPartyDetailsStore {
    */
   closeVoting(): Promise<boolean> {
     return this.changeVoting('close');
+  }
+
+  /**
+   * Ernennt den Teilnehmer `userId` zum Moderator. Bei Erfolg lädt der Store nicht selbst neu,
+   * das macht `LanPartyChanged` (A7).
+   * @returns `true` bei Erfolg. Fehler erscheinen als Toast, danach lädt der Store neu.
+   */
+  appointModerator(userId: string): Promise<boolean> {
+    return this.changeModerator(userId, 'appointModerator', (id) =>
+      this.api.invoke(appointLanPartyModerator, { id, userId }),
+    );
+  }
+
+  /**
+   * Entlässt den Moderator `userId`, auch sich selbst. Verhalten wie {@link appointModerator}.
+   * @returns `true` bei Erfolg. Fehler erscheinen als Toast, danach lädt der Store neu.
+   */
+  dismissModerator(userId: string): Promise<boolean> {
+    return this.changeModerator(userId, 'dismissModerator', (id) =>
+      this.api.invoke(dismissLanPartyModerator, { id, userId }),
+    );
+  }
+
+  /**
+   * Beendet die geladene Veranstaltung endgültig. Geht nur bei geschlossener Abstimmung.
+   * Neuladen wie bei {@link appointModerator}.
+   * @returns `true` bei Erfolg. Fehler erscheinen als Toast, danach lädt der Store neu.
+   */
+  endLanParty(): Promise<boolean> {
+    return this.runModeration('endLanParty', END_ERROR_TEXTS, (id) =>
+      this.api.invoke(endLanParty, { id }),
+    );
+  }
+
+  private async changeModerator(
+    userId: string,
+    action: string,
+    call: (lanPartyId: string) => Promise<void>,
+  ): Promise<boolean> {
+    this._moderatorBusyId.set(userId);
+    try {
+      return await this.runModeration(action, MODERATOR_ERROR_TEXTS, call);
+    } finally {
+      this._moderatorBusyId.set(null);
+    }
+  }
+
+  /** Ablauf der Moderator-Aktionen. Codes ohne Eintrag in `texts` behalten den Text aus `ErrorService`. */
+  private async runModeration(
+    action: string,
+    texts: ReadonlyMap<string, string>,
+    call: (lanPartyId: string) => Promise<void>,
+  ): Promise<boolean> {
+    const lanPartyId = this.lanPartyId;
+    if (lanPartyId === null) {
+      throw new Error(`${action} vor load aufgerufen.`);
+    }
+    try {
+      await call(lanPartyId);
+      return true;
+    } catch (error) {
+      const problem = readProblem(error);
+      const message = texts.get(problem.code ?? '') ?? problem.message;
+      this.errors.show({ ...problem, message });
+      void this.load(lanPartyId);
+      return false;
+    }
   }
 
   private async changeVoting(direction: VotingDirection): Promise<boolean> {

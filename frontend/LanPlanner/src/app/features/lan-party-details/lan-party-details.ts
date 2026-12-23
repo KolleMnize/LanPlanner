@@ -7,6 +7,12 @@ import { LanPartyDto } from '../../api/models';
 import { CurrentUserService } from '../../core/current-user/current-user.service';
 import { LiveService } from '../../core/live/live.service';
 import {
+  ConfirmModerationDialog,
+  MODERATION_TARGET,
+  MODERATION_TITLE_ID,
+  ModerationTarget,
+} from './confirm-moderation-dialog';
+import {
   EDIT_LAN_PARTY_TARGET,
   EDIT_LAN_PARTY_TITLE_ID,
   EditLanPartyDialog,
@@ -64,8 +70,12 @@ import { ProposeGameModeDialog } from './propose-game-mode-dialog';
             [lanParty]="lanParty"
             [currentUserId]="me"
             [votingSending]="votingSending()"
+            [moderatorBusyId]="moderatorBusyId()"
             (toggleVoting)="toggleVoting($event)"
             (edit)="openEdit(lanParty)"
+            (appoint)="appointModerator($event)"
+            (dismiss)="dismissModerator($event)"
+            (end)="openEnd(lanParty)"
           />
           <section class="mt-4" aria-labelledby="proposals-heading">
             <div class="d-flex justify-content-between align-items-center mb-2">
@@ -132,6 +142,7 @@ export class LanPartyDetails {
 
   protected readonly state = this.store.state;
   protected readonly votingSending = this.store.votingSending;
+  protected readonly moderatorBusyId = this.store.moderatorBusyId;
   protected readonly proposals = this.proposalsStore.state;
   protected readonly removingId = this.proposalsStore.removingId;
   protected readonly busyId = this.proposalsStore.busyId;
@@ -268,6 +279,40 @@ export class LanPartyDetails {
   /** Öffnet oder schließt die Abstimmung. Den neuen Status bringt `LanPartyChanged` (A7). */
   protected toggleVoting(direction: VotingDirection): void {
     void (direction === 'open' ? this.store.openVoting() : this.store.closeVoting());
+  }
+
+  /** Ernennt einen Teilnehmer, ohne Bestätigung (Annahme 1 in #183). Neu lädt `LanPartyChanged` (A7). */
+  protected appointModerator(userId: string): void {
+    void this.store.appointModerator(userId);
+  }
+
+  /**
+   * Entlässt einen Moderator. Nur bei sich selbst fragt ein Dialog nach, weil man das nicht selbst
+   * rückgängig machen kann (Entscheidung 3 in #183). Neu lädt `LanPartyChanged` (A7).
+   */
+  protected dismissModerator(userId: string): void {
+    if (userId === this.myUserId()) {
+      this.openModeration({ kind: 'dismissSelf', userId });
+    } else {
+      void this.store.dismissModerator(userId);
+    }
+  }
+
+  /** Öffnet „Veranstaltung beenden“ (Entscheidung 2 in #183). Den neuen Status bringt `LanPartyChanged` (A7). */
+  protected openEnd(lanParty: LanPartyDto): void {
+    this.openModeration({ kind: 'end', name: lanParty.name });
+  }
+
+  /** Öffnet die Bestätigung. Injector und Sperre beim Senden wie bei {@link openEdit}. */
+  private openModeration(target: ModerationTarget): void {
+    const ref: NgbModalRef = this.modal.open(ConfirmModerationDialog, {
+      injector: Injector.create({
+        parent: this.injector,
+        providers: [{ provide: MODERATION_TARGET, useValue: target }],
+      }),
+      ariaLabelledBy: MODERATION_TITLE_ID,
+      beforeDismiss: () => !(ref.componentInstance as ConfirmModerationDialog).sending(),
+    });
   }
 
   private async joinThenLoad(lanPartyId: string): Promise<void> {

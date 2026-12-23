@@ -9,6 +9,7 @@ import { LanPartyDto, RankingEntryDto, UserDto } from '../../api/models';
 import { CurrentUserService } from '../../core/current-user/current-user.service';
 import { FakeLiveService } from '../../core/live/fake-live.service';
 import { LiveService } from '../../core/live/live.service';
+import { ConfirmModerationDialog, MODERATION_TARGET } from './confirm-moderation-dialog';
 import { EDIT_LAN_PARTY_TARGET, EditLanPartyDialog } from './edit-lan-party-dialog';
 import { LanPartyDetails } from './lan-party-details';
 import { LanPartyDetailsStore } from './lan-party-details.store';
@@ -567,5 +568,70 @@ describe('LanPartyDetails', () => {
       .expectOne({ method: 'DELETE', url: '/api/lan-parties/lp1/my-veto' })
       .flush(null, { status: 204, statusText: 'No Content' });
     await settle();
+  });
+
+  const twoModerators: Partial<LanPartyDto> = {
+    votingIsOpen: false,
+    participants: [
+      { userId: 'user-me', name: 'Alice', isModerator: true },
+      { userId: 'u2', name: 'Bob', isModerator: false },
+      { userId: 'u3', name: 'Carla', isModerator: true },
+    ],
+  };
+
+  it.each([
+    { action: 'appoint', text: 'Ernennen: Bob', method: 'PUT', userId: 'u2' },
+    { action: 'dismiss', text: 'Entlassen: Carla', method: 'DELETE', userId: 'u3' },
+  ])('$action_Other_CallsEndpointWithoutDialog', async ({ text, method, userId }) => {
+    const compiled = await openReady(twoModerators);
+
+    button(compiled, text)!.click();
+    await settle();
+
+    expect(modal.opened).toEqual([]);
+    expect(button(compiled, text)!.disabled).toBe(true);
+    http
+      .expectOne({ method, url: `/api/lan-parties/lp1/moderators/${userId}` })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    expect(button(compiled, text)!.disabled).toBe(false);
+  });
+
+  it('dismiss_Self_OpensDialogWithoutCall', async () => {
+    const compiled = await openReady(twoModerators);
+
+    button(compiled, 'Entlassen: Alice')!.click();
+    await settle();
+
+    expect(modal.opened).toEqual([ConfirmModerationDialog]);
+    expect(modal.options!.injector!.get(MODERATION_TARGET)).toEqual({
+      kind: 'dismissSelf',
+      userId: 'user-me',
+    });
+    http.expectNone('/api/lan-parties/lp1/moderators/user-me');
+  });
+
+  it('end_Click_OpensDialogWithNameAndPageStoreWithoutCall', async () => {
+    const compiled = await openReady(twoModerators);
+
+    button(compiled, 'Veranstaltung beenden')!.click();
+    await settle();
+
+    expect(modal.opened).toEqual([ConfirmModerationDialog]);
+    const injector = modal.options!.injector!;
+    expect(injector.get(MODERATION_TARGET)).toEqual({ kind: 'end', name: 'Winter-LAN' });
+    const state = injector.get(LanPartyDetailsStore).state();
+    expect(state.kind === 'ready' && state.lanParty.id).toBe('lp1');
+    http.expectNone('/api/lan-parties/lp1/end');
+  });
+
+  it('moderationDialog_WhileSending_BlocksDismiss', async () => {
+    const compiled = await openReady(twoModerators);
+    button(compiled, 'Veranstaltung beenden')!.click();
+    const beforeDismiss = modal.options!.beforeDismiss!;
+
+    expect(beforeDismiss()).toBe(true);
+    modal.sending.set(true);
+    expect(beforeDismiss()).toBe(false);
   });
 });
