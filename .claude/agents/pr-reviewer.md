@@ -16,7 +16,7 @@ The PR number from the prompt.
 
 ## Gather
 
-1. `gh pr view <nr> --json title,body,headRefName,baseRefName,files,labels,closingIssuesReferences`
+1. `gh pr view <nr> --json title,body,headRefName,baseRefName,files,labels`
 2. `gh pr diff <nr>`
 3. `gh pr checks <nr>`
 4. The linked issue (`Closes #…`): `gh issue view <issue>`
@@ -34,7 +34,7 @@ The PR number from the prompt.
 - Failure tests assert "nothing stored" and `SaveChangesCalls == 0`; one pass-through test per repository call.
 - Frontend PRs: does the change follow `frontend/LanPlanner/AGENTS.md` and `docs/design.md`?
   - MUST: violations of an explicit prohibition ("Do NOT", "Must NOT", "Never", "keine …", "nie …"), e.g. fixed color values in components, manual edits in `src/app/api/`, fonts or styles from external servers. Also violations of the accessibility requirements (AXE, WCAG AA).
-  - SHOULD: every other rule in these files, e.g. "Prefer …", spacing, building blocks.
+  - SHOULD: every other rule in these files, e.g. "Prefer …", spacing, building blocks. An explicit prohibition stays a MUST even if it is about one of these topics, e.g. "Keine eigenen Pixelwerte in Komponenten".
 - Files outside the issue's allowed list. Changes to `backend/src/LanPlanner.Domain/**` or migrations without permission.
 - Migration PR: label `migration` set, no other open migration PR (`gh pr list --label migration`).
 - CI status.

@@ -1,23 +1,23 @@
 # Pläne
 
-**Aktuelle Phase: Phase 6 – Frontend** (`phase6.md`)
+**Kein aktueller Phasenplan.** Phase 6 ist seit 2026-12-23 abgeschlossen, eine Phase 7 gibt es nicht. Neue Arbeit läuft über Issues und Meilensteine im GitHub-Repo.
 
-| Phase | Datei       | Inhalt                  | Stand                         |
-| ----- | ----------- | ----------------------- | ----------------------------- |
-| 5     | `phase5.md` | Backend                 | Abgeschlossen 2026-12-19      |
-| 6     | `phase6.md` | Frontend                | In Arbeit, MVP ohne S11 auf dem Server (2026-12-22) |
-| 7     | `phase7.md` | Deployment und Betrieb  | Geplant, nach Phase 6         |
+| Phase | Datei       | Inhalt   | Stand                    |
+| ----- | ----------- | -------- | ------------------------ |
+| 5     | `phase5.md` | Backend  | Abgeschlossen 2026-12-19 |
+| 6     | `phase6.md` | Frontend | Abgeschlossen 2026-12-23 |
 
 ## Regeln
 
-- Entscheidungen (F…) und Annahmen (A…) aus `phase5.md` gelten weiter. Ein späterer Plan nennt ausdrücklich, welche er ändert.
-- Beim Wechsel der Phase ändert sich nur die Zeile „Aktuelle Phase“ oben. Skills, Agents und Vorlagen lesen den aktuellen Plan über diese Datei.
+- Ein Issue beschreibt ein Paket, ein Meilenstein bündelt die Issues einer Version. Offene Pakete: `gh issue list --state open`.
+- Entscheidungen (F…) und Annahmen (A…) aus `phase5.md` und `phase6.md` gelten weiter. Ein Issue nennt ausdrücklich, welche es ändert.
+- Wo Skills, Agents und Vorlagen den „aktuellen Plan“ nennen, gilt das verlinkte Issue mit seinem Meilenstein. Die Pläne der Phasen bekommen keine neuen Pakete und keine Erledigt-Vermerke mehr.
 
-## Stichpunkte für Phase 7
+## Offene Punkte ohne Issue
 
-Gesammelt beim Abschluss von Phase 5. Wird erst beim Planen von Phase 7 entschieden.
+Gesammelt in Phase 5 und 6 und noch nicht entschieden. Wird ein Punkt zum Issue, entfällt er hier.
 
-- Deploy auf dem Server (offener Teil aus S25): **vorgezogen in Phase 6 (F35, MVP bis 25.12.)**. Für Phase 7 bleibt: Durchlauf mit Daten aus dem Betrieb
+- Deploy auf dem Server (offener Teil aus S25): **erledigt in Phase 6 (F35)**. Offen bleibt: Durchlauf mit Daten aus dem Betrieb
 - CD nach dem Merge auf `main`: self-hosted GitHub Runner auf dem Server oder Images in einer Registry, die der Server zieht
 - Zugriff auf die Datenbank mit DBeaver über einen SSH-Tunnel; Postgres lauscht auf dem Server nur auf `127.0.0.1`, nie öffentlich
 - Persistenz-Integrationstests mit Testcontainers (optionales Paket aus Phase 5)

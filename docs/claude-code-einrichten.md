@@ -155,7 +155,7 @@ Gilt für alle deine Projekte, liegt nur bei dir:
 
 ## Für Contributors
 
-Schritte 1–3 und 5 gelten genauso. Zusätzlich:
+Schritte 1–3 und 5 gelten genauso, aus Schritt 4 der MCP-Server `angular-cli`. Wer am Frontend arbeitet, installiert aus Schritt 4 auch `frontend-design`. Zusätzlich:
 
 - Repo klonen: `gh repo clone KolleMnize/LanPlanner`
 - Contributors arbeiten nur an Issues mit Label `contributor`. Start: „Setze Issue #<nr> um" in Claude Code, im Plan-Modus.
