@@ -5,11 +5,20 @@ import { CurrentUserService } from './core/current-user/current-user.service';
 import { NameDialog } from './core/current-user/name-dialog';
 import { NoAccess } from './core/current-user/no-access';
 import { ToastContainer } from './core/errors/toast-container';
+import { KeepFocus } from './core/focus/keep-focus';
 import { LiveService } from './core/live/live.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgbCollapse, NoAccess, ToastContainer],
+  imports: [
+    KeepFocus,
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    NgbCollapse,
+    NoAccess,
+    ToastContainer,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -52,6 +61,17 @@ export class App {
 
   protected toggleMenu(): void {
     this.menuCollapsed.update((collapsed) => !collapsed);
+  }
+
+  /**
+   * Nach einem Klick auf einen Link klappt das Menü auf dem Handy wieder zu. Links im Menü verschwinden dabei
+   * und geben `toggler` mit: Er bekommt den Fokus. Auf breiten Bildschirmen bleibt der Fokus am Link.
+   */
+  protected closeMenu(toggler?: HTMLElement): void {
+    if (!this.menuCollapsed()) {
+      toggler?.focus();
+    }
+    this.menuCollapsed.set(true);
   }
 
   protected retry(): void {

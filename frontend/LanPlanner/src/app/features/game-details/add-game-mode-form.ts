@@ -1,4 +1,14 @@
-import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DOCUMENT,
+  ElementRef,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+} from '@angular/core';
 import { form, FormField, maxLength, min, required, validate } from '@angular/forms/signals';
 import { FieldError } from '../catalog/catalog.store';
 
@@ -70,7 +80,12 @@ function emptyModel(): { name: string; maxPlayers: number | null } {
           }
         </div>
         <div class="col-sm-3 align-self-sm-center">
-          <button type="submit" class="btn btn-primary w-100" [disabled]="!canSend()">
+          <button
+            type="submit"
+            data-focus-key="submit"
+            class="btn btn-primary w-100"
+            [disabled]="!canSend()"
+          >
             Hinzufügen
           </button>
         </div>
@@ -79,6 +94,9 @@ function emptyModel(): { name: string; maxPlayers: number | null } {
   `,
 })
 export class AddGameModeForm {
+  private readonly document = inject(DOCUMENT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
   /** Jedes Mal ein neues Objekt, damit derselbe Fehler nach einer Eingabe wieder erscheint. */
   readonly fieldError = input<FieldError | null>(null);
   readonly sending = input(false);
@@ -101,9 +119,17 @@ export class AddGameModeForm {
   protected readonly shownMaxPlayersError = linkedSignal(() => this.textFor('maxPlayers'));
   protected readonly canSend = computed(() => this.modeForm().valid() && !this.sending());
 
-  /** Leert das Formular: Name leer, Spieleranzahl 1. */
+  /**
+   * Leert das Formular: Name leer, Spieleranzahl 1. Der Fokus geht auf den Namen, außer der Gamer ist
+   * während des Aufrufs schon woanders hingegangen.
+   */
   reset(): void {
     this.modeForm().reset(emptyModel());
+    // „Hinzufügen“ ist jetzt gesperrt und kann den Fokus nicht halten.
+    const active = this.document.activeElement;
+    if (active === null || active === this.document.body || this.host.contains(active)) {
+      this.modeForm.name().focusBoundControl();
+    }
   }
 
   private textFor(field: FieldError['field']): string | null {

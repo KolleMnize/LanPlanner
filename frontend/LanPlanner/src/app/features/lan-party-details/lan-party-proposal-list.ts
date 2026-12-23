@@ -82,51 +82,85 @@ export const ALREADY_VETOED_HINT = 'Du hast schon ein Veto gesetzt.';
       <p class="text-body-secondary" data-testid="no-proposals">Noch keine Vorschläge.</p>
     } @else {
       <div class="table-responsive">
-        <table class="table align-middle">
+        <table class="table align-middle ranking" role="table">
           <caption class="visually-hidden">
             Ranking der Vorschläge
           </caption>
-          <thead>
-            <tr>
-              <th scope="col">Spiel (Modus)</th>
-              <th scope="col" class="text-end">Score</th>
-              <th scope="col" class="text-end">Stimmen (dafür / dagegen)</th>
-              <th scope="col" class="text-end">Vetos</th>
-              <th scope="col" class="text-end">Sterne (Schnitt)</th>
-              <th scope="col" class="text-end">Bewertungen</th>
-              <th scope="col" class="text-end">Besitz</th>
-              <th scope="col" class="text-center">Deine Stimme</th>
-              <th scope="col" class="text-center">Dein Veto</th>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col">Spiel (Modus)</th>
+              <th role="columnheader" scope="col" class="text-end">Score</th>
+              <th role="columnheader" scope="col" class="text-end">Stimmen (dafür / dagegen)</th>
+              <th role="columnheader" scope="col" class="text-end">Vetos</th>
+              <th role="columnheader" scope="col" class="text-end">Sterne (Schnitt)</th>
+              <th role="columnheader" scope="col" class="text-end">Bewertungen</th>
+              <th role="columnheader" scope="col" class="text-end">Besitz</th>
+              <th role="columnheader" scope="col" class="text-center">Deine Stimme</th>
+              <th role="columnheader" scope="col" class="text-center">Dein Veto</th>
               @if (canRemove()) {
-                <th scope="col"><span class="visually-hidden">Aktionen</span></th>
+                <th role="columnheader" scope="col">
+                  <span class="visually-hidden">Aktionen</span>
+                </th>
               }
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             @for (entry of entries(); track entry.gameModeId) {
               @let label = labelOf(entry);
               @let unavailable = isUnavailable(entry);
               @let vetoed = entry.vetoCount > 0;
-              <tr data-testid="proposal">
-                <td [class.text-body-secondary]="vetoed" data-testid="proposal-label">
+              <tr role="row" data-testid="proposal">
+                <td role="cell" [class.text-body-secondary]="vetoed" data-testid="proposal-label">
                   {{ label }}
                 </td>
-                <td [class.text-body-secondary]="vetoed" class="text-end" data-testid="score">
+                <td
+                  role="cell"
+                  data-label="Score"
+                  [class.text-body-secondary]="vetoed"
+                  class="text-end"
+                  data-testid="score"
+                >
                   {{ entry.score }}
                 </td>
-                <td [class.text-body-secondary]="vetoed" class="text-end" data-testid="votes">
+                <td
+                  role="cell"
+                  data-label="Stimmen (dafür / dagegen)"
+                  [class.text-body-secondary]="vetoed"
+                  class="text-end"
+                  data-testid="votes"
+                >
                   {{ entry.upVotes }} / {{ entry.downVotes }}
                 </td>
-                <td [class.text-body-secondary]="vetoed" class="text-end" data-testid="vetos">
+                <td
+                  role="cell"
+                  data-label="Vetos"
+                  [class.text-body-secondary]="vetoed"
+                  class="text-end"
+                  data-testid="vetos"
+                >
                   {{ entry.vetoCount }}
                 </td>
-                <td [class.text-body-secondary]="vetoed" class="text-end" data-testid="stars">
+                <td
+                  role="cell"
+                  data-label="Sterne (Schnitt)"
+                  [class.text-body-secondary]="vetoed"
+                  class="text-end"
+                  data-testid="stars"
+                >
                   {{ unavailable ? '–' : formatStars(entry.averageStars) }}
                 </td>
-                <td [class.text-body-secondary]="vetoed" class="text-end" data-testid="ratings">
+                <td
+                  role="cell"
+                  data-label="Bewertungen"
+                  [class.text-body-secondary]="vetoed"
+                  class="text-end"
+                  data-testid="ratings"
+                >
                   {{ unavailable ? '–' : entry.ratingCount }}
                 </td>
                 <td
+                  role="cell"
+                  data-label="Besitz"
                   [class.text-body-secondary]="vetoed"
                   class="text-end text-nowrap"
                   data-testid="owner-share"
@@ -134,7 +168,12 @@ export const ALREADY_VETOED_HINT = 'Du hast schon ein Veto gesetzt.';
                   {{ ownerShareOf(entry) }}
                 </td>
                 @let busy = busyId() === entry.gameModeId;
-                <td [class.text-body-secondary]="vetoed" class="text-center text-nowrap">
+                <td
+                  role="cell"
+                  data-label="Deine Stimme"
+                  [class.text-body-secondary]="vetoed"
+                  class="wide text-center text-nowrap"
+                >
                   @if (canVote() && (!unavailable || entry.myVote !== null)) {
                     @if (!unavailable || entry.myVote === VOTE_UP) {
                       <button
@@ -143,6 +182,7 @@ export const ALREADY_VETOED_HINT = 'Du hast schon ein Veto gesetzt.';
                         [class.btn-success]="entry.myVote === VOTE_UP"
                         [class.btn-outline-success]="entry.myVote !== VOTE_UP"
                         data-testid="vote-up"
+                        [attr.data-focus-key]="'up-' + entry.gameModeId"
                         [attr.aria-pressed]="entry.myVote === VOTE_UP"
                         [disabled]="busy"
                         (click)="vote.emit({ gameModeId: entry.gameModeId, direction: VOTE_UP })"
@@ -158,6 +198,7 @@ export const ALREADY_VETOED_HINT = 'Du hast schon ein Veto gesetzt.';
                         [class.btn-danger]="entry.myVote === VOTE_DOWN"
                         [class.btn-outline-danger]="entry.myVote !== VOTE_DOWN"
                         data-testid="vote-down"
+                        [attr.data-focus-key]="'down-' + entry.gameModeId"
                         [attr.aria-pressed]="entry.myVote === VOTE_DOWN"
                         [disabled]="busy"
                         (click)="vote.emit({ gameModeId: entry.gameModeId, direction: VOTE_DOWN })"
@@ -175,12 +216,18 @@ export const ALREADY_VETOED_HINT = 'Du hast schon ein Veto gesetzt.';
                     }}</span>
                   }
                 </td>
-                <td [class.text-body-secondary]="vetoed" class="text-center text-nowrap">
+                <td
+                  role="cell"
+                  data-label="Dein Veto"
+                  [class.text-body-secondary]="vetoed"
+                  class="wide text-center text-nowrap"
+                >
                   @if (canVote() && entry.vetoedByMe) {
                     <button
                       type="button"
                       class="btn btn-sm btn-outline-warning"
                       data-testid="remove-veto"
+                      [attr.data-focus-key]="'veto-' + entry.gameModeId"
                       [attr.aria-label]="'Veto gegen ' + label + ' entfernen'"
                       [disabled]="busy"
                       (click)="removeVeto.emit(entry.gameModeId)"
@@ -192,6 +239,7 @@ export const ALREADY_VETOED_HINT = 'Du hast schon ein Veto gesetzt.';
                       type="button"
                       class="btn btn-sm btn-outline-warning"
                       data-testid="cast-veto"
+                      [attr.data-focus-key]="'veto-' + entry.gameModeId"
                       [attr.aria-label]="'Veto gegen ' + label"
                       [attr.title]="hasMyVeto() ? ALREADY_VETOED_HINT : null"
                       [disabled]="busy || hasMyVeto()"
@@ -204,11 +252,12 @@ export const ALREADY_VETOED_HINT = 'Du hast schon ein Veto gesetzt.';
                   }
                 </td>
                 @if (canRemove()) {
-                  <td class="text-end">
+                  <td role="cell" class="wide text-end">
                     <button
                       type="button"
                       class="btn btn-sm btn-outline-danger"
                       data-testid="remove-proposal"
+                      [attr.data-focus-key]="'remove-' + entry.gameModeId"
                       [attr.aria-label]="'Vorschlag ' + label + ' entfernen'"
                       [disabled]="removingId() !== null"
                       (click)="remove.emit(entry.gameModeId)"
@@ -222,6 +271,75 @@ export const ALREADY_VETOED_HINT = 'Du hast schon ein Veto gesetzt.';
           </tbody>
         </table>
       </div>
+    }
+  `,
+  // Unter 992 px (Stufe `lg`) wird jede Zeile zur Karte (S20, #188). Das HTML bleibt eine Tabelle.
+  // `display: grid/flex` nimmt ihr in manchen Browsern die Bedeutung, darum die Rollen im Template.
+  styles: `
+    @media (max-width: 991.98px) {
+      .ranking thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+
+      .ranking,
+      .ranking tbody {
+        display: block;
+      }
+
+      .ranking tbody tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 1rem;
+        padding-block: 0.5rem;
+        border-bottom: 1px solid var(--bs-border-color);
+      }
+
+      .ranking tbody tr:last-child {
+        border-bottom: 0;
+      }
+
+      .ranking td {
+        padding: 0.25rem 0;
+        border: 0;
+        text-align: start !important;
+      }
+
+      /* Name des Vorschlags als Titel der Karte */
+      .ranking td:first-child {
+        grid-column: 1 / -1;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+
+      .ranking td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        color: var(--bs-secondary-color);
+        font-size: 0.875rem;
+        white-space: normal;
+      }
+
+      /* Knöpfe über die ganze Breite: Beschriftung links, Knöpfe rechts */
+      .ranking td.wide {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.5rem;
+      }
+
+      /* „Dein Veto“ ohne Knopf und Badge */
+      .ranking td.wide:not(:has(> *)) {
+        display: none;
+      }
+
+      .ranking td.wide::before {
+        margin-inline-end: auto;
+      }
     }
   `,
 })

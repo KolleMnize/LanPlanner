@@ -239,6 +239,17 @@ describe('LanPartyDetails', () => {
     expect(compiled.querySelector('a')?.getAttribute('href')).toBe('/veranstaltungen');
   });
 
+  it.each([
+    { status: 404, title: 'LanParty.NotFound' },
+    { status: 403, title: 'LanParty.NotAParticipant' },
+  ])('leaveButton_NotFoundOrForbidden_IsHidden ($status)', async ({ status, title }) => {
+    await open('lp1');
+    const compiled = await answer('lp1', { title }, status, 'Error');
+
+    const texts = Array.from(compiled.querySelectorAll('button'), (b) => b.textContent?.trim());
+    expect(texts).not.toContain('Verlassen');
+  });
+
   it('load_Failed_RetryButtonLoadsAgain', async () => {
     await open('lp1');
     const compiled = await answer('lp1', { title: 'LanParty.Unexpected' }, 500, 'Error');
@@ -544,6 +555,27 @@ describe('LanPartyDetails', () => {
     expect(request.request.body).toEqual({ voteDirection: 0 });
     request.flush(null, { status: 204, statusText: 'No Content' });
     await settle();
+  });
+
+  it('castVeto_Succeeds_FocusesRemoveVetoButton', async () => {
+    const compiled = await openReady({}, [entry('m1', 'Catan', 'Standard')]);
+    document.body.appendChild(compiled);
+
+    const castVeto = compiled.querySelector<HTMLButtonElement>('[data-testid="cast-veto"]')!;
+    castVeto.focus();
+    castVeto.click();
+    http
+      .expectOne({ method: 'PUT', url: '/api/lan-parties/lp1/my-veto' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    live.emitLanPartyChanged('lp1');
+    await answer('lp1', { lanParty: lanParty('lp1', 'Winter-LAN') }, 200, 'OK', [
+      { ...entry('m1', 'Catan', 'Standard'), vetoCount: 1, vetoedByMe: true },
+    ]);
+
+    const removeVeto = compiled.querySelector('[data-testid="remove-veto"]');
+    expect(removeVeto).not.toBeNull();
+    expect(document.activeElement).toBe(removeVeto);
+    compiled.remove();
   });
 
   it('vetoButton_Click_CallsVetoEndpoint', async () => {

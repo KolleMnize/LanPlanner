@@ -68,6 +68,8 @@ export function formatPeriod(lanParty: LanPartyListItemDto): string {
                     type="button"
                     class="btn btn-sm btn-outline-primary"
                     data-testid="join-button"
+                    [attr.data-focus-key]="'join-' + lanParty.id"
+                    [disabled]="joiningId() !== null"
                     (click)="join.emit(lanParty.id)"
                   >
                     Beitreten<span class="visually-hidden">: {{ lanParty.name }}</span>
@@ -83,6 +85,8 @@ export function formatPeriod(lanParty: LanPartyListItemDto): string {
 })
 export class LanPartyTable {
   readonly lanParties = input.required<readonly LanPartyListItemDto[]>();
+  /** Id der Veranstaltung, der gerade beigetreten wird. Sperrt alle Knöpfe „Beitreten“. */
+  readonly joiningId = input<string | null>(null);
   /** Gibt die `id` der Veranstaltung aus, der man beitreten will. */
   readonly join = output<string>();
 

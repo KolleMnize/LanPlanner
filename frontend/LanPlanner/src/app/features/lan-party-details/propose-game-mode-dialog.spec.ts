@@ -254,6 +254,50 @@ describe('ProposeGameModeDialog', () => {
     await fixture.whenStable();
     expect(fixture.componentInstance.sending()).toBe(false);
   });
+
+  it('games_LoadFails_RetryButtonLoadsAgain', async () => {
+    fixture = TestBed.createComponent(ProposeGameModeDialog);
+    element = fixture.nativeElement as HTMLElement;
+    http
+      .expectOne({ method: 'GET', url: '/api/games' })
+      .flush({ title: 'Game.Unexpected' }, { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+
+    element.querySelector<HTMLButtonElement>('[data-testid="games-failed"] button')!.click();
+    http.expectOne({ method: 'GET', url: '/api/games' }).flush({ games: [] });
+    await fixture.whenStable();
+
+    expect(element.querySelector('[data-testid="games-failed"]')).toBeNull();
+  });
+
+  it('games_Empty_ShowsEmptyText', async () => {
+    fixture = TestBed.createComponent(ProposeGameModeDialog);
+    element = fixture.nativeElement as HTMLElement;
+    http.expectOne({ method: 'GET', url: '/api/games' }).flush({ games: [] });
+    await fixture.whenStable();
+
+    expect(element.querySelector('[data-testid="games-empty"]')?.textContent?.trim()).toBe(
+      'Noch keine Spiele.',
+    );
+    expect(element.querySelector('#propose-game')).toBeNull();
+  });
+
+  it('modes_LoadFails_RetryButtonLoadsAgain', async () => {
+    choose(gameSelect(), 'g-catan');
+    http
+      .expectOne({ method: 'GET', url: '/api/games/g-catan' })
+      .flush({ title: 'Game.Unexpected' }, { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+
+    element.querySelector<HTMLButtonElement>('[data-testid="modes-failed"] button')!.click();
+    http
+      .expectOne({ method: 'GET', url: '/api/games/g-catan' })
+      .flush({ game: game('g-catan', 'Catan', [['m-std', 'Standard']]) });
+    await fixture.whenStable();
+
+    expect(element.querySelector('[data-testid="modes-failed"]')).toBeNull();
+    expect(modeSelect()).not.toBeNull();
+  });
 });
 
 describe('ProposeGameModeDialog without catalog', () => {

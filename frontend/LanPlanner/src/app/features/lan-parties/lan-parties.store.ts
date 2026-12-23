@@ -50,10 +50,13 @@ export class LanPartiesStore {
   private readonly api = inject(Api);
   private readonly errors = inject(ErrorService);
   private readonly _state = signal<LanPartiesState>({ kind: 'loading' });
+  private readonly _joiningId = signal<string | null>(null);
   /** Nummer der jüngsten Anfrage. Ältere Antworten werden verworfen, damit nie veraltete Daten gewinnen. */
   private latestRequest = 0;
 
   readonly state = this._state.asReadonly();
+  /** Id der Veranstaltung, der gerade beigetreten wird, sonst `null`. */
+  readonly joiningId = this._joiningId.asReadonly();
 
   constructor() {
     const unsubscribeReconnected = inject(LiveService).onReconnected(() => void this.load());
@@ -112,13 +115,25 @@ export class LanPartiesStore {
     }
   }
 
-  /** Tritt einer Veranstaltung bei. Fehler erscheinen als Toast; die Liste lädt danach in jedem Fall neu. */
+  /**
+   * Tritt einer Veranstaltung bei. Fehler erscheinen als Toast; die Liste lädt danach in jedem Fall neu.
+   * Läuft schon ein Beitritt, passiert nichts (Doppelklick). `joiningId` bleibt bis nach dem Neuladen
+   * gesetzt, sonst wäre der alte Knopf „Beitreten“ kurz wieder klickbar.
+   */
   async join(lanPartyId: string): Promise<void> {
-    try {
-      await this.api.invoke(joinLanParty, { id: lanPartyId });
-    } catch (error) {
-      this.errors.show(readProblem(error));
+    if (this._joiningId() !== null) {
+      return;
     }
-    await this.load();
+    this._joiningId.set(lanPartyId);
+    try {
+      try {
+        await this.api.invoke(joinLanParty, { id: lanPartyId });
+      } catch (error) {
+        this.errors.show(readProblem(error));
+      }
+      await this.load();
+    } finally {
+      this._joiningId.set(null);
+    }
   }
 }

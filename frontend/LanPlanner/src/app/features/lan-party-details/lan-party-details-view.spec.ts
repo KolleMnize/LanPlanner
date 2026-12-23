@@ -290,6 +290,80 @@ describe('LanPartyDetailsView', () => {
     expect(element.textContent).not.toContain('Du bist der letzte Moderator.');
   });
 
+  describe('focus', () => {
+    // Nur Elemente im Dokument können den Fokus haben.
+    afterEach(() => element.remove());
+
+    /** Klickt den Knopf wie per Tastatur und liefert danach neue Teilnehmer, wie nach `LanPartyChanged`. */
+    async function clickThenUpdate(
+      name: string,
+      testId: string,
+      before: ParticipantDto[],
+      after: ParticipantDto[],
+    ): Promise<void> {
+      await render(lanParty({ participants: before }));
+      document.body.appendChild(element);
+      const button = byTestId(rowOf(name), testId)!;
+      button.focus();
+      button.click();
+      fixture.componentRef.setInput('lanParty', lanParty({ participants: after }));
+      await fixture.whenStable();
+    }
+
+    it('appoint_Succeeds_KeepsFocusInParticipantRow', async () => {
+      await clickThenUpdate(
+        'Bob',
+        'appoint',
+        [moderator, bob],
+        [moderator, { ...bob, isModerator: true }],
+      );
+
+      expect(document.activeElement).toBe(byTestId(rowOf('Bob'), 'dismiss'));
+    });
+
+    it('dismiss_Succeeds_KeepsFocusInParticipantRow', async () => {
+      await clickThenUpdate(
+        'Carla',
+        'dismiss',
+        [moderator, carla],
+        [moderator, { ...carla, isModerator: false }],
+      );
+
+      expect(document.activeElement).toBe(byTestId(rowOf('Carla'), 'appoint'));
+    });
+
+    it('toggleVoting_Succeeds_KeepsFocusOnButton', async () => {
+      await render(lanParty({ votingIsOpen: false, participants: [moderator] }));
+      document.body.appendChild(element);
+      toggleButton()!.focus();
+      toggleButton()!.click();
+      fixture.componentRef.setInput('votingSending', true);
+      await fixture.whenStable();
+      // Browser nehmen einem gesperrten Knopf den Fokus, jsdom nicht.
+      toggleButton()!.blur();
+
+      fixture.componentRef.setInput('votingSending', false);
+      fixture.componentRef.setInput(
+        'lanParty',
+        lanParty({ votingIsOpen: true, participants: [moderator] }),
+      );
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(toggleButton());
+    });
+
+    it('dismiss_Self_FocusesParticipantsHeading', async () => {
+      await clickThenUpdate(
+        'Alice',
+        'dismiss',
+        [moderator, carla],
+        [{ ...moderator, isModerator: false }, carla],
+      );
+
+      expect(document.activeElement?.id).toBe('participants-heading');
+    });
+  });
+
   it('moderatorBusyId_Set_DisablesAllModeratorButtons', async () => {
     await render(lanParty({ participants: [moderator, bob, carla] }));
 

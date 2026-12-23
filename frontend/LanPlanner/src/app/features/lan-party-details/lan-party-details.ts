@@ -5,6 +5,7 @@ import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { map } from 'rxjs';
 import { LanPartyDto } from '../../api/models';
 import { CurrentUserService } from '../../core/current-user/current-user.service';
+import { KeepFocus } from '../../core/focus/keep-focus';
 import { LiveService } from '../../core/live/live.service';
 import {
   ConfirmModerationDialog,
@@ -33,12 +34,17 @@ import { ProposeGameModeDialog } from './propose-game-mode-dialog';
  */
 @Component({
   selector: 'app-lan-party-details',
-  imports: [LanPartyDetailsView, LanPartyProposalList, RouterLink],
+  imports: [KeepFocus, LanPartyDetailsView, LanPartyProposalList, RouterLink],
   providers: [LanPartyDetailsStore, LanPartyProposalsStore],
+  hostDirectives: [KeepFocus],
   template: `
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
       <a routerLink="/veranstaltungen">Zurück zu den Veranstaltungen</a>
-      <button type="button" class="btn btn-outline-danger" (click)="openLeave()">Verlassen</button>
+      @if (state().kind !== 'notFound' && state().kind !== 'forbidden') {
+        <button type="button" class="btn btn-outline-danger" (click)="openLeave()">
+          Verlassen
+        </button>
+      }
     </div>
     @switch (state().kind) {
       @case ('loading') {
@@ -57,7 +63,12 @@ import { ProposeGameModeDialog } from './propose-game-mode-dialog';
       @case ('failed') {
         <div class="alert alert-danger" role="alert">
           <p>Die Veranstaltung konnte nicht geladen werden.</p>
-          <button type="button" class="btn btn-outline-light" (click)="retry()">
+          <button
+            type="button"
+            class="btn btn-outline-light"
+            data-focus-key="retry"
+            (click)="retry()"
+          >
             Erneut versuchen
           </button>
         </div>
@@ -77,9 +88,11 @@ import { ProposeGameModeDialog } from './propose-game-mode-dialog';
             (dismiss)="dismissModerator($event)"
             (end)="openEnd(lanParty)"
           />
-          <section class="mt-4" aria-labelledby="proposals-heading">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <h2 id="proposals-heading" class="h5 mb-0">Vorschläge</h2>
+          <section class="mt-4" appKeepFocus aria-labelledby="proposals-heading">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <h2 id="proposals-heading" class="h5 mb-0" tabindex="-1" data-focus-fallback>
+                Vorschläge
+              </h2>
               @if (canPropose()) {
                 <button
                   type="button"
@@ -102,7 +115,12 @@ import { ProposeGameModeDialog } from './propose-game-mode-dialog';
               @case ('failed') {
                 <div class="alert alert-danger" role="alert" data-testid="proposals-failed">
                   <p>Die Vorschläge konnten nicht geladen werden.</p>
-                  <button type="button" class="btn btn-outline-light" (click)="retryProposals()">
+                  <button
+                    type="button"
+                    class="btn btn-outline-light"
+                    data-focus-key="retry-proposals"
+                    (click)="retryProposals()"
+                  >
                     Vorschläge erneut laden
                   </button>
                 </div>

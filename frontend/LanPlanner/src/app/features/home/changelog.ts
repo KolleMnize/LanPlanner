@@ -17,6 +17,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       'Veranstaltungen: Moderatoren können Name und Zeitraum einer Veranstaltung ändern.',
       'Veranstaltungen: Moderatoren können andere Teilnehmer zu Moderatoren ernennen, Moderatoren entlassen und die Veranstaltung beenden.',
       'Veranstaltungen: Das Ranking zeigt, wie viele Teilnehmer ein Spiel besitzen.',
+      'Veranstaltungen: Auf dem Handy zeigt das Ranking jeden Vorschlag als Karte. Du kannst abstimmen und ein Veto setzen, ohne seitlich zu scrollen.',
     ],
   },
   {

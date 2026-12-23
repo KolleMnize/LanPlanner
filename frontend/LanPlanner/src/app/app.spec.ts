@@ -1,6 +1,6 @@
-import { computed, signal } from '@angular/core';
+import { ApplicationRef, Component, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { NgbModal, NgbModalOptions } from '@ng-bootstrap/ng-bootstrap';
 import { App } from './app';
 import { CurrentUserService, CurrentUserState } from './core/current-user/current-user.service';
@@ -39,6 +39,9 @@ class FakeCurrentUserService {
     return Promise.resolve();
   }
 }
+
+@Component({ template: '<h1 tabindex="-1" data-focus-fallback>Seite</h1>' })
+class PageStub {}
 
 describe('App', () => {
   let currentUser: FakeCurrentUserService;
@@ -100,6 +103,46 @@ describe('App', () => {
     expect(compiled.querySelector('[data-testid="user-name"]')?.textContent).toContain('Alice');
   });
 
+  it('navLink_Click_ClosesMenu', async () => {
+    const compiled = await render(readyAlice);
+    const toggler = compiled.querySelector<HTMLButtonElement>('.navbar-toggler')!;
+    toggler.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(toggler.getAttribute('aria-expanded')).toBe('true');
+
+    compiled.querySelector<HTMLAnchorElement>('a.nav-link')!.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(toggler.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('navLink_ClickInOpenMenu_FocusesToggler', async () => {
+    const compiled = await render(readyAlice);
+    document.body.appendChild(compiled);
+    const toggler = compiled.querySelector<HTMLButtonElement>('.navbar-toggler')!;
+    toggler.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    const links = Array.from(compiled.querySelectorAll<HTMLAnchorElement>('a.nav-link'));
+    links[0].focus();
+    links[0].click();
+
+    expect(document.activeElement).toBe(toggler);
+    compiled.remove();
+  });
+
+  it('navLink_ClickWithClosedMenu_KeepsFocusOnLink', async () => {
+    const compiled = await render(readyAlice);
+    document.body.appendChild(compiled);
+
+    const link = compiled.querySelector<HTMLAnchorElement>('a.nav-link')!;
+    link.focus();
+    link.click();
+
+    expect(document.activeElement).toBe(link);
+    compiled.remove();
+  });
+
   it('render_Unauthenticated_ShowsNoAccessWithoutNavLinks', async () => {
     const compiled = await render({ kind: 'unauthenticated' });
 
@@ -117,6 +160,25 @@ describe('App', () => {
     retry!.click();
 
     expect(currentUser.loadCalls).toBe(2);
+  });
+
+  it('retry_Succeeds_FocusesHeadingOfPage', async () => {
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: '', component: PageStub }]);
+    await router.navigateByUrl('/');
+    const compiled = await render({ kind: 'failed' });
+    document.body.appendChild(compiled);
+
+    const retry = compiled.querySelector<HTMLButtonElement>('[role="alert"] button')!;
+    retry.focus();
+    retry.click();
+    currentUser.state.set({ kind: 'loading' });
+    await TestBed.inject(ApplicationRef).whenStable();
+    currentUser.state.set(readyAlice);
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(document.activeElement?.textContent).toBe('Seite');
+    compiled.remove();
   });
 
   it('render_Unregistered_OpensNameDialogNotClosable', async () => {

@@ -1,5 +1,6 @@
 import { Component, computed, inject, Injector } from '@angular/core';
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
+import { KeepFocus } from '../../core/focus/keep-focus';
 import { CreateLanPartyDialog } from './create-lan-party-dialog';
 import { LanPartiesStore } from './lan-parties.store';
 import { LanPartyTable } from './lan-party-table';
@@ -9,9 +10,10 @@ import { LanPartyTable } from './lan-party-table';
   selector: 'app-lan-parties',
   imports: [LanPartyTable],
   providers: [LanPartiesStore],
+  hostDirectives: [KeepFocus],
   template: `
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <h1 class="h3 mb-0">Veranstaltungen</h1>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h1 class="h3 mb-0" tabindex="-1" data-focus-fallback>Veranstaltungen</h1>
       <button type="button" class="btn btn-primary" (click)="openCreateLanParty()">
         Veranstaltung anlegen
       </button>
@@ -27,7 +29,12 @@ import { LanPartyTable } from './lan-party-table';
       @case ('failed') {
         <div class="alert alert-danger" role="alert">
           <p>Die Veranstaltungen konnten nicht geladen werden.</p>
-          <button type="button" class="btn btn-outline-light" (click)="retry()">
+          <button
+            type="button"
+            class="btn btn-outline-light"
+            data-focus-key="retry"
+            (click)="retry()"
+          >
             Erneut versuchen
           </button>
         </div>
@@ -37,7 +44,11 @@ import { LanPartyTable } from './lan-party-table';
         @if (lanParties.length === 0) {
           <p data-testid="empty">Noch keine Veranstaltungen.</p>
         } @else {
-          <app-lan-party-table [lanParties]="lanParties" (join)="join($event)" />
+          <app-lan-party-table
+            [lanParties]="lanParties"
+            [joiningId]="joiningId()"
+            (join)="join($event)"
+          />
         }
       }
     }
@@ -49,6 +60,7 @@ export class LanParties {
   private readonly injector = inject(Injector);
 
   protected readonly state = this.store.state;
+  protected readonly joiningId = this.store.joiningId;
 
   constructor() {
     void this.store.load();

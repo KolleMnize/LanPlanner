@@ -3,6 +3,7 @@ import { form, FormField, maxLength, min, required, validate } from '@angular/fo
 import { Router } from '@angular/router';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { CatalogStore, fieldErrorFor } from './catalog.store';
+import { KeepFocus } from '../../core/focus/keep-focus';
 
 /** Höchstlänge des Spielnamens, wie `GameName.MaxLength` im Backend. */
 export const MAX_GAME_NAME_LENGTH = 100;
@@ -14,6 +15,7 @@ export const MAX_GAME_NAME_LENGTH = 100;
  */
 @Component({
   selector: 'app-create-game-dialog',
+  hostDirectives: [KeepFocus],
   imports: [FormField],
   template: `
     <form (submit)="send($event)" novalidate>
@@ -84,7 +86,14 @@ export const MAX_GAME_NAME_LENGTH = 100;
         >
           Abbrechen
         </button>
-        <button type="submit" class="btn btn-primary" [disabled]="!canSend()">Anlegen</button>
+        <button
+          type="submit"
+          data-focus-key="submit"
+          class="btn btn-primary"
+          [disabled]="!canSend()"
+        >
+          Anlegen
+        </button>
       </div>
     </form>
   `,

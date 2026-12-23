@@ -1,6 +1,7 @@
 import { Component, computed, effect, input, output, untracked, viewChild } from '@angular/core';
 import { NgbRating } from '@ng-bootstrap/ng-bootstrap';
 import { GameDto, GameModeDto } from '../../api/models';
+import { KeepFocus } from '../../core/focus/keep-focus';
 import { formatStars } from '../catalog/catalog-table';
 import { StarDistribution } from './star-distribution';
 
@@ -21,10 +22,10 @@ export function starsValueText(current: number, max: number): string {
  */
 @Component({
   selector: 'app-game-details-view',
-  imports: [NgbRating, StarDistribution],
+  imports: [KeepFocus, NgbRating, StarDistribution],
   template: `
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-      <h1 class="h3 mb-0 text-break">
+      <h1 class="h3 mb-0 text-break" tabindex="-1" data-focus-fallback>
         {{ game().name }}
         @if (isOwnedByMe()) {
           <span class="badge text-bg-success ms-2 fs-6 align-middle" data-testid="owned-badge"
@@ -42,8 +43,8 @@ export function starsValueText(current: number, max: number): string {
       </button>
     </div>
 
-    <section class="mb-4" aria-labelledby="modes-heading">
-      <h2 id="modes-heading" class="h5">Modi</h2>
+    <section class="mb-4" appKeepFocus aria-labelledby="modes-heading">
+      <h2 id="modes-heading" class="h5" tabindex="-1" data-focus-fallback>Modi</h2>
       <div class="table-responsive">
         <table class="table align-middle">
           <thead>
@@ -87,6 +88,7 @@ export function starsValueText(current: number, max: number): string {
                         type="button"
                         class="btn btn-sm btn-outline-danger"
                         data-testid="remove-mode"
+                        [attr.data-focus-key]="'remove-' + mode.id"
                         (click)="removeMode.emit(mode)"
                       >
                         Entfernen<span class="visually-hidden">: Modus {{ mode.name }}</span>
@@ -103,8 +105,8 @@ export function starsValueText(current: number, max: number): string {
       <ng-content />
     </section>
 
-    <section class="mb-4" aria-labelledby="ratings-heading">
-      <h2 id="ratings-heading" class="h5">Bewertungen</h2>
+    <section class="mb-4" appKeepFocus aria-labelledby="ratings-heading">
+      <h2 id="ratings-heading" class="h5" tabindex="-1" data-focus-fallback>Bewertungen</h2>
       <dl class="row mb-0">
         <dt class="col-sm-4">Sterne (Schnitt)</dt>
         <dd class="col-sm-8" data-testid="stars">{{ formatStars(averageStars()) }}</dd>
@@ -132,6 +134,7 @@ export function starsValueText(current: number, max: number): string {
               type="button"
               class="btn btn-sm btn-outline-secondary"
               data-testid="remove-rating"
+              data-focus-key="remove-rating"
               [disabled]="ratingBusy()"
               (click)="removeRating.emit()"
             >
@@ -142,8 +145,8 @@ export function starsValueText(current: number, max: number): string {
       </dl>
     </section>
 
-    <section class="mb-4" aria-labelledby="owners-heading">
-      <h2 id="owners-heading" class="h5">Besitzer</h2>
+    <section class="mb-4" appKeepFocus aria-labelledby="owners-heading">
+      <h2 id="owners-heading" class="h5" tabindex="-1" data-focus-fallback>Besitzer</h2>
       <dl class="row mb-0">
         <dt class="col-sm-4">Anzahl</dt>
         <dd class="col-sm-8 d-flex flex-wrap align-items-center gap-2">
@@ -153,6 +156,7 @@ export function starsValueText(current: number, max: number): string {
               type="button"
               class="btn btn-sm btn-outline-secondary"
               data-testid="withdraw-ownership"
+              data-focus-key="ownership"
               [disabled]="ownershipBusy()"
               (click)="withdrawOwnership.emit()"
             >
@@ -163,6 +167,7 @@ export function starsValueText(current: number, max: number): string {
               type="button"
               class="btn btn-sm btn-outline-primary"
               data-testid="report-ownership"
+              data-focus-key="ownership"
               [disabled]="ownershipBusy()"
               (click)="reportOwnership.emit()"
             >

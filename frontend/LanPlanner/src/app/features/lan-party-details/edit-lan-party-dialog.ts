@@ -6,6 +6,7 @@ import { Problem } from '../../core/errors/problem-details';
 import { MAX_LAN_PARTY_NAME_LENGTH } from '../lan-parties/create-lan-party-dialog';
 import { lanPartyFieldErrorFor } from '../lan-parties/lan-parties.store';
 import { isEditingOver, LanPartyDetailsStore } from './lan-party-details.store';
+import { KeepFocus } from '../../core/focus/keep-focus';
 
 /** Werte der Veranstaltung beim Öffnen des Dialogs. Start und Ende als `yyyy-MM-dd`. */
 export interface EditLanPartyTarget {
@@ -30,6 +31,7 @@ export const EDIT_LAN_PARTY_TITLE_ID = 'edit-lan-party-dialog-title';
  */
 @Component({
   selector: 'app-edit-lan-party-dialog',
+  hostDirectives: [KeepFocus],
   imports: [FormField],
   template: `
     <form (submit)="send($event)" novalidate>
@@ -116,7 +118,14 @@ export const EDIT_LAN_PARTY_TITLE_ID = 'edit-lan-party-dialog-title';
         >
           Abbrechen
         </button>
-        <button type="submit" class="btn btn-primary" [disabled]="!canSend()">Speichern</button>
+        <button
+          type="submit"
+          data-focus-key="submit"
+          class="btn btn-primary"
+          [disabled]="!canSend()"
+        >
+          Speichern
+        </button>
       </div>
     </form>
   `,

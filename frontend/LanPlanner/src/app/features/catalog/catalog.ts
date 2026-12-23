@@ -1,5 +1,6 @@
 import { Component, computed, inject, Injector } from '@angular/core';
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
+import { KeepFocus } from '../../core/focus/keep-focus';
 import { CatalogStore } from './catalog.store';
 import { CatalogTable } from './catalog-table';
 import { CreateGameDialog } from './create-game-dialog';
@@ -9,9 +10,10 @@ import { CreateGameDialog } from './create-game-dialog';
   selector: 'app-catalog',
   imports: [CatalogTable],
   providers: [CatalogStore],
+  hostDirectives: [KeepFocus],
   template: `
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <h1 class="h3 mb-0">Katalog</h1>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h1 class="h3 mb-0" tabindex="-1" data-focus-fallback>Katalog</h1>
       <button type="button" class="btn btn-primary" (click)="openCreateGame()">
         Spiel anlegen
       </button>
@@ -27,7 +29,12 @@ import { CreateGameDialog } from './create-game-dialog';
       @case ('failed') {
         <div class="alert alert-danger" role="alert">
           <p>Der Katalog konnte nicht geladen werden.</p>
-          <button type="button" class="btn btn-outline-light" (click)="retry()">
+          <button
+            type="button"
+            class="btn btn-outline-light"
+            data-focus-key="retry"
+            (click)="retry()"
+          >
             Erneut versuchen
           </button>
         </div>

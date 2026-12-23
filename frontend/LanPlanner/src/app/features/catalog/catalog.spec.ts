@@ -111,6 +111,19 @@ describe('Catalog', () => {
     expect(reloaded.querySelector('tbody tr td')?.textContent).toContain('Catan');
   });
 
+  it('retry_ButtonGone_FocusesHeading', async () => {
+    const compiled = await answer({ title: 'Game.Unexpected' }, 500, 'Error');
+    document.body.appendChild(compiled);
+
+    const retry = compiled.querySelector<HTMLButtonElement>('[role="alert"] button')!;
+    retry.focus();
+    retry.click();
+    await answer({ games: [catan] });
+
+    expect(document.activeElement).toBe(compiled.querySelector('h1'));
+    compiled.remove();
+  });
+
   it('destroy_ThenSignals_DoesNotLoadAgain', async () => {
     await answer({ games: [catan] });
 

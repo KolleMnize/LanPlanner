@@ -96,6 +96,8 @@ Unter Tabellen setzt das Theme den Abstand selbst.
 | Abbrechen, erneut versuchen | `btn btn-outline-light` |
 | Aktion in einer Tabellenzeile | zusätzlich `btn-sm` |
 | Tabelle | `table align-middle` in einem `div` mit `table-responsive` |
+| Tabelle als Karten | nur das Ranking, unter 992 px: jede Zeile wird per CSS zur Karte, die Beschriftung kommt aus `data-label`, die Knöpfe stehen in voller Breite. Das HTML bleibt eine Tabelle mit ausdrücklichen Rollen (`role="row"` usw.) |
+| Kopfzeile mit Knopf | `d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3` |
 | Sterneverteilung | `app-star-distribution`: fünf Säulen in `bg-warning`, Anzahl über jeder Säule, Höhe = Anteil an allen Bewertungen |
 | Status oder Rolle | `badge text-bg-…` |
 
@@ -110,6 +112,7 @@ Unter Tabellen setzt das Theme den Abstand selbst.
 | Gesperrt | `disabled`, der Knopf wird blasser |
 | Ausgegraut (Veto, beendet) | `text-body-secondary` |
 | Fokus per Tastatur | Rahmen im Knopf, sonst Schein in Lila |
+| Fokus nach einer Aktion | bleibt am Knopf oder an seinem Nachfolger, sonst an der Überschrift des Abschnitts: `appKeepFocus` am Abschnitt, `data-focus-key` am Knopf, `data-focus-fallback` an der Überschrift |
 
 ## Vorbilder
 

@@ -1,6 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 import { LanPartyDto } from '../../api/models';
 import { formatDate } from '../../core/dates/format-date';
+import { KeepFocus } from '../../core/focus/keep-focus';
 import { isModerator, VotingDirection } from './lan-party-details.store';
 
 /**
@@ -14,62 +15,69 @@ import { isModerator, VotingDirection } from './lan-party-details.store';
  */
 @Component({
   selector: 'app-lan-party-details-view',
+  imports: [KeepFocus],
   template: `
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-      <h1 class="h3 mb-0 text-break">{{ lanParty().name }}</h1>
-      @if (canModerate()) {
-        <button
-          type="button"
-          class="btn btn-sm btn-outline-primary"
-          data-testid="edit"
-          (click)="edit.emit()"
-        >
-          Bearbeiten<span class="visually-hidden">: Veranstaltung {{ lanParty().name }}</span>
-        </button>
-      }
-    </div>
-
-    <dl class="row mb-4">
-      <dt class="col-sm-4">Zeitraum</dt>
-      <dd class="col-sm-8" data-testid="period">{{ period() }}</dd>
-      <dt class="col-sm-4">Status</dt>
-      <dd class="col-sm-8" data-testid="status">
-        @if (lanParty().isEnded) {
-          <span class="badge text-bg-secondary">beendet</span>
-        } @else if (lanParty().votingIsOpen) {
-          Abstimmung offen
-        } @else {
-          Abstimmung geschlossen
-        }
+    <div appKeepFocus>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h1 class="h3 mb-0 text-break" tabindex="-1" data-focus-fallback>{{ lanParty().name }}</h1>
         @if (canModerate()) {
           <button
             type="button"
-            class="btn btn-sm btn-outline-primary ms-3"
-            data-testid="toggle-voting"
-            [disabled]="votingSending()"
-            (click)="toggleVoting.emit(lanParty().votingIsOpen ? 'close' : 'open')"
+            class="btn btn-sm btn-outline-primary"
+            data-testid="edit"
+            (click)="edit.emit()"
           >
-            {{ lanParty().votingIsOpen ? 'Abstimmung schließen' : 'Abstimmung öffnen' }}
+            Bearbeiten<span class="visually-hidden">: Veranstaltung {{ lanParty().name }}</span>
           </button>
-          <button
-            type="button"
-            class="btn btn-sm btn-outline-danger ms-3"
-            data-testid="end"
-            [disabled]="lanParty().votingIsOpen"
-            [attr.aria-describedby]="lanParty().votingIsOpen ? 'end-hint' : null"
-            (click)="end.emit()"
-          >
-            Veranstaltung beenden
-          </button>
-          @if (lanParty().votingIsOpen) {
+        }
+      </div>
+
+      <dl class="row mb-4">
+        <dt class="col-sm-4">Zeitraum</dt>
+        <dd class="col-sm-8" data-testid="period">{{ period() }}</dd>
+        <dt class="col-sm-4">Status</dt>
+        <dd class="col-sm-8" data-testid="status">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            @if (lanParty().isEnded) {
+              <span class="badge text-bg-secondary">beendet</span>
+            } @else if (lanParty().votingIsOpen) {
+              Abstimmung offen
+            } @else {
+              Abstimmung geschlossen
+            }
+            @if (canModerate()) {
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-primary"
+                data-testid="toggle-voting"
+                data-focus-key="toggle-voting"
+                [disabled]="votingSending()"
+                (click)="toggleVoting.emit(lanParty().votingIsOpen ? 'close' : 'open')"
+              >
+                {{ lanParty().votingIsOpen ? 'Abstimmung schließen' : 'Abstimmung öffnen' }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger"
+                data-testid="end"
+                data-focus-key="end"
+                [disabled]="lanParty().votingIsOpen"
+                [attr.aria-describedby]="lanParty().votingIsOpen ? 'end-hint' : null"
+                (click)="end.emit()"
+              >
+                Veranstaltung beenden
+              </button>
+            }
+          </div>
+          @if (canModerate() && lanParty().votingIsOpen) {
             <div id="end-hint" class="form-text">Schließ zuerst die Abstimmung.</div>
           }
-        }
-      </dd>
-    </dl>
+        </dd>
+      </dl>
+    </div>
 
-    <section aria-labelledby="participants-heading">
-      <h2 id="participants-heading" class="h5">Teilnehmer</h2>
+    <section appKeepFocus aria-labelledby="participants-heading">
+      <h2 id="participants-heading" class="h5" tabindex="-1" data-focus-fallback>Teilnehmer</h2>
       <div class="table-responsive">
         <table class="table align-middle">
           <thead>
@@ -104,6 +112,7 @@ import { isModerator, VotingDirection } from './lan-party-details.store';
                         type="button"
                         class="btn btn-sm btn-outline-danger"
                         data-testid="dismiss"
+                        [attr.data-focus-key]="'moderator-' + participant.userId"
                         [disabled]="moderatorBusyId() !== null || hasSingleModerator()"
                         [attr.aria-describedby]="
                           hasSingleModerator() ? 'last-moderator-hint' : null
@@ -122,6 +131,7 @@ import { isModerator, VotingDirection } from './lan-party-details.store';
                         type="button"
                         class="btn btn-sm btn-outline-primary"
                         data-testid="appoint"
+                        [attr.data-focus-key]="'moderator-' + participant.userId"
                         [disabled]="moderatorBusyId() !== null"
                         (click)="appoint.emit(participant.userId)"
                       >
