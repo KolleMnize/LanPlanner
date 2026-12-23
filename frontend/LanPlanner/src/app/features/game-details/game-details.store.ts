@@ -4,8 +4,10 @@ import {
   addGameMode,
   changeGameModeMaxPlayers,
   changeGameRating,
+  deleteGame,
   getGame,
   rateGame,
+  removeGameMode,
   removeGameRating,
   renameGame,
   renameGameMode,
@@ -72,6 +74,11 @@ export class GameDetailsStore {
   };
   /** Id des Spiels, das zuletzt geladen wurde. Nur für dieses Spiel zählen Live-Signale. */
   private gameId: string | null = null;
+  /**
+   * Id des Spiels, das gerade gelöscht wird oder gelöscht ist. Live-Signale dafür zählen nicht: Das Backend
+   * meldet `CatalogChanged` vor der Antwort, ein Neuladen ergäbe kurz `notFound`, bevor die Seite wechselt.
+   */
+  private deletingGameId: string | null = null;
   /** Nummer der jüngsten Anfrage. Ältere Antworten werden verworfen, damit nie veraltete Daten gewinnen. */
   private latestRequest = 0;
   /** Nummer der letzten fertigen Anfrage, deren Antwort nicht verworfen wurde. */
@@ -87,14 +94,10 @@ export class GameDetailsStore {
     const live = inject(LiveService);
     const unsubscribeCatalogChanged = live.onCatalogChanged((changedGameId) => {
       if (changedGameId === this.gameId) {
-        void this.load(changedGameId);
+        this.reloadOnSignal();
       }
     });
-    const unsubscribeReconnected = live.onReconnected(() => {
-      if (this.gameId !== null) {
-        void this.load(this.gameId);
-      }
-    });
+    const unsubscribeReconnected = live.onReconnected(() => this.reloadOnSignal());
     inject(DestroyRef).onDestroy(() => {
       unsubscribeCatalogChanged();
       unsubscribeReconnected();
@@ -214,6 +217,47 @@ export class GameDetailsStore {
   }
 
   /**
+   * Löscht das geladene Spiel, nur für Admins. Bis zu einem Fehler lädt der Store dieses Spiel nicht mehr
+   * neu, `state` bleibt also stehen, bis die Seite zum Katalog wechselt.
+   * @returns `true` bei Erfolg, `false` bei einem Fehler (Toast, danach Neuladen).
+   */
+  async deleteGame(): Promise<boolean> {
+    const id = this.requireGameId('deleteGame');
+    this.deletingGameId = id;
+    // Verwirft ein Neuladen, das schon läuft. Es könnte erst nach dem Löschen mit 404 ankommen.
+    this.latestRequest++;
+    const deleted = await this.runRemoval(id, () => this.api.invoke(deleteGame, { id }));
+    if (!deleted) {
+      this.deletingGameId = null;
+    }
+    return deleted;
+  }
+
+  /**
+   * Entfernt einen Modus, nur für Admins. Beim Standardmodus lehnt das Backend ab.
+   * Nach Erfolg lädt `CatalogChanged` neu (F27). Ergebnis wie bei {@link deleteGame}.
+   */
+  async removeMode(gameModeId: string): Promise<boolean> {
+    const id = this.requireGameId('removeMode');
+    return this.runRemoval(id, () => this.api.invoke(removeGameMode, { id, gameModeId }));
+  }
+
+  /**
+   * Führt eine Aktion aus dem Bestätigungsdialog aus. Er hat kein Eingabefeld, darum erscheint anders als
+   * bei {@link runEdit} jeder Fehler als Toast. Danach lädt der Store neu.
+   */
+  private async runRemoval(gameId: string, call: () => Promise<unknown>): Promise<boolean> {
+    try {
+      await call();
+      return true;
+    } catch (error) {
+      this.errors.show(readProblem(error));
+      void this.load(gameId);
+      return false;
+    }
+  }
+
+  /**
    * Klick auf `stars` bei der bisherigen Bewertung `myStars`. {@link ratingAction} entscheidet:
    * bewerten (`POST`), ändern (`PUT`) oder nichts. Nach Erfolg lädt `CatalogChanged` neu (A7).
    * @returns `true` bei Erfolg oder ohne Aufruf, `false` bei einem Fehler (Toast, danach Neuladen).
@@ -294,6 +338,13 @@ export class GameDetailsStore {
       this.latestFinished === this.latestRequest && this.latestFinished > lock.lockedAfter;
     if (!lock.sending && reloaded) {
       lock.busy.set(false);
+    }
+  }
+
+  /** Lädt nach einem Live-Signal neu, außer das Spiel wird gerade gelöscht, siehe {@link deletingGameId}. */
+  private reloadOnSignal(): void {
+    if (this.gameId !== null && this.gameId !== this.deletingGameId) {
+      void this.load(this.gameId);
     }
   }
 

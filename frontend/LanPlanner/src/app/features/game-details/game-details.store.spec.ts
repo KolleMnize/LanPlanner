@@ -379,6 +379,108 @@ describe('GameDetailsStore', () => {
     });
   });
 
+  describe('removal', () => {
+    const modeUrl = `${gameUrl('g1')}/modes/m1`;
+
+    beforeEach(async () => {
+      await answer(store.load('g1'), 'g1', { game: game('g1', 'Catan') });
+    });
+
+    function succeed(url: string): void {
+      http
+        .expectOne({ method: 'DELETE', url })
+        .flush(null, { status: 204, statusText: 'No Content' });
+    }
+
+    function fail(url: string, status: number, code: string): void {
+      http
+        .expectOne({ method: 'DELETE', url })
+        .flush({ title: code, detail: 'Backend-Text.' }, { status, statusText: 'Fehler' });
+    }
+
+    function toasts(): string[] {
+      return errors.messages().map((m) => m.text);
+    }
+
+    it('deleteGame_Success_DeletesLoadedGameWithoutReload', async () => {
+      const done = store.deleteGame();
+      succeed(gameUrl('g1'));
+
+      expect(await done).toBe(true);
+      expect(toasts()).toEqual([]);
+      http.expectNone(gameUrl('g1'));
+    });
+
+    it.each([
+      { signal: 'CatalogChanged', emit: () => live.emitCatalogChanged('g1') },
+      { signal: 'Reconnected', emit: () => live.emitReconnected() },
+    ])('deleteGame_SignalWhileSendingAndAfterSuccess_DoesNotReload ($signal)', async ({ emit }) => {
+      const done = store.deleteGame();
+      emit();
+      http.expectNone({ method: 'GET', url: gameUrl('g1') });
+      succeed(gameUrl('g1'));
+      await done;
+
+      emit();
+
+      http.expectNone(gameUrl('g1'));
+      expect(store.state().kind).toBe('ready');
+    });
+
+    it('deleteGame_OlderLoadAnswersNotFound_KeepsReady', async () => {
+      const olderLoad = store.load('g1');
+      const done = store.deleteGame();
+      succeed(gameUrl('g1'));
+      await done;
+
+      await answer(olderLoad, 'g1', { title: 'Game.NotFound' }, 404, 'Not Found');
+
+      expect(store.state().kind).toBe('ready');
+    });
+
+    it('deleteGame_Fails_ShowsToastReloadsAndFollowsSignalsAgain', async () => {
+      const done = store.deleteGame();
+      fail(gameUrl('g1'), 500, 'Game.Unexpected');
+
+      expect(await done).toBe(false);
+      expect(toasts()).toEqual(['Backend-Text.']);
+      http.expectOne({ method: 'GET', url: gameUrl('g1') }).flush({ game: game('g1', 'Catan') });
+
+      live.emitCatalogChanged('g1');
+      http.expectOne({ method: 'GET', url: gameUrl('g1') }).flush({ game: game('g1', 'Catan') });
+      live.emitReconnected();
+      http.expectOne({ method: 'GET', url: gameUrl('g1') }).flush({ game: game('g1', 'Catan') });
+    });
+
+    it('removeMode_Success_DeletesModeAndReloadsOnlyOnCatalogChanged', async () => {
+      const done = store.removeMode('m1');
+      succeed(modeUrl);
+
+      expect(await done).toBe(true);
+      expect(toasts()).toEqual([]);
+      http.expectNone(gameUrl('g1'));
+
+      live.emitCatalogChanged('g1');
+      http.expectOne({ method: 'GET', url: gameUrl('g1') }).flush({ game: game('g1', 'Catan') });
+    });
+
+    it.each([
+      { status: 403, code: 'User.ActorNotAdmin', text: 'Backend-Text.' },
+      { status: 404, code: 'Game.ModeNotFound', text: 'Backend-Text.' },
+      { status: 500, code: 'Game.Unexpected', text: 'Backend-Text.' },
+      { status: 409, code: 'Game.ConcurrentlyModified', text: CONCURRENTLY_MODIFIED_TEXT },
+      // `fieldErrorFor` hielte das für einen Feldfehler, der Dialog hat aber kein Feld.
+      { status: 409, code: 'Game.DefaultModeCannotBeRemoved', text: 'Backend-Text.' },
+    ])('removeMode_Fails_ShowsToastAndReloads ($code)', async ({ status, code, text }) => {
+      const done = store.removeMode('m1');
+      fail(modeUrl, status, code);
+
+      expect(await done).toBe(false);
+      expect(toasts()).toEqual([text]);
+      http.expectOne({ method: 'GET', url: gameUrl('g1') }).flush({ game: game('g1', 'Catan') });
+    });
+  });
+
   describe('rating', () => {
     const ratingUrl = `${gameUrl('g1')}/my-rating`;
 
