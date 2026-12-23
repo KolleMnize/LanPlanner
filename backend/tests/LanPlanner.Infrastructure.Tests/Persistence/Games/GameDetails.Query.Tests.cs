@@ -66,6 +66,20 @@ public class GameDetailsQueryTests
     }
 
     [TestMethod]
+    public void BuildQuery_ValidId_SelectsIsDefault()
+    {
+        // Arrange
+        using var context = CreateContext();
+        var query = CreateQuery(context);
+
+        // Act
+        var sql = query.BuildQuery(GameId.New()).ToQueryString();
+
+        // Assert
+        StringAssert.Contains(sql, "\"IsDefault\"");
+    }
+
+    [TestMethod]
     public void BuildQuery_ValidId_OrdersModesRatingsAndOwnersByName()
     {
         // Arrange

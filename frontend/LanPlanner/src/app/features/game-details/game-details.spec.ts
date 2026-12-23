@@ -4,6 +4,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { NgbConfig, NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { GameDto, UserDto } from '../../api/models';
 import { CurrentUserService } from '../../core/current-user/current-user.service';
 import { CONCURRENTLY_MODIFIED_TEXT, ErrorService } from '../../core/errors/error.service';
@@ -17,7 +18,7 @@ function game(id: string, name: string): GameDto {
   return {
     id,
     name,
-    gameModes: [{ id: 'mode-standard', name: 'Standard', maxPlayers: 4 }],
+    gameModes: [{ id: 'mode-standard', name: 'Standard', maxPlayers: 4, isDefault: true }],
     owners: [],
     ratings: [],
   };
@@ -254,5 +255,141 @@ describe('GameDetails', () => {
     http
       .expectOne({ method: 'DELETE', url: '/api/games/g1/my-ownership' })
       .flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  describe('edit dialogs', () => {
+    const team = { id: 'mode-team', name: 'Team', maxPlayers: 8, isDefault: false };
+
+    function catan(name = 'Catan'): GameDto {
+      const base = game('g1', name);
+      return { ...base, gameModes: [...base.gameModes, team] };
+    }
+
+    let compiled: HTMLElement;
+
+    beforeEach(async () => {
+      // Ohne Animation verschwindet ein Dialog sofort, sonst bleibt er bis in den nächsten Test stehen.
+      TestBed.inject(NgbConfig).animation = false;
+      await harness.navigateByUrl('/katalog/g1');
+      compiled = await answer('g1', { game: catan() });
+    });
+
+    afterEach(async () => {
+      TestBed.inject(NgbModal).dismissAll();
+      await settle();
+    });
+
+    /** Wartet, bis Store, Dialog und Seite fertig sind. Der Dialog liegt außerhalb der Seite in `body`. */
+    async function settle(): Promise<void> {
+      await new Promise((resolve) => setTimeout(resolve));
+      harness.detectChanges();
+      TestBed.tick();
+    }
+
+    /** Klickt den `index`-ten Knopf mit `testId` und liefert den geöffneten Dialog. */
+    async function open(testId: string, index = 0): Promise<HTMLElement> {
+      compiled.querySelectorAll<HTMLButtonElement>(`[data-testid="${testId}"]`)[index].click();
+      await settle();
+      return document.querySelector<HTMLElement>('ngb-modal-window')!;
+    }
+
+    async function type(dialog: HTMLElement, value: string): Promise<void> {
+      const input = dialog.querySelector('input')!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      await settle();
+    }
+
+    async function submit(dialog: HTMLElement): Promise<void> {
+      dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+      await settle();
+    }
+
+    it('renameGame_Save_PutsNameOfGameAndCloses', async () => {
+      const dialog = await open('rename-game');
+      expect(dialog.querySelector('input')!.value).toBe('Catan');
+      expect(document.activeElement).toBe(dialog.querySelector('input'));
+
+      await type(dialog, 'Catan 2');
+      await submit(dialog);
+      const request = http.expectOne({ method: 'PUT', url: '/api/games/g1/name' });
+      expect(request.request.body).toEqual({ name: 'Catan 2' });
+      request.flush(null, { status: 204, statusText: 'No Content' });
+      await settle();
+
+      expect(TestBed.inject(NgbModal).hasOpenModals()).toBe(false);
+    });
+
+    it('renameMode_Save_PutsNameOfMode', async () => {
+      const dialog = await open('rename-mode');
+      expect(dialog.querySelector('input')!.value).toBe('Team');
+
+      await type(dialog, 'Duell');
+      await submit(dialog);
+
+      const request = http.expectOne({
+        method: 'PUT',
+        url: '/api/games/g1/modes/mode-team/name',
+      });
+      expect(request.request.body).toEqual({ newGameModeName: 'Duell' });
+      request.flush(null, { status: 204, statusText: 'No Content' });
+    });
+
+    it('changeMaxPlayers_Save_PutsValueOfClickedMode', async () => {
+      const dialog = await open('change-max-players', 1);
+      expect(dialog.querySelector('input')!.value).toBe('8');
+      expect(document.activeElement).toBe(dialog.querySelector('input'));
+
+      await type(dialog, '6');
+      await submit(dialog);
+
+      const request = http.expectOne({
+        method: 'PUT',
+        url: '/api/games/g1/modes/mode-team/max-players',
+      });
+      expect(request.request.body).toEqual({ maxPlayers: 6 });
+      request.flush(null, { status: 204, statusText: 'No Content' });
+    });
+
+    it.each([
+      { testId: 'rename-game', value: 'Mein Name' },
+      { testId: 'change-max-players', value: '6' },
+    ])(
+      'catalogChanged_DialogOpen_KeepsInputAndUpdatesPage ($testId)',
+      async ({ testId, value }) => {
+        const dialog = await open(testId);
+        await type(dialog, value);
+
+        live.emitCatalogChanged('g1');
+        await answer('g1', { game: catan('Anderer Name') });
+        await settle();
+
+        expect(compiled.querySelector('h1')?.textContent).toContain('Anderer Name');
+        expect(dialog.querySelector('input')!.value).toBe(value);
+      },
+    );
+
+    it.each([
+      { testId: 'rename-game', value: 'Anno', url: '/api/games/g1/name' },
+      {
+        testId: 'change-max-players',
+        value: '6',
+        url: '/api/games/g1/modes/mode-standard/max-players',
+      },
+    ])('dismiss_WhileSending_KeepsDialogOpen ($testId)', async ({ testId, value, url }) => {
+      const modal = TestBed.inject(NgbModal);
+      const dialog = await open(testId);
+      await type(dialog, value);
+      await submit(dialog);
+
+      // Esc und Klick auf den Hintergrund laufen über denselben Weg (`beforeDismiss`).
+      modal.dismissAll();
+      await settle();
+      expect(modal.hasOpenModals()).toBe(true);
+
+      http.expectOne({ method: 'PUT', url }).flush(null, { status: 204, statusText: 'No Content' });
+      await settle();
+      expect(modal.hasOpenModals()).toBe(false);
+    });
   });
 });

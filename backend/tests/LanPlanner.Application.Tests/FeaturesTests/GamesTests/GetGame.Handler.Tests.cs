@@ -13,7 +13,7 @@ public class GetGameHandlerTests
     private static GameDto CreateGameDto() => new(
         Guid.NewGuid(),
         "Catan",
-        [new GameModeDto(Guid.NewGuid(), "Standard", 4)],
+        [new GameModeDto(Guid.NewGuid(), "Standard", 4, true)],
         [new RatingDto(Guid.NewGuid(), "Anna", 5)],
         [new OwnerDto(Guid.NewGuid(), "Ben")]);
 

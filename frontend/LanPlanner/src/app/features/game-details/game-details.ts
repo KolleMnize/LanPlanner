@@ -1,13 +1,30 @@
-import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  Injector,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { map } from 'rxjs';
-import { GameDto } from '../../api/models';
+import { GameDto, GameModeDto } from '../../api/models';
 import { CurrentUserService } from '../../core/current-user/current-user.service';
 import { FieldError, fieldErrorFor } from '../catalog/catalog.store';
 import { AddGameModeForm, NewGameMode } from './add-game-mode-form';
+import {
+  CHANGE_MAX_PLAYERS_TITLE_ID,
+  ChangeMaxPlayersDialog,
+  MAX_PLAYERS_TARGET,
+  MaxPlayersTarget,
+} from './change-max-players-dialog';
 import { GameDetailsView, myStarsOf } from './game-details-view';
 import { GameDetailsStore } from './game-details.store';
+import { RENAME_TARGET, RENAME_TITLE_ID, RenameDialog, RenameTarget } from './rename-dialog';
 
 /** Seite „Spieldetails“ (`katalog/:id`): lädt bei Live-Signalen für dieses Spiel von selbst neu. */
 @Component({
@@ -48,6 +65,9 @@ import { GameDetailsStore } from './game-details.store';
             [ownershipBusy]="ownershipBusy()"
             (reportOwnership)="reportOwnership()"
             (withdrawOwnership)="withdrawOwnership()"
+            (renameGame)="openRenameGame(game)"
+            (renameMode)="openRenameMode($event)"
+            (changeMaxPlayers)="openChangeMaxPlayers($event)"
           >
             <app-add-game-mode-form
               [fieldError]="modeFieldError()"
@@ -62,6 +82,8 @@ import { GameDetailsStore } from './game-details.store';
 })
 export class GameDetails {
   private readonly store = inject(GameDetailsStore);
+  private readonly modal = inject(NgbModal);
+  private readonly injector = inject(Injector);
   private readonly currentUser = inject(CurrentUserService);
   private readonly gameId = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((params) => params.get('id') ?? '')),
@@ -115,6 +137,48 @@ export class GameDetails {
   /** Zieht den eigenen Besitz zurück, ohne Bestätigung (#171, Entscheidung 2). */
   protected withdrawOwnership(): void {
     void this.store.withdrawOwnership();
+  }
+
+  /** Öffnet „Spiel umbenennen“. */
+  protected openRenameGame(game: GameDto): void {
+    this.openRename({ kind: 'game', name: game.name });
+  }
+
+  /** Öffnet „Modus umbenennen“. */
+  protected openRenameMode(mode: GameModeDto): void {
+    this.openRename({ kind: 'mode', gameModeId: mode.id, name: mode.name });
+  }
+
+  /** Öffnet „Spieleranzahl ändern“ für einen Modus. */
+  protected openChangeMaxPlayers(mode: GameModeDto): void {
+    const target: MaxPlayersTarget = {
+      gameModeId: mode.id,
+      modeName: mode.name,
+      maxPlayers: mode.maxPlayers,
+    };
+    const ref: NgbModalRef = this.modal.open(ChangeMaxPlayersDialog, {
+      injector: Injector.create({
+        parent: this.injector,
+        providers: [{ provide: MAX_PLAYERS_TARGET, useValue: target }],
+      }),
+      ariaLabelledBy: CHANGE_MAX_PLAYERS_TITLE_ID,
+      beforeDismiss: () => !(ref.componentInstance as ChangeMaxPlayersDialog).sending(),
+    });
+  }
+
+  /**
+   * Der eigene Injector gibt dem Dialog die Startwerte mit, sein Eltern-Injector den Store der Seite.
+   * Während gesendet wird, lässt sich der Dialog nicht per Esc oder Hintergrund schließen.
+   */
+  private openRename(target: RenameTarget): void {
+    const ref: NgbModalRef = this.modal.open(RenameDialog, {
+      injector: Injector.create({
+        parent: this.injector,
+        providers: [{ provide: RENAME_TARGET, useValue: target }],
+      }),
+      ariaLabelledBy: RENAME_TITLE_ID,
+      beforeDismiss: () => !(ref.componentInstance as RenameDialog).sending(),
+    });
   }
 
   /** Fügt den Modus hinzu. Die Tabelle aktualisiert sich über `CatalogChanged` (F27). */

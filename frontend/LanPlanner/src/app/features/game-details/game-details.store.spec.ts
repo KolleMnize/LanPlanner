@@ -26,6 +26,7 @@ function game(id: string, name: string, modeNames: string[] = ['Standard']): Gam
       id: `mode-${modeName}`,
       name: modeName,
       maxPlayers: 4,
+      isDefault: modeName === 'Standard',
     })),
     owners: [],
     ratings: [],
@@ -289,6 +290,95 @@ describe('GameDetailsStore', () => {
     expect(errors.messages().map((m) => m.text)).toEqual([CONCURRENTLY_MODIFIED_TEXT]);
     http.expectOne({ method: 'GET', url: gameUrl('g1') }).flush({ game: game('g1', 'Catan') });
   });
+
+  describe.each([
+    {
+      method: 'renameGame',
+      call: () => store.renameGame('Neu'),
+      url: `${gameUrl('g1')}/name`,
+      body: { name: 'Neu' },
+    },
+    {
+      method: 'renameMode',
+      call: () => store.renameMode('m1', 'Neu'),
+      url: `${gameUrl('g1')}/modes/m1/name`,
+      body: { newGameModeName: 'Neu' },
+    },
+    {
+      method: 'changeMaxPlayers',
+      call: () => store.changeMaxPlayers('m1', 8),
+      url: `${gameUrl('g1')}/modes/m1/max-players`,
+      body: { maxPlayers: 8 },
+    },
+  ])('$method', ({ method, call, url, body }) => {
+    beforeEach(async () => {
+      await answer(store.load('g1'), 'g1', { game: game('g1', 'Catan') });
+    });
+
+    /** Startet den Aufruf und beantwortet ihn mit einem Fehler. */
+    async function fail(
+      status: number,
+      code: string,
+      detail: string,
+    ): Promise<{ status: number; code: string | null; message: string | null } | null> {
+      const done = call();
+      http
+        .expectOne({ method: 'PUT', url })
+        .flush({ title: code, detail }, { status, statusText: 'Fehler' });
+      return done;
+    }
+
+    function toasts(): string[] {
+      return errors.messages().map((m) => m.text);
+    }
+
+    it(`${method}_Success_PutsValuesAndReturnsNullWithoutReload`, async () => {
+      const done = call();
+      const request = http.expectOne({ method: 'PUT', url });
+      request.flush(null, { status: 204, statusText: 'No Content' });
+
+      expect(request.request.body).toEqual(body);
+      expect(await done).toBeNull();
+      expect(toasts()).toEqual([]);
+      http.expectNone(gameUrl('g1'));
+    });
+
+    it.each([400, 409])(`${method}_DomainError%i_ReturnsProblemWithoutToast`, async (status) => {
+      const problem = await fail(status, 'Game.Any', 'Geht nicht.');
+
+      expect(problem).toEqual({ status, code: 'Game.Any', message: 'Geht nicht.' });
+      expect(toasts()).toEqual([]);
+      http.expectNone(gameUrl('g1'));
+    });
+
+    it(`${method}_ConcurrentlyModified_ShowsToastAndLoadsAgain`, async () => {
+      const problem = await fail(409, 'Game.ConcurrentlyModified', 'Geändert.');
+
+      expect(problem?.code).toBe('Game.ConcurrentlyModified');
+      expect(toasts()).toEqual([CONCURRENTLY_MODIFIED_TEXT]);
+      http.expectOne(gameUrl('g1')).flush({ game: game('g1', 'Catan') });
+    });
+
+    it.each(['Game.NotFound', 'Game.ModeNotFound'])(
+      `${method}_%s_ShowsToastAndLoadsAgain`,
+      async (code) => {
+        const problem = await fail(404, code, 'Weg.');
+
+        expect(problem?.status).toBe(404);
+        expect(toasts()).toEqual(['Weg.']);
+        http.expectOne(gameUrl('g1')).flush({ game: game('g1', 'Catan') });
+      },
+    );
+
+    it(`${method}_ServerError_ShowsToastWithoutReload`, async () => {
+      const problem = await fail(500, 'Game.Unexpected', 'Kaputt.');
+
+      expect(problem?.status).toBe(500);
+      expect(toasts()).toEqual(['Kaputt.']);
+      http.expectNone(gameUrl('g1'));
+    });
+  });
+
   describe('rating', () => {
     const ratingUrl = `${gameUrl('g1')}/my-rating`;
 

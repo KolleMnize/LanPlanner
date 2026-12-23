@@ -2,10 +2,13 @@ import { DestroyRef, inject, Service, signal, WritableSignal } from '@angular/co
 import { Api } from '../../api/api';
 import {
   addGameMode,
+  changeGameModeMaxPlayers,
   changeGameRating,
   getGame,
   rateGame,
   removeGameRating,
+  renameGame,
+  renameGameMode,
   reportGameOwnership,
   withdrawGameOwnership,
 } from '../../api/functions';
@@ -158,6 +161,52 @@ export class GameDetailsStore {
         this.errors.show(problem);
       }
       if (problem.code?.endsWith('ConcurrentlyModified')) {
+        void this.load(gameId);
+      }
+      return problem;
+    }
+  }
+
+  /**
+   * Benennt das geladene Spiel um. Nach Erfolg lädt `CatalogChanged` neu (F27).
+   * @returns `null` bei Erfolg, sonst das Problem, siehe {@link runEdit}.
+   */
+  async renameGame(name: string): Promise<Problem | null> {
+    const id = this.requireGameId('renameGame');
+    return this.runEdit(id, () => this.api.invoke(renameGame, { id, body: { name } }));
+  }
+
+  /** Benennt einen Modus um. Beim Standardmodus lehnt das Backend ab. Ergebnis wie bei {@link renameGame}. */
+  async renameMode(gameModeId: string, name: string): Promise<Problem | null> {
+    const id = this.requireGameId('renameMode');
+    return this.runEdit(id, () =>
+      this.api.invoke(renameGameMode, { id, gameModeId, body: { newGameModeName: name } }),
+    );
+  }
+
+  /** Ändert die Spieleranzahl eines Modus. Ergebnis wie bei {@link renameGame}. */
+  async changeMaxPlayers(gameModeId: string, maxPlayers: number): Promise<Problem | null> {
+    const id = this.requireGameId('changeMaxPlayers');
+    return this.runEdit(id, () =>
+      this.api.invoke(changeGameModeMaxPlayers, { id, gameModeId, body: { maxPlayers } }),
+    );
+  }
+
+  /**
+   * Führt eine Änderung aus einem Dialog aus. Feldfehler (siehe `fieldErrorFor`) erzeugen keinen Toast,
+   * alle anderen schon. Bei `…ConcurrentlyModified` und 404 (Spiel oder Modus gibt es nicht mehr) kommt
+   * kein Signal, die Anzeige ist aber veraltet. Darum lädt der Store dann selbst neu (A22).
+   */
+  private async runEdit(gameId: string, call: () => Promise<unknown>): Promise<Problem | null> {
+    try {
+      await call();
+      return null;
+    } catch (error) {
+      const problem = readProblem(error);
+      if (fieldErrorFor(problem) === null) {
+        this.errors.show(problem);
+      }
+      if (problem.status === 404 || problem.code?.endsWith('ConcurrentlyModified')) {
         void this.load(gameId);
       }
       return problem;

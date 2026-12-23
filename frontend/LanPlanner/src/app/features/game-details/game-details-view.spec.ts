@@ -9,7 +9,7 @@ function game(overrides: Partial<GameDto> = {}): GameDto {
   return {
     id: 'id-catan',
     name: 'Catan',
-    gameModes: [{ id: 'mode-standard', name: 'Standard', maxPlayers: 4 }],
+    gameModes: [{ id: 'mode-standard', name: 'Standard', maxPlayers: 4, isDefault: true }],
     owners: [],
     ratings: [],
     ...overrides,
@@ -51,19 +51,85 @@ describe('GameDetailsView', () => {
     const compiled = await render(
       game({
         gameModes: [
-          { id: 'm1', name: 'Standard', maxPlayers: 4 },
-          { id: 'm2', name: 'Team', maxPlayers: 8 },
+          { id: 'm1', name: 'Standard', maxPlayers: 4, isDefault: true },
+          { id: 'm2', name: 'Team', maxPlayers: 8, isDefault: false },
         ],
       }),
     );
 
     const rows = Array.from(compiled.querySelectorAll('[data-testid="mode"]')).map((row) =>
-      Array.from(row.querySelectorAll('td')).map((td) => td.textContent?.trim()),
+      Array.from(row.querySelectorAll('td'))
+        .slice(0, 2)
+        .map((td) => td.textContent?.trim()),
     );
     expect(rows).toEqual([
       ['Standard', '4'],
       ['Team', '8'],
     ]);
+  });
+
+  describe('edit', () => {
+    const standard = { id: 'm1', name: 'Standard', maxPlayers: 4, isDefault: true };
+    const team = { id: 'm2', name: 'Team', maxPlayers: 8, isDefault: false };
+
+    async function createWithModes() {
+      const { fixture, compiled } = await create(game({ gameModes: [standard, team] }));
+      const [standardRow, teamRow] = Array.from(
+        compiled.querySelectorAll<HTMLElement>('[data-testid="mode"]'),
+      );
+      return { view: fixture.componentInstance, compiled, standardRow, teamRow };
+    }
+
+    function button(parent: HTMLElement, testId: string): HTMLButtonElement | null {
+      return parent.querySelector(`[data-testid="${testId}"]`);
+    }
+
+    it('render_DefaultMode_ShowsOnlyChangeMaxPlayers', async () => {
+      const { standardRow } = await createWithModes();
+
+      expect(button(standardRow, 'rename-mode')).toBeNull();
+      expect(button(standardRow, 'change-max-players')).not.toBeNull();
+    });
+
+    it('render_OtherMode_ShowsBothButtonsNamingTheMode', async () => {
+      const { teamRow } = await createWithModes();
+
+      expect(button(teamRow, 'rename-mode')?.textContent?.trim()).toBe('Umbenennen: Modus Team');
+      expect(button(teamRow, 'change-max-players')?.textContent?.trim()).toBe(
+        'Spieleranzahl ändern: Modus Team',
+      );
+    });
+
+    it('renameGame_Click_Emits', async () => {
+      const { view, compiled } = await createWithModes();
+      let emits = 0;
+      view.renameGame.subscribe(() => emits++);
+
+      button(compiled, 'rename-game')!.click();
+
+      expect(emits).toBe(1);
+    });
+
+    it('renameMode_Click_EmitsMode', async () => {
+      const { view, teamRow } = await createWithModes();
+      const emitted: unknown[] = [];
+      view.renameMode.subscribe((mode) => emitted.push(mode));
+
+      button(teamRow, 'rename-mode')!.click();
+
+      expect(emitted).toEqual([team]);
+    });
+
+    it('changeMaxPlayers_Click_EmitsModeOfRow', async () => {
+      const { view, standardRow, teamRow } = await createWithModes();
+      const emitted: unknown[] = [];
+      view.changeMaxPlayers.subscribe((mode) => emitted.push(mode));
+
+      button(standardRow, 'change-max-players')!.click();
+      button(teamRow, 'change-max-players')!.click();
+
+      expect(emitted).toEqual([standard, team]);
+    });
   });
 
   it('render_Ratings_ShowsAverageAndCount', async () => {

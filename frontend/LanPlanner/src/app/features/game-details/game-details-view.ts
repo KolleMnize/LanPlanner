@@ -1,6 +1,6 @@
 import { Component, computed, effect, input, output, untracked, viewChild } from '@angular/core';
 import { NgbRating } from '@ng-bootstrap/ng-bootstrap';
-import { GameDto } from '../../api/models';
+import { GameDto, GameModeDto } from '../../api/models';
 import { formatStars } from '../catalog/catalog-table';
 import { StarDistribution } from './star-distribution';
 
@@ -23,14 +23,24 @@ export function starsValueText(current: number, max: number): string {
   selector: 'app-game-details-view',
   imports: [NgbRating, StarDistribution],
   template: `
-    <h1 class="h3 mb-3">
-      {{ game().name }}
-      @if (isOwnedByMe()) {
-        <span class="badge text-bg-success ms-2 fs-6 align-middle" data-testid="owned-badge"
-          >besitze ich</span
-        >
-      }
-    </h1>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <h1 class="h3 mb-0 text-break">
+        {{ game().name }}
+        @if (isOwnedByMe()) {
+          <span class="badge text-bg-success ms-2 fs-6 align-middle" data-testid="owned-badge"
+            >besitze ich</span
+          >
+        }
+      </h1>
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-primary"
+        data-testid="rename-game"
+        (click)="renameGame.emit()"
+      >
+        Umbenennen<span class="visually-hidden">: Spiel {{ game().name }}</span>
+      </button>
+    </div>
 
     <section class="mb-4" aria-labelledby="modes-heading">
       <h2 id="modes-heading" class="h5">Modi</h2>
@@ -40,6 +50,7 @@ export function starsValueText(current: number, max: number): string {
             <tr>
               <th scope="col">Name</th>
               <th scope="col" class="text-end">Spieleranzahl</th>
+              <th scope="col"><span class="visually-hidden">Aktionen</span></th>
             </tr>
           </thead>
           <tbody>
@@ -47,6 +58,31 @@ export function starsValueText(current: number, max: number): string {
               <tr data-testid="mode">
                 <td>{{ mode.name }}</td>
                 <td class="text-end">{{ mode.maxPlayers }}</td>
+                <td>
+                  <div class="d-flex flex-wrap justify-content-end gap-2">
+                    <!-- Der Standardmodus lässt sich nicht umbenennen (Game.DefaultModeCannotBeRenamed). -->
+                    @if (!mode.isDefault) {
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-primary"
+                        data-testid="rename-mode"
+                        (click)="renameMode.emit(mode)"
+                      >
+                        Umbenennen<span class="visually-hidden">: Modus {{ mode.name }}</span>
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-primary"
+                      data-testid="change-max-players"
+                      (click)="changeMaxPlayers.emit(mode)"
+                    >
+                      Spieleranzahl ändern<span class="visually-hidden"
+                        >: Modus {{ mode.name }}</span
+                      >
+                    </button>
+                  </div>
+                </td>
               </tr>
             }
           </tbody>
@@ -142,6 +178,13 @@ export class GameDetailsView {
   readonly reportOwnership = output<void>();
   /** Gamer gibt an, dass er das Spiel nicht mehr besitzt. */
   readonly withdrawOwnership = output<void>();
+
+  /** Gamer will das Spiel umbenennen. */
+  readonly renameGame = output<void>();
+  /** Gamer will diesen Modus umbenennen. Kommt nie für den Standardmodus. */
+  readonly renameMode = output<GameModeDto>();
+  /** Gamer will die Spieleranzahl dieses Modus ändern. */
+  readonly changeMaxPlayers = output<GameModeDto>();
 
   protected readonly formatStars = formatStars;
   protected readonly starsValueText = starsValueText;
