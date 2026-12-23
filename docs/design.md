@@ -84,6 +84,9 @@ Unter Tabellen setzt das Theme den Abstand selbst.
 | Umbenennen, Spieleranzahl ändern, Veranstaltung bearbeiten | `btn btn-sm btn-outline-primary`, öffnet einen Dialog mit den aktuellen Werten |
 | Hinweis „Zwischenzeitlich geändert“ im Dialog | `alert alert-info` über den Feldern, in einem Container mit `role="status"` |
 | Entfernen, verlassen | `btn btn-outline-danger` |
+| Veranstaltung beenden, Moderator entlassen | `btn btn-sm btn-outline-danger` |
+| Moderator ernennen | `btn btn-sm btn-outline-primary` |
+| Grund, warum ein Knopf gesperrt ist | sichtbarer Text mit `form-text` beim Knopf, verbunden über `aria-describedby` |
 | Bestätigen im Dialog, wenn etwas endet oder verloren geht | `btn btn-danger` |
 | Eigene Bewertung entfernen | `btn btn-outline-secondary`, weil sie sich jederzeit neu abgeben lässt |
 | Besitz melden | `btn btn-outline-primary` |

@@ -15,6 +15,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       'Spieldetails: Du kannst Spiele und Spielmodi umbenennen und die Spieleranzahl eines Modus ändern.',
       'Spieldetails: Admins können Spiele löschen und Spielmodi entfernen.',
       'Veranstaltungen: Moderatoren können Name und Zeitraum einer Veranstaltung ändern.',
+      'Veranstaltungen: Moderatoren können andere Teilnehmer zu Moderatoren ernennen, Moderatoren entlassen und die Veranstaltung beenden.',
     ],
   },
   {
