@@ -272,6 +272,12 @@ describe('lanPartyFieldErrorFor', () => {
     ).toBeNull();
   });
 
+  it('lanPartyFieldErrorFor_Ended_ReturnsNull', () => {
+    expect(
+      lanPartyFieldErrorFor({ status: 409, code: 'LanParty.Ended', message: 'Beendet.' }),
+    ).toBeNull();
+  });
+
   it('lanPartyFieldErrorFor_ServerError_ReturnsNull', () => {
     expect(lanPartyFieldErrorFor({ status: 500, code: null, message: 'Kaputt.' })).toBeNull();
   });

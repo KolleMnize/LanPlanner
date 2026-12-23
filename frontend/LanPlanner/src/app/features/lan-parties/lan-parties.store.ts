@@ -15,15 +15,15 @@ export type LanPartiesState =
 /** Text am Feld, wenn das Backend keinen Text mitschickt. */
 export const FALLBACK_LAN_PARTY_FIELD_ERROR_TEXT = 'Diese Eingabe geht nicht.';
 
-/** Fachlicher Fehler, der im Dialog „Veranstaltung anlegen“ an einem Feld erscheint (A22). */
+/** Fachlicher Fehler, der beim Anlegen oder Bearbeiten einer Veranstaltung an einem Feld erscheint (A22). */
 export interface LanPartyFieldError {
   field: 'name' | 'end';
   text: string;
 }
 
 /**
- * Ordnet ein Problem beim Anlegen einer Veranstaltung einem Feld zu (Annahme 7 in #150).
- * Nur fachliche 400/409 gehören ans Feld, `…ConcurrentlyModified` nicht (Toast, A22).
+ * Ordnet ein Problem beim Anlegen oder Bearbeiten einer Veranstaltung einem Feld zu (Annahme 7 in #150).
+ * Nur fachliche 400/409 gehören ans Feld, `…ConcurrentlyModified` (A22) und `LanParty.Ended` (#181) nicht.
  * `LanParty.EndBeforeStart` gehört zum Ende, alles andere zum Namen.
  * @returns `null`, wenn das Problem als Toast erscheinen soll.
  */
@@ -31,7 +31,7 @@ export function lanPartyFieldErrorFor(problem: Problem): LanPartyFieldError | nu
   if (problem.status !== 400 && problem.status !== 409) {
     return null;
   }
-  if (problem.code?.endsWith('ConcurrentlyModified')) {
+  if (problem.code?.endsWith('ConcurrentlyModified') || problem.code === 'LanParty.Ended') {
     return null;
   }
   return {
