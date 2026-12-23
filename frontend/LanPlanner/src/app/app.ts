@@ -54,6 +54,11 @@ export class App {
     this.menuCollapsed.update((collapsed) => !collapsed);
   }
 
+  /** Nach einem Klick auf einen Link klappt das Menü auf dem Handy wieder zu. */
+  protected closeMenu(): void {
+    this.menuCollapsed.set(true);
+  }
+
   protected retry(): void {
     void this.currentUser.load();
   }

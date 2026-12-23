@@ -1,4 +1,4 @@
-import { computed, signal } from '@angular/core';
+import { ApplicationRef, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NgbModal, NgbModalOptions } from '@ng-bootstrap/ng-bootstrap';
@@ -98,6 +98,19 @@ describe('App', () => {
     );
     expect(links).toEqual(['Start', 'Katalog', 'Veranstaltungen']);
     expect(compiled.querySelector('[data-testid="user-name"]')?.textContent).toContain('Alice');
+  });
+
+  it('navLink_Click_ClosesMenu', async () => {
+    const compiled = await render(readyAlice);
+    const toggler = compiled.querySelector<HTMLButtonElement>('.navbar-toggler')!;
+    toggler.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(toggler.getAttribute('aria-expanded')).toBe('true');
+
+    compiled.querySelector<HTMLAnchorElement>('a.nav-link')!.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(toggler.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('render_Unauthenticated_ShowsNoAccessWithoutNavLinks', async () => {
