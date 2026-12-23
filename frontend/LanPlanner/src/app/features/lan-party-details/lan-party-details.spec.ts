@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Component, signal } from '@angular/core';
+import { Component, Injector, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -9,7 +9,9 @@ import { LanPartyDto, RankingEntryDto, UserDto } from '../../api/models';
 import { CurrentUserService } from '../../core/current-user/current-user.service';
 import { FakeLiveService } from '../../core/live/fake-live.service';
 import { LiveService } from '../../core/live/live.service';
+import { EDIT_LAN_PARTY_TARGET, EditLanPartyDialog } from './edit-lan-party-dialog';
 import { LanPartyDetails } from './lan-party-details';
+import { LanPartyDetailsStore } from './lan-party-details.store';
 import { LeaveLanPartyDialog } from './leave-lan-party-dialog';
 import { ProposeGameModeDialog } from './propose-game-mode-dialog';
 
@@ -49,7 +51,7 @@ function entry(gameModeId: string, gameName: string, gameModeName: string): Rank
 class FakeModal {
   readonly opened: unknown[] = [];
   /** Optionen des zuletzt geöffneten Dialogs. */
-  options: { beforeDismiss?: () => boolean | Promise<boolean> } | null = null;
+  options: { injector?: Injector; beforeDismiss?: () => boolean | Promise<boolean> } | null = null;
   /** `sending` des zuletzt geöffneten Dialogs, von Tests umschaltbar. */
   readonly sending = signal(false);
   private resolve: (() => void) | null = null;
@@ -57,7 +59,7 @@ class FakeModal {
 
   open(
     content: unknown,
-    options: { beforeDismiss?: () => boolean | Promise<boolean> },
+    options: { injector?: Injector; beforeDismiss?: () => boolean | Promise<boolean> },
   ): { componentInstance: object; result: Promise<void> } {
     this.opened.push(content);
     this.options = options;
@@ -319,6 +321,33 @@ describe('LanPartyDetails', () => {
     modal.sending.set(true);
     expect(beforeDismiss()).toBe(false);
   });
+
+  it('edit_Click_OpensDialogWithCurrentValuesAndPageStore', async () => {
+    const compiled = await openReady();
+
+    button(compiled, 'Bearbeiten')!.click();
+
+    expect(modal.opened).toEqual([EditLanPartyDialog]);
+    const injector = modal.options!.injector!;
+    expect(injector.get(EDIT_LAN_PARTY_TARGET)).toEqual({
+      name: 'Winter-LAN',
+      start: '2026-12-24',
+      end: '2026-12-26',
+    });
+    const state = injector.get(LanPartyDetailsStore).state();
+    expect(state.kind === 'ready' && state.lanParty.id).toBe('lp1');
+  });
+
+  it('editDialog_WhileSending_BlocksDismiss', async () => {
+    const compiled = await openReady();
+    button(compiled, 'Bearbeiten')!.click();
+    const beforeDismiss = modal.options!.beforeDismiss!;
+
+    expect(beforeDismiss()).toBe(true);
+    modal.sending.set(true);
+    expect(beforeDismiss()).toBe(false);
+  });
+
   it('toggleVoting_Open_CallsStoreOpenVoting', async () => {
     await open('lp1');
     const compiled = await answer('lp1', {

@@ -8,11 +8,24 @@ import { isModerator, VotingDirection } from './lan-party-details.store';
  * Teilnehmer nach Name sortiert (Annahme 5 in #155), die eigene Zeile wird über `currentUserId` erkannt.
  * Moderatoren sehen beim Status einen Knopf zum Öffnen oder Schließen der Abstimmung (A20), nicht bei
  * beendeter Veranstaltung. Der Klick meldet nur `toggleVoting`, den Aufruf macht die Seite.
+ * Unter denselben Bedingungen steht neben dem Namen „Bearbeiten“ (Entscheidung 3 in #181).
  */
 @Component({
   selector: 'app-lan-party-details-view',
   template: `
-    <h1 class="h3 mb-3">{{ lanParty().name }}</h1>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <h1 class="h3 mb-0 text-break">{{ lanParty().name }}</h1>
+      @if (canModerate()) {
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-primary"
+          data-testid="edit"
+          (click)="edit.emit()"
+        >
+          Bearbeiten<span class="visually-hidden">: Veranstaltung {{ lanParty().name }}</span>
+        </button>
+      }
+    </div>
 
     <dl class="row mb-4">
       <dt class="col-sm-4">Zeitraum</dt>
@@ -81,6 +94,8 @@ export class LanPartyDetailsView {
   readonly votingSending = input(false);
   /** Moderator will die Abstimmung öffnen (`'open'`) oder schließen (`'close'`). */
   readonly toggleVoting = output<VotingDirection>();
+  /** Moderator will Name und Zeitraum ändern. */
+  readonly edit = output<void>();
 
   /** Eigener Eintrag ist Moderator und die Veranstaltung läuft noch. */
   protected readonly canModerate = computed(
