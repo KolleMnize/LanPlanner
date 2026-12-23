@@ -132,6 +132,59 @@ describe('GameDetailsView', () => {
     });
   });
 
+  describe('admin', () => {
+    const standard = { id: 'm1', name: 'Standard', maxPlayers: 4, isDefault: true };
+    const team = { id: 'm2', name: 'Team', maxPlayers: 8, isDefault: false };
+    const duel = { id: 'm3', name: 'Duell', maxPlayers: 2, isDefault: false };
+
+    async function createAs(isAdmin: boolean) {
+      const { fixture, compiled } = await create(game({ gameModes: [standard, team, duel] }));
+      fixture.componentRef.setInput('isAdmin', isAdmin);
+      await fixture.whenStable();
+      const removeButtons = Array.from(
+        compiled.querySelectorAll<HTMLButtonElement>('[data-testid="remove-mode"]'),
+      );
+      return { view: fixture.componentInstance, compiled, removeButtons };
+    }
+
+    it('render_NotAdmin_HidesDeleteGameAndRemoveMode', async () => {
+      const { compiled, removeButtons } = await createAs(false);
+
+      expect(button(compiled, 'delete-game')).toBeNull();
+      expect(removeButtons).toEqual([]);
+    });
+
+    it('render_Admin_ShowsDeleteGameAndRemoveModeExceptForDefaultMode', async () => {
+      const { compiled, removeButtons } = await createAs(true);
+
+      expect(text(compiled, 'delete-game')).toBe('Spiel löschen');
+      expect(removeButtons.map((b) => b.textContent?.trim())).toEqual([
+        'Entfernen: Modus Team',
+        'Entfernen: Modus Duell',
+      ]);
+    });
+
+    it('deleteGame_Click_Emits', async () => {
+      const { view, compiled } = await createAs(true);
+      let emits = 0;
+      view.deleteGame.subscribe(() => emits++);
+
+      button(compiled, 'delete-game')!.click();
+
+      expect(emits).toBe(1);
+    });
+
+    it('removeMode_Click_EmitsModeOfRow', async () => {
+      const { view, removeButtons } = await createAs(true);
+      const emitted: unknown[] = [];
+      view.removeMode.subscribe((mode) => emitted.push(mode));
+
+      removeButtons[1].click();
+
+      expect(emitted).toEqual([duel]);
+    });
+  });
+
   it('render_Ratings_ShowsAverageAndCount', async () => {
     const compiled = await render(
       game({
