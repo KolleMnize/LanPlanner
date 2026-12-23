@@ -107,6 +107,21 @@ describe('LanPartyTable', () => {
     expect(names).toEqual(['Sommer-LAN', 'Winter-LAN']);
   });
 
+  it('render_Joining_DisablesJoinButtons', async () => {
+    const compiled = await render([foreign, { ...foreign, id: 'id-herbst', name: 'Herbst-LAN' }]);
+    const disabled = () =>
+      Array.from(
+        compiled.querySelectorAll<HTMLButtonElement>('[data-testid="join-button"]'),
+        (button) => button.disabled,
+      );
+    expect(disabled()).toEqual([false, false]);
+
+    fixture.componentRef.setInput('joiningId', 'id-sommer');
+    await fixture.whenStable();
+
+    expect(disabled()).toEqual([true, true]);
+  });
+
   it('joinButton_Click_EmitsId', async () => {
     const compiled = await render([foreign]);
     const emitted: string[] = [];

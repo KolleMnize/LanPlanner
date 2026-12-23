@@ -66,6 +66,13 @@ describe('LanPartiesStore', () => {
     await new Promise((resolve) => setTimeout(resolve));
   }
 
+  /** Beantwortet den offenen Beitritt zu `lanPartyId` mit Erfolg. */
+  function flushJoin(lanPartyId: string): void {
+    http
+      .expectOne({ method: 'PUT', url: `${LIST_URL}/${lanPartyId}/my-participation` })
+      .flush(null, { status: 204, statusText: 'No Content' });
+  }
+
   it('load_Ok_SetsReadyInBackendOrder', async () => {
     await answer(store.load(), {
       lanParties: [lanParty('Zocken'), lanParty('alpha'), lanParty('Mitte')],
@@ -238,6 +245,55 @@ describe('LanPartiesStore', () => {
 
     await answer(done, { lanParties: [] });
 
+    expect(errors.messages().map((m) => m.text)).toEqual(['Schon beendet.']);
+  });
+
+  it('join_WhileSending_SetsJoiningId', async () => {
+    const done = store.join('l1');
+
+    expect(store.joiningId()).toBe('l1');
+    flushJoin('l1');
+    await settle();
+    // Auch während des Neuladens gesperrt: der alte Knopf ist noch zu sehen.
+    expect(store.joiningId()).toBe('l1');
+    await answer(done, { lanParties: [] });
+  });
+
+  it('join_WhileSending_IgnoresSecondCall', async () => {
+    const done = store.join('l1');
+
+    await store.join('l1');
+    await store.join('l2');
+
+    // `expectOne` schlägt fehl, wenn es einen zweiten Aufruf für `l1` gibt, `verify` bei einem für `l2`.
+    flushJoin('l1');
+    await settle();
+    await answer(done, { lanParties: [] });
+  });
+
+  it('join_Succeeds_ClearsJoiningId', async () => {
+    const done = store.join('l1');
+    flushJoin('l1');
+    await settle();
+
+    await answer(done, { lanParties: [] });
+
+    expect(store.joiningId()).toBeNull();
+  });
+
+  it('join_Fails_ClearsJoiningIdAndShowsToast', async () => {
+    const done = store.join('l1');
+    http
+      .expectOne({ method: 'PUT', url: `${LIST_URL}/l1/my-participation` })
+      .flush(JSON.stringify({ title: 'LanParty.Ended', detail: 'Schon beendet.' }), {
+        status: 409,
+        statusText: 'Conflict',
+      });
+    await settle();
+
+    await answer(done, { lanParties: [] });
+
+    expect(store.joiningId()).toBeNull();
     expect(errors.messages().map((m) => m.text)).toEqual(['Schon beendet.']);
   });
 });

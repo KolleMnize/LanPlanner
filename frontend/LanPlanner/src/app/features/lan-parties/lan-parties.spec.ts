@@ -139,6 +139,31 @@ describe('LanParties', () => {
     expect(reloaded.querySelector('[data-testid="participant-badge"]')).not.toBeNull();
   });
 
+  it('retryAndJoin_ButtonGone_FocusesHeading', async () => {
+    const compiled = await answer({ title: 'LanParty.Unexpected' }, 500, 'Error');
+    document.body.appendChild(compiled);
+    const heading = compiled.querySelector('h1');
+
+    const retry = button(compiled, 'Erneut versuchen')!;
+    retry.focus();
+    retry.click();
+    await answer({ lanParties: [sommer] });
+    expect(document.activeElement).toBe(heading);
+
+    const join = compiled.querySelector<HTMLButtonElement>('[data-testid="join-button"]')!;
+    join.focus();
+    join.click();
+    http
+      .expectOne({ method: 'PUT', url: `${LIST_URL}/id-sommer/my-participation` })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    await answer({ lanParties: [{ ...sommer, isParticipant: true }] });
+    await settle();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(heading);
+    compiled.remove();
+  });
+
   it('destroy_ThenReconnected_DoesNotLoadAgain', async () => {
     await answer({ lanParties: [sommer] });
 

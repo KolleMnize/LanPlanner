@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, maxLength, required } from '@angular/forms/signals';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { LanPartiesStore, lanPartyFieldErrorFor } from './lan-parties.store';
+import { KeepFocus } from '../../core/focus/keep-focus';
 
 /** Höchstlänge des Veranstaltungsnamens, wie `LanPartyName.MaxLength` im Backend. */
 export const MAX_LAN_PARTY_NAME_LENGTH = 100;
@@ -14,6 +15,7 @@ export const MAX_LAN_PARTY_NAME_LENGTH = 100;
  */
 @Component({
   selector: 'app-create-lan-party-dialog',
+  hostDirectives: [KeepFocus],
   imports: [FormField],
   template: `
     <form (submit)="send($event)" novalidate>
@@ -87,7 +89,14 @@ export const MAX_LAN_PARTY_NAME_LENGTH = 100;
         >
           Abbrechen
         </button>
-        <button type="submit" class="btn btn-primary" [disabled]="!canSend()">Anlegen</button>
+        <button
+          type="submit"
+          data-focus-key="submit"
+          class="btn btn-primary"
+          [disabled]="!canSend()"
+        >
+          Anlegen
+        </button>
       </div>
     </form>
   `,
