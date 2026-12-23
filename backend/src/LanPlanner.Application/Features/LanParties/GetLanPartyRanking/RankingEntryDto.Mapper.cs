@@ -19,6 +19,8 @@ public static class RankingEntryDtoMapper
             entry.GameModeName,
             entry.AverageStars,
             entry.RatingCount,
+            entry.OwnerCount,
+            entry.ParticipantCount,
             entry.UpVotes,
             entry.DownVotes,
             entry.Score,

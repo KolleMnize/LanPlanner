@@ -5,6 +5,7 @@ import {
   LanPartyProposalList,
   myVoteLabel,
   myVoteText,
+  ownerShareText,
   VOTE_DOWN,
   VOTE_UP,
   UNAVAILABLE_TEXT,
@@ -24,6 +25,8 @@ function entry(
     gameModeName,
     averageStars: null,
     ratingCount: 0,
+    ownerCount: 0,
+    participantCount: 1,
     isInLibrary: gameName !== null,
     score: 0,
     upVotes: 0,
@@ -74,7 +77,7 @@ describe('LanPartyProposalList', () => {
   function isGrayedOut(row = 0): boolean {
     const cells = Array.from(
       element.querySelectorAll('[data-testid="proposal"]')[row].querySelectorAll('td'),
-    ).slice(0, 8);
+    ).slice(0, 9);
     return cells.every((td) => td.classList.contains('text-body-secondary'));
   }
 
@@ -134,6 +137,36 @@ describe('LanPartyProposalList', () => {
     expect(cellText('ratings')).toBe('4');
   });
 
+  it('ownerShareText_SomeOwners_ShowsRoundedPercentAndCounts', () => {
+    const some = entry('m1', 'Catan', 'Standard', { ownerCount: 3, participantCount: 8 });
+
+    expect(ownerShareText(some)).toBe('38 % (3 von 8)');
+  });
+
+  it('ownerShareText_NoOwners_ShowsZeroPercent', () => {
+    const none = entry('m1', 'Catan', 'Standard', { ownerCount: 0, participantCount: 8 });
+
+    expect(ownerShareText(none)).toBe('0 % (0 von 8)');
+  });
+
+  it('ownerShareText_AllOwners_ShowsHundredPercent', () => {
+    const all = entry('m1', 'Catan', 'Standard', { ownerCount: 8, participantCount: 8 });
+
+    expect(ownerShareText(all)).toBe('100 % (8 von 8)');
+  });
+
+  it('ownerShareText_Unavailable_ShowsDash', () => {
+    const unavailable = entry('m1', null, null, { ownerCount: 0, participantCount: 8 });
+
+    expect(ownerShareText(unavailable)).toBe('–');
+  });
+
+  it('render_Entry_ShowsOwnerShare', async () => {
+    await render([entry('m1', 'Catan', 'Standard', { ownerCount: 1, participantCount: 2 })]);
+
+    expect(cellText('owner-share')).toBe('50 % (1 von 2)');
+  });
+
   it('render_AverageStarsNull_ShowsDash', async () => {
     await render([entry('m1', 'Catan', 'Standard', { averageStars: null })]);
 
@@ -160,6 +193,7 @@ describe('LanPartyProposalList', () => {
     expect(cellText('proposal-label')).toBe(UNAVAILABLE_TEXT);
     expect(cellText('stars')).toBe('–');
     expect(cellText('ratings')).toBe('–');
+    expect(cellText('owner-share')).toBe('–');
     expect(cellText('score')).toBe('3');
     expect(cellText('votes')).toBe('3 / 0');
   });

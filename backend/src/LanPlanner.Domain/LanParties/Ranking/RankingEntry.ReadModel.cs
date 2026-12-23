@@ -10,6 +10,8 @@ namespace LanPlanner.Domain.LanParties.Ranking;
 /// <param name="GameModeName">The name of the game mode.</param>
 /// <param name="AverageStars">The average star rating of the game.</param>
 /// <param name="RatingCount">The total number of ratings.</param>
+/// <param name="OwnerCount">The number of participants of the LAN party who own the game.</param>
+/// <param name="ParticipantCount">The number of participants of the LAN party.</param>
 /// <param name="UpVotes">The number of upvotes.</param>
 /// <param name="DownVotes">The number of downvotes.</param>
 /// <param name="VetoCount">The number of vetoes.</param>
@@ -21,6 +23,8 @@ public sealed record RankingEntry(
     string? GameModeName,    // null = nicht mehr vorhanden
     double? AverageStars,    // null = unbewertet
     int RatingCount,
+    int OwnerCount,          // 0 = kein Besitzer oder nicht mehr vorhanden
+    int ParticipantCount,
     int UpVotes,
     int DownVotes,
     int VetoCount,

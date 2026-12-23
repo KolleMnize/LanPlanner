@@ -1701,6 +1701,8 @@
           "gameModeName",
           "averageStars",
           "ratingCount",
+          "ownerCount",
+          "participantCount",
           "upVotes",
           "downVotes",
           "score",
@@ -1735,6 +1737,14 @@
             "format": "double"
           },
           "ratingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ownerCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "participantCount": {
             "type": "integer",
             "format": "int32"
           },

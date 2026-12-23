@@ -8,6 +8,8 @@ namespace LanPlanner.Application.Features.LanParties.GetLanPartyRanking;
 /// <param name="GameModeName">The name of the game mode.</param>
 /// <param name="AverageStars">The average star rating for the game mode.</param>
 /// <param name="RatingCount">The number of ratings for the game mode.</param>
+/// <param name="OwnerCount">The number of participants of the LAN party who own the game.</param>
+/// <param name="ParticipantCount">The number of participants of the LAN party.</param>
 /// <param name="UpVotes">The number of upvotes for the game mode.</param>
 /// <param name="DownVotes">The number of downvotes for the game mode.</param>
 /// <param name="Score">The score of the game mode.</param>
@@ -18,5 +20,6 @@ namespace LanPlanner.Application.Features.LanParties.GetLanPartyRanking;
 public record RankingEntryDto(
     Guid GameModeId, string? GameName, string? GameModeName,
     double? AverageStars, int RatingCount,
+    int OwnerCount, int ParticipantCount,
     int UpVotes, int DownVotes, int Score, bool IsInLibrary,
     int VetoCount, int? MyVote, bool VetoedByMe);
