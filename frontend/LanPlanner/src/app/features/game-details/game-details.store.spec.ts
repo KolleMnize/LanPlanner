@@ -26,6 +26,7 @@ function game(id: string, name: string, modeNames: string[] = ['Standard']): Gam
       id: `mode-${modeName}`,
       name: modeName,
       maxPlayers: 4,
+      isDefault: modeName === 'Standard',
     })),
     owners: [],
     ratings: [],

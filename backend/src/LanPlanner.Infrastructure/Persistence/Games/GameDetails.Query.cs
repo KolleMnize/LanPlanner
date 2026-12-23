@@ -55,7 +55,7 @@ internal class GameDetailsQuery(LanPlannerDbContext dbContext, ILogger<GameDetai
                 g.Name.Value,
                 g.GameModes
                     .OrderBy(m => m.Name)
-                    .Select(m => new GameModeDto(m.Id.Value, m.Name.Value, m.MaxPlayers.Value))
+                    .Select(m => new GameModeDto(m.Id.Value, m.Name.Value, m.MaxPlayers.Value, m.IsDefault))
                     .ToList(),
                 g.Ratings
                     .Join(users, r => r.UserId, u => u.Id, (r, u) => new { Rating = r, User = u })

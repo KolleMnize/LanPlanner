@@ -63,7 +63,12 @@ function game(id: string, name: string, modes: [string, string][]): GameDto {
     name,
     owners: [],
     ratings: [],
-    gameModes: modes.map(([modeId, modeName]) => ({ id: modeId, name: modeName, maxPlayers: 4 })),
+    gameModes: modes.map(([modeId, modeName]) => ({
+      id: modeId,
+      name: modeName,
+      maxPlayers: 4,
+      isDefault: modeName === 'Standard',
+    })),
   };
 }
 

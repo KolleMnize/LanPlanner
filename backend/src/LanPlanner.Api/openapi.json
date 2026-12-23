@@ -1466,7 +1466,8 @@
         "required": [
           "id",
           "name",
-          "maxPlayers"
+          "maxPlayers",
+          "isDefault"
         ],
         "type": "object",
         "properties": {
@@ -1480,6 +1481,9 @@
           "maxPlayers": {
             "type": "integer",
             "format": "int32"
+          },
+          "isDefault": {
+            "type": "boolean"
           }
         }
       },

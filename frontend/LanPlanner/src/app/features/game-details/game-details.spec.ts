@@ -17,7 +17,7 @@ function game(id: string, name: string): GameDto {
   return {
     id,
     name,
-    gameModes: [{ id: 'mode-standard', name: 'Standard', maxPlayers: 4 }],
+    gameModes: [{ id: 'mode-standard', name: 'Standard', maxPlayers: 4, isDefault: true }],
     owners: [],
     ratings: [],
   };

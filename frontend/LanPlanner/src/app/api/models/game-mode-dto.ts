@@ -3,6 +3,7 @@
 
 export interface GameModeDto {
   id: string;
+  isDefault: boolean;
   maxPlayers: number;
   name: string;
 }

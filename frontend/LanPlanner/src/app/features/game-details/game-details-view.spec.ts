@@ -9,7 +9,7 @@ function game(overrides: Partial<GameDto> = {}): GameDto {
   return {
     id: 'id-catan',
     name: 'Catan',
-    gameModes: [{ id: 'mode-standard', name: 'Standard', maxPlayers: 4 }],
+    gameModes: [{ id: 'mode-standard', name: 'Standard', maxPlayers: 4, isDefault: true }],
     owners: [],
     ratings: [],
     ...overrides,
@@ -51,8 +51,8 @@ describe('GameDetailsView', () => {
     const compiled = await render(
       game({
         gameModes: [
-          { id: 'm1', name: 'Standard', maxPlayers: 4 },
-          { id: 'm2', name: 'Team', maxPlayers: 8 },
+          { id: 'm1', name: 'Standard', maxPlayers: 4, isDefault: true },
+          { id: 'm2', name: 'Team', maxPlayers: 8, isDefault: false },
         ],
       }),
     );
