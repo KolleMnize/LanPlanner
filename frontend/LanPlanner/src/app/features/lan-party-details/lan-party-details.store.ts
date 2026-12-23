@@ -61,7 +61,7 @@ export const EDIT_ENDED_TEXT = 'Die Veranstaltung ist beendet. Ändern geht nich
 export const EDIT_NOT_A_MODERATOR_TEXT = 'Nur Moderatoren können die Veranstaltung bearbeiten.';
 
 /** Toasts für die fachlichen Fehler beim Ernennen und Entlassen, nach Fehlercode (Annahme 5 in #183). */
-export const MODERATOR_ERROR_TEXTS: ReadonlyMap<string, string> = new Map([
+const MODERATOR_ERROR_TEXTS: ReadonlyMap<string, string> = new Map([
   ['LanParty.Ended', 'Die Veranstaltung ist beendet. Moderatoren lassen sich nicht mehr ändern.'],
   ['LanParty.NotAModerator', 'Nur Moderatoren können Moderatoren ernennen oder entlassen.'],
   ['LanParty.TargetNotParticipant', 'Diese Person nimmt nicht mehr teil.'],
@@ -71,7 +71,7 @@ export const MODERATOR_ERROR_TEXTS: ReadonlyMap<string, string> = new Map([
 ]);
 
 /** Toasts für die fachlichen Fehler beim Beenden, nach Fehlercode (Annahme 5 in #183). */
-export const END_ERROR_TEXTS: ReadonlyMap<string, string> = new Map([
+const END_ERROR_TEXTS: ReadonlyMap<string, string> = new Map([
   ['LanParty.VotingNotClosed', 'Die Abstimmung ist noch offen. Schließ sie zuerst.'],
   ['LanParty.Ended', 'Die Veranstaltung ist schon beendet.'],
   ['LanParty.NotAModerator', 'Nur Moderatoren können die Veranstaltung beenden.'],
