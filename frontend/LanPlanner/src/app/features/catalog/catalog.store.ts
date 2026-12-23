@@ -21,10 +21,16 @@ export interface FieldError {
   text: string;
 }
 
+/** Fehlercodes, die zum Feld „Spieleranzahl“ gehören. */
+const MAX_PLAYERS_CODES: readonly (string | null)[] = [
+  'Game.MaxPlayersInvalid',
+  'Game.ModeMaxPlayersUnchanged',
+];
+
 /**
- * Ordnet ein Problem beim Anlegen eines Spiels oder Modus einem Feld zu.
+ * Ordnet ein Problem beim Anlegen oder Ändern eines Spiels oder Modus einem Feld zu.
  * Nur fachliche 400/409 gehören ans Feld, `…ConcurrentlyModified` nicht (Toast, A22).
- * `Game.MaxPlayersInvalid` gehört zur Spieleranzahl, alles andere zum Namen.
+ * Codes aus `MAX_PLAYERS_CODES` gehören zur Spieleranzahl, alles andere zum Namen.
  * @returns `null`, wenn das Problem als Toast erscheinen soll.
  */
 export function fieldErrorFor(problem: Problem): FieldError | null {
@@ -35,7 +41,7 @@ export function fieldErrorFor(problem: Problem): FieldError | null {
     return null;
   }
   return {
-    field: problem.code === 'Game.MaxPlayersInvalid' ? 'maxPlayers' : 'name',
+    field: MAX_PLAYERS_CODES.includes(problem.code) ? 'maxPlayers' : 'name',
     text: problem.message ?? FALLBACK_FIELD_ERROR_TEXT,
   };
 }

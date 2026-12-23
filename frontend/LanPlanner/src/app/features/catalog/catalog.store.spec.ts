@@ -184,6 +184,12 @@ describe('fieldErrorFor', () => {
     ).toEqual({ field: 'maxPlayers', text: 'Zu klein.' });
   });
 
+  it('fieldErrorFor_ModeMaxPlayersUnchanged_ReturnsMaxPlayersField', () => {
+    expect(
+      fieldErrorFor({ status: 409, code: 'Game.ModeMaxPlayersUnchanged', message: 'Gleich.' }),
+    ).toEqual({ field: 'maxPlayers', text: 'Gleich.' });
+  });
+
   it('fieldErrorFor_NoMessage_ReturnsFallbackText', () => {
     expect(fieldErrorFor({ status: 400, code: null, message: null })).toEqual({
       field: 'name',
