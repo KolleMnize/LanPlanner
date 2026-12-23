@@ -137,8 +137,8 @@ Gilt für alle deine Projekte, liegt nur bei dir:
 
 | Was | Wie |
 |---|---|
-| Nächstes Paket starten | `/weiter` |
-| Paket für Contributors schreiben | `/paket S16 contributor` |
+| Nächstes Issue starten | `/weiter` |
+| Issue für Contributors ausarbeiten | `/paket 126 contributor` |
 | PR prüfen lassen | `/review 72` |
 | Erst planen, dann ändern | `Umschalt+Tab` wechselt in den Plan-Modus: Claude liest und schlägt vor, ändert aber nichts, bis du zustimmst |
 | Neues Paket, frischer Kontext | `/clear` zwischen zwei Paketen. Alter Gesprächsverlauf verwirrt sonst und kostet Kontingent |
