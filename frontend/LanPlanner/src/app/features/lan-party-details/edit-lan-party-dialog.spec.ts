@@ -266,6 +266,8 @@ describe('EditLanPartyDialog', () => {
 
     // Auch während der Dialog nach Erfolg ausblendet, darf der Hinweis nicht aufblitzen.
     store.answer();
+    // `whenStable()` allein kehrt zurück, bevor die Antwort verarbeitet und neu gezeichnet ist.
+    await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
     expect(activeModal.closeCalls).toBe(1);
     expect(hint()).toBeUndefined();
