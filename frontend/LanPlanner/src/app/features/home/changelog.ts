@@ -10,6 +10,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: '2026-12-23',
+    items: [
+      'Spieldetails: Du kannst Spiele und Spielmodi umbenennen und die Spieleranzahl eines Modus ändern.',
+    ],
+  },
+  {
     date: '2026-12-22',
     items: [
       'Veranstaltungen: Auf der Detailseite siehst du, wer teilnimmt und wer Moderator ist. Du kannst die Veranstaltung verlassen. Änderungen anderer erscheinen ohne Neuladen.',
