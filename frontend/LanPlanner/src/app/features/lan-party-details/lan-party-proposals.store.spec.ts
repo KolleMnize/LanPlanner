@@ -54,6 +54,8 @@ function entry(
     gameModeName,
     averageStars: null,
     ratingCount: 0,
+    ownerCount: 0,
+    participantCount: 1,
     isInLibrary: gameName !== null,
     score: 0,
     upVotes: 0,

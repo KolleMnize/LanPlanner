@@ -15,6 +15,19 @@ export function proposalLabel(entry: RankingEntryDto): string {
   return isUnavailable(entry) ? UNAVAILABLE_TEXT : `${entry.gameName} (${entry.gameModeName})`;
 }
 
+/**
+ * Anteil der Teilnehmer, die das Spiel besitzen: „38 % (3 von 8)“, auf ganze Prozent gerundet (#185).
+ * „–“, wenn das Spiel nicht mehr vorhanden ist. Das Ranking sehen nur Teilnehmer (R1),
+ * deshalb ist `participantCount` nie 0.
+ */
+export function ownerShareText(entry: RankingEntryDto): string {
+  if (isUnavailable(entry)) {
+    return '–';
+  }
+  const percent = Math.round((entry.ownerCount / entry.participantCount) * 100);
+  return `${percent} % (${entry.ownerCount} von ${entry.participantCount})`;
+}
+
 /** Werte von `myVote` aus dem Backend (`VoteDirection`: Up = 0, Down = 1). */
 export const VOTE_UP = 0;
 export const VOTE_DOWN = 1;
@@ -56,7 +69,7 @@ export const ALREADY_VETOED_HINT = 'Du hast schon ein Veto gesetzt.';
  * Ranking der Vorschläge einer Veranstaltung als Tabelle (S16, ausgebaut in S17 nach F15).
  * Zeigt nur an, sortiert und lädt nicht: die Reihenfolge kommt vom Ranking-Endpunkt.
  * Einträge mit Veto sind ausgegraut und bleiben an ihrer Position. Bei nicht mehr vorhandenen
- * Einträgen stehen Sterne und Bewertungen als „–“ (Annahme 3 in #162).
+ * Einträgen stehen Sterne, Bewertungen und Besitz als „–“ (Annahme 3 in #162, Annahme 4 in #185).
  * Moderatoren sehen je Eintrag „Entfernen“ (A20), ohne Bestätigung (Entscheidung 3 in #160).
  * Der Klick meldet nur `remove`, den Aufruf macht die Seite.
  * Ab S18 (#164) gibt es bei `canVote` Knöpfe für Stimme und Veto. Auch sie melden nur `vote`, `castVeto`
@@ -81,6 +94,7 @@ export const ALREADY_VETOED_HINT = 'Du hast schon ein Veto gesetzt.';
               <th scope="col" class="text-end">Vetos</th>
               <th scope="col" class="text-end">Sterne (Schnitt)</th>
               <th scope="col" class="text-end">Bewertungen</th>
+              <th scope="col" class="text-end">Besitz</th>
               <th scope="col" class="text-center">Deine Stimme</th>
               <th scope="col" class="text-center">Dein Veto</th>
               @if (canRemove()) {
@@ -111,6 +125,13 @@ export const ALREADY_VETOED_HINT = 'Du hast schon ein Veto gesetzt.';
                 </td>
                 <td [class.text-body-secondary]="vetoed" class="text-end" data-testid="ratings">
                   {{ unavailable ? '–' : entry.ratingCount }}
+                </td>
+                <td
+                  [class.text-body-secondary]="vetoed"
+                  class="text-end text-nowrap"
+                  data-testid="owner-share"
+                >
+                  {{ ownerShareOf(entry) }}
                 </td>
                 @let busy = busyId() === entry.gameModeId;
                 <td [class.text-body-secondary]="vetoed" class="text-center text-nowrap">
@@ -232,6 +253,7 @@ export class LanPartyProposalList {
   protected readonly labelOf = proposalLabel;
   protected readonly isUnavailable = isUnavailable;
   protected readonly formatStars = formatStars;
+  protected readonly ownerShareOf = ownerShareText;
   protected readonly voteTextOf = myVoteText;
   protected readonly voteLabelOf = myVoteLabel;
 }

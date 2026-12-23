@@ -9,6 +9,8 @@ export interface RankingEntryDto {
   gameName: (string | null);
   isInLibrary: boolean;
   myVote: (number | null);
+  ownerCount: number;
+  participantCount: number;
   ratingCount: number;
   score: number;
   upVotes: number;
