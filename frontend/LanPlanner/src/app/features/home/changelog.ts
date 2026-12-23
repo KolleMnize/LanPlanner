@@ -16,6 +16,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       'Spieldetails: Admins können Spiele löschen und Spielmodi entfernen.',
       'Veranstaltungen: Moderatoren können Name und Zeitraum einer Veranstaltung ändern.',
       'Veranstaltungen: Moderatoren können andere Teilnehmer zu Moderatoren ernennen, Moderatoren entlassen und die Veranstaltung beenden.',
+      'Veranstaltungen: Das Ranking zeigt, wie viele Teilnehmer ein Spiel besitzen.',
     ],
   },
   {

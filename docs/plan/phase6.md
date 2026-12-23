@@ -44,7 +44,7 @@ Bereits aus Phase 5 entschieden und hier umgesetzt: F4 (Namensdialog beim ersten
 | A29 | Zeitbudget bis zum 25.12. ca. 17 h: Sonntag 20.12. ca. 6 h, zwei Nachmittage je ca. 3,5 h, 24.12. ca. 4 h. Das MVP braucht ca. 17–19 h, es gibt also keinen Puffer                                                                                  | 4a        |
 | A30 | Der erste Deploy auf den Server kommt am ersten Nachmittag direkt nach dem Durchstich und nicht erst am 24.12. So fallen Probleme mit Server, Cloudflare und Backup früh auf. Am 24.12. wird nur noch aktualisiert                                     | 4a        |
 | A31 | Reihenfolge beim Streichen, wenn die Zeit nicht reicht: 1. Bewerten (S11), 2. Abstimmung schließen (S15, nur öffnen bleibt), 3. Live-Updates in Details und Ranking (Knopf „Neu laden“ statt Signal), 4. Spiel anlegen im Frontend (S10, ein Admin legt Spiele über Swagger an) | 4a        |
-| A28 | Phase 6 ändert `backend/src/LanPlanner.Domain/**` nicht und braucht keine Migration. Backend-Änderungen betreffen nur DTOs, Abfragen und den Build (S3, S5, S6)                                                                                                | S3, S5, S6 |
+| A28 | Phase 6 ändert `backend/src/LanPlanner.Domain/**` nicht und braucht keine Migration. Backend-Änderungen betreffen nur DTOs, Abfragen und den Build (S3, S5, S6). **Ausnahme, bestätigt 2026-12-23 (#185):** S23 erweitert `RankingEntry` in `LanPlanner.Domain` um `OwnerCount` und `ParticipantCount`, weiterhin ohne Migration                                                                                                | S3, S5, S6 |
 
 ## 3. Zielbild
 
