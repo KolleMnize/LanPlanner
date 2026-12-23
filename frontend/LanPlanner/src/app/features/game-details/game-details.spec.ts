@@ -338,6 +338,7 @@ describe('GameDetails', () => {
     it('changeMaxPlayers_Save_PutsValueOfClickedMode', async () => {
       const dialog = await open('change-max-players', 1);
       expect(dialog.querySelector('input')!.value).toBe('8');
+      expect(document.activeElement).toBe(dialog.querySelector('input'));
 
       await type(dialog, '6');
       await submit(dialog);
@@ -350,17 +351,23 @@ describe('GameDetails', () => {
       request.flush(null, { status: 204, statusText: 'No Content' });
     });
 
-    it('catalogChanged_DialogOpen_KeepsInputAndUpdatesPage', async () => {
-      const dialog = await open('rename-game');
-      await type(dialog, 'Mein Name');
+    it.each([
+      { testId: 'rename-game', value: 'Mein Name' },
+      { testId: 'change-max-players', value: '6' },
+    ])(
+      'catalogChanged_DialogOpen_KeepsInputAndUpdatesPage ($testId)',
+      async ({ testId, value }) => {
+        const dialog = await open(testId);
+        await type(dialog, value);
 
-      live.emitCatalogChanged('g1');
-      await answer('g1', { game: catan('Anderer Name') });
-      await settle();
+        live.emitCatalogChanged('g1');
+        await answer('g1', { game: catan('Anderer Name') });
+        await settle();
 
-      expect(compiled.querySelector('h1')?.textContent).toContain('Anderer Name');
-      expect(dialog.querySelector('input')!.value).toBe('Mein Name');
-    });
+        expect(compiled.querySelector('h1')?.textContent).toContain('Anderer Name');
+        expect(dialog.querySelector('input')!.value).toBe(value);
+      },
+    );
 
     it.each([
       { testId: 'rename-game', value: 'Anno', url: '/api/games/g1/name' },

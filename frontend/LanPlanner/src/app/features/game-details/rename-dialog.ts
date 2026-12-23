@@ -1,5 +1,5 @@
 import { Component, computed, inject, InjectionToken, signal } from '@angular/core';
-import { form, FormField, maxLength, validate } from '@angular/forms/signals';
+import { form, FormField, validate } from '@angular/forms/signals';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { Problem } from '../../core/errors/problem-details';
 import { fieldErrorFor } from '../catalog/catalog.store';
@@ -83,9 +83,14 @@ export class RenameDialog {
     this.target.kind === 'game' ? MAX_GAME_NAME_LENGTH : MAX_GAME_MODE_NAME_LENGTH;
   protected readonly model = signal({ name: this.target.name });
   protected readonly renameForm = form(this.model, (path) => {
-    // Nur Leerzeichen zählen als leer, wie im Backend.
-    validate(path.name, ({ value }) => (value().trim() === '' ? { kind: 'required' } : null));
-    maxLength(path.name, this.maxLength);
+    // Leerzeichen am Rand zählen nicht, wie im Backend. `maxLength` aus Signal Forms würde sie mitzählen.
+    validate(path.name, ({ value }) => {
+      const length = value().trim().length;
+      if (length === 0) {
+        return { kind: 'required' };
+      }
+      return length > this.maxLength ? { kind: 'maxLength' } : null;
+    });
   });
   private readonly _sending = signal(false);
   /** Ob gerade gesendet wird. Öffentlich, damit die Seite Esc/Hintergrund dann sperren kann. */

@@ -123,6 +123,10 @@ describe('RenameDialog', () => {
     await type('a'.repeat(max));
     expect(sendButton().disabled).toBe(false);
 
+    // Leerzeichen am Rand zählen nicht mit.
+    await type(` ${'a'.repeat(max)} `);
+    expect(sendButton().disabled).toBe(false);
+
     await type('a'.repeat(max + 1));
     expect(sendButton().disabled).toBe(true);
   });
