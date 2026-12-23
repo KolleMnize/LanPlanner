@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { LanPartyDto } from '../../api/models';
-import { ErrorService } from '../../core/errors/error.service';
+import { CONCURRENTLY_MODIFIED_TEXT, ErrorService } from '../../core/errors/error.service';
 import { FakeLiveService } from '../../core/live/fake-live.service';
 import { Problem } from '../../core/errors/problem-details';
 import { LiveService } from '../../core/live/live.service';
@@ -496,7 +496,7 @@ describe('LanPartyDetailsStore', () => {
     const problem = await changeDetails({ title: code, detail: 'Geändert.' }, 409, 'Conflict');
 
     expect(problem?.code).toBe(code);
-    expect(errors.messages()).toHaveLength(1);
+    expect(errors.messages().map((m) => m.text)).toEqual([CONCURRENTLY_MODIFIED_TEXT]);
     expectReload('lp1');
   });
 

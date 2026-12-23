@@ -238,6 +238,22 @@ describe('EditLanPartyDialog', () => {
     expect(sendButton().disabled).toBe(false);
   });
 
+  it('reload_InputUnchanged_ShowsOverwriteWarningOnlyAfterInputChanges', async () => {
+    const warning = 'Mit „Speichern“ überschreibst du das.';
+    store.reload({ end: '2026-12-27' });
+    await fixture.whenStable();
+    expect(hint()).toBe(
+      'Zwischenzeitlich geändert. Gespeichert ist jetzt: Winter-LAN, 24.12.2026 – 27.12.2026.',
+    );
+
+    await type('name', 'Neu');
+    expect(hint()).toContain(warning);
+
+    // Leerzeichen am Rand zählen nicht als Änderung.
+    await type('name', ' Winter-LAN ');
+    expect(hint()).not.toContain(warning);
+  });
+
   it('reload_BackToInitialValues_HidesHint', async () => {
     store.reload({ name: 'Neujahrs-LAN' });
     await fixture.whenStable();

@@ -49,7 +49,10 @@ export const EDIT_LAN_PARTY_TITLE_ID = 'edit-lan-party-dialog-title';
           @if (changedMeanwhile(); as saved) {
             <div class="alert alert-info text-break" data-testid="changed-hint">
               Zwischenzeitlich geändert. Gespeichert ist jetzt: {{ saved.name }},
-              {{ saved.period }}. Mit „Speichern“ überschreibst du das.
+              {{ saved.period }}.
+              @if (!inputUnchanged()) {
+                Mit „Speichern“ überschreibst du das.
+              }
             </div>
           }
         </div>
@@ -153,6 +156,12 @@ export class EditLanPartyDialog {
   protected readonly endError = signal<string | null>(null);
   protected readonly canSend = computed(() => this.lanPartyForm().valid() && !this.sending());
 
+  /** Ob die Eingabe den Werten beim Öffnen entspricht. „Speichern“ schließt dann ohne Aufruf. */
+  protected readonly inputUnchanged = computed(() => {
+    const { name, start, end } = this.model();
+    return this.isUnchanged(name.trim(), start, end);
+  });
+
   /**
    * Die gespeicherten Werte, wenn sie von denen beim Öffnen abweichen, sonst `null`.
    * Beim Senden immer `null`: `LanPartyChanged` kann vor der HTTP-Antwort ankommen, dann wäre die
@@ -178,12 +187,12 @@ export class EditLanPartyDialog {
     if (!this.canSend()) {
       return;
     }
-    const { start, end } = this.model();
-    const name = this.model().name.trim();
-    if (this.isUnchanged(name, start, end)) {
+    if (this.inputUnchanged()) {
       this.activeModal.close();
       return;
     }
+    const { start, end } = this.model();
+    const name = this.model().name.trim();
 
     this.nameError.set(null);
     this.endError.set(null);
