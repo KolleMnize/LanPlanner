@@ -38,6 +38,16 @@ jobs:
       - name: Build
         run: dotnet build LanPlanner.slnx --no-restore --configuration Release
 
+      # Der Build schreibt openapi.json neu. Weicht sie vom Commit ab, wurde sie nicht mit committet.
+      # git status statt git diff: git diff übersieht neue, noch nicht verfolgte Dateien.
+      - name: Schema-Check (openapi.json)
+        run: |
+          if [ -n "$(git status --porcelain -- src/LanPlanner.Api/openapi.json)" ]; then
+            git diff -- src/LanPlanner.Api/openapi.json
+            echo "::error::openapi.json ist veraltet. Lokal 'dotnet build backend/LanPlanner.slnx' ausführen und die Datei committen."
+            exit 1
+          fi
+
       - name: Test
         run: dotnet test LanPlanner.slnx --no-build --configuration Release
 
@@ -60,6 +70,24 @@ jobs:
 
       - name: Install
         run: yarn install --immutable
+
+      - name: Lint
+        run: yarn lint
+
+      - name: Format
+        run: yarn format:check
+
+      # Erzeugt den API-Client neu und vergleicht ihn mit dem Commit.
+      - name: Schema-Check (API-Client)
+        run: |
+          yarn generate:api
+          changes=$(git status --porcelain -- src/app/api)
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            git diff -- src/app/api
+            echo "::error::src/app/api ist veraltet. In frontend/LanPlanner 'yarn generate:api' ausführen und das Ergebnis committen."
+            exit 1
+          fi
 
       - name: Build
         run: yarn build
