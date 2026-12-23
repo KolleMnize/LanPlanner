@@ -21,4 +21,5 @@ Gesammelt beim Abschluss von Phase 5. Wird erst beim Planen von Phase 7 entschie
 - CD nach dem Merge auf `main`: self-hosted GitHub Runner auf dem Server oder Images in einer Registry, die der Server zieht
 - Zugriff auf die Datenbank mit DBeaver über einen SSH-Tunnel; Postgres lauscht auf dem Server nur auf `127.0.0.1`, nie öffentlich
 - Persistenz-Integrationstests mit Testcontainers (optionales Paket aus Phase 5)
+- E2E-Test des Abstimmungsablaufs mit Playwright (S19 aus Phase 6, verschoben am 2026-12-23): Umfang wie in `phase6.md`, dazu die Frage aus A26, ob er in der CI läuft
 - Admin-Vergabe: heute von Hand in der Datenbank, offen ist, ob das so bleibt
