@@ -9,9 +9,10 @@
 
 ## Regeln
 
-- Ein Issue beschreibt ein Paket, ein Meilenstein bündelt die Issues einer Version. Offene Pakete: `gh issue list --state open`.
+- Ein Issue beschreibt ein Paket, ein Meilenstein bündelt die Issues einer Version. Beides legt der Admin an.
+- Reihenfolge: zuerst offene Bugs (Label `bug`), dann die Meilensteine nach Fälligkeit. Einzelheiten: `docs/zusammenarbeit.md`, Abschnitt „Reihenfolge“.
 - Entscheidungen (F…) und Annahmen (A…) aus `phase5.md` und `phase6.md` gelten weiter. Ein Issue nennt ausdrücklich, welche es ändert.
-- Wo Skills, Agents und Vorlagen den „aktuellen Plan“ nennen, gilt das verlinkte Issue mit seinem Meilenstein. Die Pläne der Phasen bekommen keine neuen Pakete und keine Erledigt-Vermerke mehr.
+- Die Pläne der Phasen bekommen keine neuen Pakete und keine Erledigt-Vermerke mehr.
 
 ## Offene Punkte ohne Issue
 

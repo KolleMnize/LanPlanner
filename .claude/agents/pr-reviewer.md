@@ -1,6 +1,6 @@
 ---
 name: pr-reviewer
-description: Read-only reviewer for one pull request. Checks the PR against its linked issue, the current plan (see docs/plan/README.md) and AGENTS.md and returns findings with file and line. Use from the /review skill with a PR number.
+description: Read-only reviewer for one pull request. Checks the PR against its linked issue, the valid decisions in docs/plan/ and AGENTS.md and returns findings with file and line. Use from the /review skill with a PR number.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -20,14 +20,14 @@ The PR number from the prompt.
 2. `gh pr diff <nr>`
 3. `gh pr checks <nr>`
 4. The linked issue (`Closes #…`): `gh issue view <issue>`
-5. Read `AGENTS.md`, `docs/plan/README.md` and the relevant parts of the current plan it names (decisions, assumptions, the package row). Decisions and assumptions in `docs/plan/phase5.md` stay valid unless the current plan overrides them.
+5. Read `AGENTS.md` and the relevant decisions (F…) and assumptions (A…) in `docs/plan/phase5.md` and `docs/plan/phase6.md`. They stay valid unless the issue explicitly changes them.
 6. If the PR changes files under `frontend/`, also read `frontend/LanPlanner/AGENTS.md` and `docs/design.md`.
 7. To see a changed file in full: `git fetch origin <headRefName>` and `git show origin/<headRefName>:<path>`.
 
 ## Check
 
 - Does the PR meet the goals, test cases and "Fertig, wenn" of the issue? List each missing item.
-- Does the code contradict an assumption or decision from the issue or the plan?
+- Does the code contradict an assumption or decision from the issue or from `docs/plan/`?
 - Changelog: if the issue has a "Changelog" section with items, `frontend/LanPlanner/src/app/features/home/changelog.ts` contains them with the expected merge date, newest entry first, same-day items appended to the existing entry. A visible UI change without an entry is a MUST finding.
 - Does every test test what its name says? Would it turn red if the line its name describes were removed? Name the line.
 - Handler check order (rights → state → inputs → input vs. state → domain logic → Create/Remove → SaveChanges), error convention (type, central `<Aggregate>Errors`, code format), `SaveChanges` exactly once at the end, `CancellationToken` passed on.

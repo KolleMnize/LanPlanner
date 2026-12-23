@@ -1,31 +1,43 @@
 ---
 name: weiter
-description: Pick the next work package for an admin from the current plan (see docs/plan/README.md), ask clarifying and comprehension questions, propose the mode ("Selbst" or "Agent") and create the issue after the admin's answers. Use when an admin types /weiter.
+description: Pick the next issue for an admin (open bugs first, then by milestone), ask clarifying and comprehension questions, propose the mode ("Selbst" or "Agent") and complete the issue after the admin's approval. Use when an admin types /weiter.
 disable-model-invocation: true
 ---
 
-# /weiter – next package for an admin
+# /weiter – next issue for an admin
 
 Talk to the user in German (informal, du). Explain new concepts briefly before using them. Make no domain decisions: mark assumptions and let the admin confirm them.
 
+The admin creates the issues, sets the label `bug` and assigns features to milestones. Never assign or change a milestone yourself; you may suggest it.
+
 ## 1. Read the current state
 
-- Read `docs/plan/README.md` to find the current plan, then read the current plan (decisions, assumptions, order of packages) and `AGENTS.md`. Decisions and assumptions in `docs/plan/phase5.md` stay valid unless the current plan overrides them.
-- If the current plan file does not exist yet, say so and stop: the plan for that phase has to be written first.
-- Run `gh issue list --state open`, `gh pr list --state open` and `gh pr list --state merged --limit 30`.
-- A package is done when its PR is merged (match by branch name from the plan or by `Closes #…`). `/review` normally sets the marker in the PR itself. If a merged package is still not marked in the plan, propose marking it `**Erledigt <date> (#<pr>).**` in the current plan. Only edit the plan after the admin agrees, and only that marker.
+- Read `AGENTS.md` and `docs/plan/README.md`. Decisions (F…) and assumptions (A…) in `docs/plan/phase5.md` and `docs/plan/phase6.md` stay valid unless an issue explicitly changes them. Read the ones that concern the chosen issue.
+- Open issues: `gh issue list --state open --limit 200 --json number,title,labels,milestone`
+- Open milestones: `gh api "repos/{owner}/{repo}/milestones?state=open&per_page=100" --jq '.[] | [.number, .title, .due_on, .open_issues, .created_at] | @tsv'`
+- Open PRs: `gh pr list --state open --json number,title,headRefName,body,labels`
 
-## 2. Choose the next package
+## 2. Choose the next issue
 
-- Take the first package in plan order whose dependencies ("Hängt ab von") are all done and that has no open issue or PR yet.
-- If the package needs a migration and another PR with label `migration` is open, skip it and say why.
-- Tell the admin which package you picked and why, in two or three sentences.
+Leave out issues that already have an open PR (`Closes #…` in the body) and issues with label `contributor`. Then take the first match:
+
+1. **Bugs:** open issues with label `bug`, lowest number first, with or without a milestone.
+2. **Milestones:** the open milestone with the earliest due date; milestones without a due date come after those with one, oldest first. Skip milestones without open issues. Inside the milestone take the lowest issue number. If none of its issues can be started, say so and go to the next milestone.
+
+For every candidate, read the issue (`gh issue view <nr>`) and skip it, saying why, if:
+- a prerequisite named in it ("Voraussetzung") is not done yet, or
+- it needs a migration and another PR with label `migration` is open.
+
+Issues with neither `bug` nor a milestone are never picked. List them briefly (number and title) so that the admin can assign them. If nothing can be picked, say so and stop.
+
+Tell the admin which issue you picked and why, in two or three sentences, and name the issues you left out.
 
 ## 3. Ask the admin 2–4 questions
 
-- Open decisions of the package: things the plan or `AGENTS.md` do not settle.
+- Open decisions of the issue: things the issue, the valid decisions or `AGENTS.md` do not settle.
+- For a bug: steps to reproduce, expected and actual behavior, if the issue does not say.
 - Comprehension of the concept behind it (e.g. "Was passiert mit den Events, wenn `SaveChanges` scheitert?").
-- Ask, then **stop and wait**. Do not create an issue before the admin has answered.
+- Ask, then **stop and wait**. Do not change the issue before the admin has answered.
 
 ## 4. Propose the mode
 
@@ -35,12 +47,13 @@ Rule:
 
 Give your proposal with one sentence of reasoning. The admin decides.
 
-## 5. Create the issue
+## 5. Complete the issue
 
-- Write the issue in German following `.github/ISSUE_TEMPLATE/arbeitspaket.md`. Fill in every section; write "–" where a section does not apply.
-- Include the admin's answers as decisions and anything still open as "Annahmen".
-- Show the admin the title and labels, then run:
-  `gh issue create --title "P5-S<nr>: <title>" --body-file <file> --label <selbst|agent> [--label migration]`
+- Do not create a new issue. Extend the existing one in German following `.github/ISSUE_TEMPLATE/arbeitspaket.md`. Fill in every section; write "–" where a section does not apply.
+- Keep the admin's original text unchanged at the top under the heading "Ursprüngliche Beschreibung". Skip this if the issue already follows the template; then only add what is missing.
+- Include the admin's answers as decisions and anything still open as "Annahmen". Keep title and milestone.
+- Show the admin the complete draft and the labels. Only after their approval run:
+  `gh issue edit <nr> --body-file <file> --add-label <selbst|agent> [--add-label migration]`
 
 ## 6. Next step
 

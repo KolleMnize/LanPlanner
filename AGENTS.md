@@ -23,7 +23,7 @@ backend/
     LanPlanner.Application.Tests/   Fakes/, TestData/, FeaturesTests/…
     LanPlanner.Infrastructure.Tests/
 frontend/LanPlanner/            Angular app
-docs/                           German docs, current plan: see docs/plan/README.md
+docs/                           German docs, decisions of the finished phases: docs/plan/
 ```
 
 Commands (backend from the repo root):
@@ -57,7 +57,7 @@ Setup, ports and tokens: `docs/umgebung-einrichten.md`. Debugging and manual tes
 - Interfaces for persistence and events live in `Domain/SharedKernel` (`IBaseRepository`, `IUnitOfWork`, `IDomainEventDispatcher`, `IDomainEventHandler<T>`). `ICurrentUser` and `IActorProvider` live in Application. Implementations live outside the layer that owns the interface.
 - State-based persistence, no event sourcing. Aggregates collect events via `Raise`.
 - `EfUnitOfWork.SaveChanges` collects events of tracked aggregates, saves, clears the events, then dispatches them sequentially via `DomainEventDispatcher`. All handlers per event (`GetServices`). An exception in an event handler is logged; the remaining handlers still run and the command still reports success.
-- Plan and decisions: the current plan (see `docs/plan/README.md`) is the source of truth. Decisions and assumptions in `docs/plan/phase5.md` (sections "Entscheidungen" and "Annahmen") stay valid unless the current plan overrides them. Do not contradict them; if you must, stop and ask.
+- Issues and decisions: the issue is the source of truth for its package; order and milestones: see `docs/plan/README.md`. Decisions and assumptions in `docs/plan/phase5.md` and `docs/plan/phase6.md` (sections "Entscheidungen" and "Annahmen") stay valid unless an issue explicitly changes them. Do not contradict them; if you must, stop and ask.
 
 ## 3. Naming
 
