@@ -3,7 +3,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { LanPartyDto } from '../../api/models';
-import { CONCURRENTLY_MODIFIED_TEXT, ErrorService } from '../../core/errors/error.service';
+import {
+  CONCURRENTLY_MODIFIED_TEXT,
+  ErrorService,
+  FALLBACK_ERROR_TEXT,
+} from '../../core/errors/error.service';
 import { FakeLiveService } from '../../core/live/fake-live.service';
 import { Problem } from '../../core/errors/problem-details';
 import { LiveService } from '../../core/live/live.service';
@@ -510,5 +514,116 @@ describe('LanPartyDetailsStore', () => {
     expect(problem?.status).toBe(500);
     expect(errors.messages().map((m) => m.text)).toEqual(['Kaputt.']);
     http.expectNone(lanPartyUrl('lp1'));
+  });
+
+  const moderationActions = [
+    {
+      name: 'appointModerator',
+      method: 'PUT',
+      url: '/api/lan-parties/lp1/moderators/user-2',
+      run: () => store.appointModerator('user-2'),
+    },
+    {
+      name: 'dismissModerator',
+      method: 'DELETE',
+      url: '/api/lan-parties/lp1/moderators/user-2',
+      run: () => store.dismissModerator('user-2'),
+    },
+    {
+      name: 'endLanParty',
+      method: 'POST',
+      url: '/api/lan-parties/lp1/end',
+      run: () => store.endLanParty(),
+    },
+  ];
+
+  describe.each(moderationActions)('$name', ({ name, method, url, run }) => {
+    /** Startet die Aktion, lässt sie mit `code` scheitern und prüft Toast und Neuladen. */
+    async function expectFailure(code: string | null, status: number, text: string): Promise<void> {
+      await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+      const done = run();
+      http
+        .expectOne({ method, url })
+        .flush(code === null ? null : { title: code, detail: 'Backend text.' }, {
+          status,
+          statusText: 'Error',
+        });
+
+      expect(await done).toBe(false);
+      expect(errors.messages().map((m) => m.text)).toEqual([text]);
+      expectReload('lp1');
+    }
+
+    it(`${name}_Ok_CallsEndpointWithoutReload`, async () => {
+      await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+
+      const done = run();
+      http.expectOne({ method, url }).flush(null, { status: 204, statusText: 'No Content' });
+
+      expect(await done).toBe(true);
+      expect(errors.messages()).toEqual([]);
+      http.expectNone(lanPartyUrl('lp1'));
+    });
+
+    it(`${name}_ConcurrentlyModified_ShowsDefaultTextAndLoadsAgain`, async () => {
+      await expectFailure('LanParty.ConcurrentlyModified', 409, CONCURRENTLY_MODIFIED_TEXT);
+    });
+
+    it(`${name}_ServerError_ShowsDefaultTextAndLoadsAgain`, async () => {
+      await expectFailure(null, 500, FALLBACK_ERROR_TEXT);
+    });
+
+    it(`${name}_BeforeLoad_Throws`, async () => {
+      await expect(run()).rejects.toThrow(`${name} vor load aufgerufen.`);
+    });
+
+    const texts: [string, number, string][] =
+      name === 'endLanParty'
+        ? [
+            ['LanParty.VotingNotClosed', 409, 'Die Abstimmung ist noch offen. Schließ sie zuerst.'],
+            ['LanParty.Ended', 409, 'Die Veranstaltung ist schon beendet.'],
+            ['LanParty.NotAModerator', 403, 'Nur Moderatoren können die Veranstaltung beenden.'],
+          ]
+        : [
+            [
+              'LanParty.Ended',
+              409,
+              'Die Veranstaltung ist beendet. Moderatoren lassen sich nicht mehr ändern.',
+            ],
+            [
+              'LanParty.NotAModerator',
+              403,
+              'Nur Moderatoren können Moderatoren ernennen oder entlassen.',
+            ],
+            ['LanParty.TargetNotParticipant', 400, 'Diese Person nimmt nicht mehr teil.'],
+            ['LanParty.TargetAlreadyModerator', 409, 'Diese Person ist schon Moderator.'],
+            ['LanParty.TargetNotModerator', 400, 'Diese Person ist kein Moderator mehr.'],
+            ['LanParty.LastModerator', 409, 'Der letzte Moderator kann nicht entlassen werden.'],
+          ];
+
+    it.each(texts)(`${name}_%s_ShowsOwnTextAndLoadsAgain`, async (code, status, text) => {
+      await expectFailure(code, status, text);
+    });
+  });
+
+  it.each([
+    { result: 'Ok', status: 204 },
+    { result: 'Failed', status: 500 },
+  ])('moderatorBusyId_DuringCall_IsUserId ($result)', async ({ status }) => {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+    expect(store.moderatorBusyId()).toBeNull();
+
+    const done = store.appointModerator('user-2');
+    expect(store.moderatorBusyId()).toBe('user-2');
+    http
+      .expectOne('/api/lan-parties/lp1/moderators/user-2')
+      .flush(null, { status, statusText: 'Status' });
+    await done;
+
+    expect(store.moderatorBusyId()).toBeNull();
+    if (status === 500) {
+      expectReload('lp1');
+    }
   });
 });
