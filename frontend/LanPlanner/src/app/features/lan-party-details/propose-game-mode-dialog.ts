@@ -5,6 +5,7 @@ import { getGame, getGameCatalog } from '../../api/functions';
 import { GameCatalogItemDto, GameModeDto } from '../../api/models';
 import { ErrorService } from '../../core/errors/error.service';
 import { readProblem } from '../../core/errors/problem-details';
+import { KeepFocus } from '../../core/focus/keep-focus';
 import { LanPartyDetailsStore } from './lan-party-details.store';
 import { LanPartyProposalsStore } from './lan-party-proposals.store';
 
@@ -23,10 +24,18 @@ function byName<T extends { name: string }>(items: readonly T[]): T[] {
  */
 @Component({
   selector: 'app-propose-game-mode-dialog',
+  hostDirectives: [KeepFocus],
   template: `
     <form (submit)="send($event)" novalidate>
       <div class="modal-header">
-        <h2 class="modal-title h5" id="propose-game-mode-dialog-title">Spielmodus vorschlagen</h2>
+        <h2
+          class="modal-title h5"
+          id="propose-game-mode-dialog-title"
+          tabindex="-1"
+          data-focus-fallback
+        >
+          Spielmodus vorschlagen
+        </h2>
         <button
           type="button"
           class="btn-close"
@@ -45,67 +54,87 @@ function byName<T extends { name: string }>(items: readonly T[]): T[] {
             </div>
           }
           @case ('failed') {
-            <p class="text-danger mb-0" data-testid="games-failed">
-              Der Katalog konnte nicht geladen werden.
-            </p>
+            <div class="alert alert-danger mb-0" role="alert" data-testid="games-failed">
+              <p>Der Katalog konnte nicht geladen werden.</p>
+              <button
+                type="button"
+                class="btn btn-outline-light"
+                data-focus-key="retry-games"
+                (click)="loadGames()"
+              >
+                Erneut versuchen
+              </button>
+            </div>
           }
           @case ('ready') {
-            <div class="mb-3">
-              <label for="propose-game" class="form-label">Spiel</label>
-              <select
-                #gameSelect
-                id="propose-game"
-                class="form-select"
-                [disabled]="sending()"
-                (change)="selectGame(gameSelect.value)"
-              >
-                <option value="" [selected]="selectedGameId() === null">Spiel wählen …</option>
-                @for (game of gameItems(); track game.id) {
-                  <option [value]="game.id" [selected]="game.id === selectedGameId()">
-                    {{ game.name }}
-                  </option>
-                }
-              </select>
-            </div>
-            @if (selectedGameId() !== null) {
-              @switch (modes().kind) {
-                @case ('loading') {
-                  <div class="d-flex justify-content-center py-3">
-                    <div class="spinner-border spinner-border-sm" role="status">
-                      <span class="visually-hidden">Lädt …</span>
+            @if (gameItems().length === 0) {
+              <p class="mb-0" data-testid="games-empty">Noch keine Spiele.</p>
+            } @else {
+              <div class="mb-3">
+                <label for="propose-game" class="form-label">Spiel</label>
+                <select
+                  #gameSelect
+                  id="propose-game"
+                  class="form-select"
+                  [disabled]="sending()"
+                  (change)="selectGame(gameSelect.value)"
+                >
+                  <option value="" [selected]="selectedGameId() === null">Spiel wählen …</option>
+                  @for (game of gameItems(); track game.id) {
+                    <option [value]="game.id" [selected]="game.id === selectedGameId()">
+                      {{ game.name }}
+                    </option>
+                  }
+                </select>
+              </div>
+              @if (selectedGameId() !== null) {
+                @switch (modes().kind) {
+                  @case ('loading') {
+                    <div class="d-flex justify-content-center py-3">
+                      <div class="spinner-border spinner-border-sm" role="status">
+                        <span class="visually-hidden">Lädt …</span>
+                      </div>
                     </div>
-                  </div>
-                }
-                @case ('failed') {
-                  <p class="text-danger mb-0" data-testid="modes-failed">
-                    Die Modi konnten nicht geladen werden.
-                  </p>
-                }
-                @case ('ready') {
-                  <div>
-                    <label for="propose-mode" class="form-label">Modus</label>
-                    <select
-                      #modeSelect
-                      id="propose-mode"
-                      class="form-select"
-                      [disabled]="sending()"
-                      (change)="selectMode(modeSelect.value)"
-                    >
-                      <option value="" [selected]="selectedModeId() === null">
-                        Modus wählen …
-                      </option>
-                      @for (mode of modeItems(); track mode.id) {
-                        @let proposed = isProposed(mode.id);
-                        <option
-                          [value]="mode.id"
-                          [disabled]="proposed"
-                          [selected]="mode.id === selectedModeId()"
-                        >
-                          {{ mode.name }}{{ proposed ? ' (schon vorgeschlagen)' : '' }}
+                  }
+                  @case ('failed') {
+                    <div class="alert alert-danger mb-0" role="alert" data-testid="modes-failed">
+                      <p>Die Modi konnten nicht geladen werden.</p>
+                      <button
+                        type="button"
+                        class="btn btn-outline-light"
+                        data-focus-key="retry-modes"
+                        (click)="retryModes()"
+                      >
+                        Erneut versuchen
+                      </button>
+                    </div>
+                  }
+                  @case ('ready') {
+                    <div>
+                      <label for="propose-mode" class="form-label">Modus</label>
+                      <select
+                        #modeSelect
+                        id="propose-mode"
+                        class="form-select"
+                        [disabled]="sending()"
+                        (change)="selectMode(modeSelect.value)"
+                      >
+                        <option value="" [selected]="selectedModeId() === null">
+                          Modus wählen …
                         </option>
-                      }
-                    </select>
-                  </div>
+                        @for (mode of modeItems(); track mode.id) {
+                          @let proposed = isProposed(mode.id);
+                          <option
+                            [value]="mode.id"
+                            [disabled]="proposed"
+                            [selected]="mode.id === selectedModeId()"
+                          >
+                            {{ mode.name }}{{ proposed ? ' (schon vorgeschlagen)' : '' }}
+                          </option>
+                        }
+                      </select>
+                    </div>
+                  }
                 }
               }
             }
@@ -121,7 +150,14 @@ function byName<T extends { name: string }>(items: readonly T[]): T[] {
         >
           Abbrechen
         </button>
-        <button type="submit" class="btn btn-primary" [disabled]="!canSend()">Vorschlagen</button>
+        <button
+          type="submit"
+          data-focus-key="submit"
+          class="btn btn-primary"
+          [disabled]="!canSend()"
+        >
+          Vorschlagen
+        </button>
       </div>
     </form>
   `,
@@ -212,7 +248,16 @@ export class ProposeGameModeDialog {
     }
   }
 
-  private async loadGames(): Promise<void> {
+  /** Lädt die Modi des gewählten Spiels nach einem Fehler noch einmal. */
+  protected retryModes(): void {
+    const gameId = this.selectedGameId();
+    if (gameId !== null) {
+      void this.loadModes(gameId);
+    }
+  }
+
+  protected async loadGames(): Promise<void> {
+    this.games.set({ kind: 'loading' });
     try {
       const result = await this.api.invoke(getGameCatalog);
       this.games.set({ kind: 'ready', items: byName(result.games) });

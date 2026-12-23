@@ -239,6 +239,17 @@ describe('LanPartyDetails', () => {
     expect(compiled.querySelector('a')?.getAttribute('href')).toBe('/veranstaltungen');
   });
 
+  it.each([
+    { status: 404, title: 'LanParty.NotFound' },
+    { status: 403, title: 'LanParty.NotAParticipant' },
+  ])('leaveButton_NotFoundOrForbidden_IsHidden ($status)', async ({ status, title }) => {
+    await open('lp1');
+    const compiled = await answer('lp1', { title }, status, 'Error');
+
+    const texts = Array.from(compiled.querySelectorAll('button'), (b) => b.textContent?.trim());
+    expect(texts).not.toContain('Verlassen');
+  });
+
   it('load_Failed_RetryButtonLoadsAgain', async () => {
     await open('lp1');
     const compiled = await answer('lp1', { title: 'LanParty.Unexpected' }, 500, 'Error');
