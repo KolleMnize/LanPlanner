@@ -138,7 +138,7 @@ describe('AddGameModeForm', () => {
     expect(maxPlayersInput().value).toBe('1');
   });
 
-  it('reset_Always_FocusesName', async () => {
+  it('reset_FocusLost_FocusesName', async () => {
     const element = fixture.nativeElement as HTMLElement;
     document.body.appendChild(element);
 
@@ -147,5 +147,29 @@ describe('AddGameModeForm', () => {
 
     expect(document.activeElement).toBe(nameInput());
     element.remove();
+  });
+
+  it('reset_FocusInForm_FocusesName', async () => {
+    document.body.appendChild(element);
+    maxPlayersInput().focus();
+
+    fixture.componentInstance.reset();
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(nameInput());
+    element.remove();
+  });
+
+  it('reset_FocusElsewhere_KeepsFocus', async () => {
+    const other = document.createElement('button');
+    document.body.append(element, other);
+    other.focus();
+
+    fixture.componentInstance.reset();
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(other);
+    element.remove();
+    other.remove();
   });
 });
