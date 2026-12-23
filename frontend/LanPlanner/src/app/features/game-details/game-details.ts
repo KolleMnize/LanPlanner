@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { map } from 'rxjs';
 import { GameDto, GameModeDto } from '../../api/models';
@@ -22,6 +22,12 @@ import {
   MAX_PLAYERS_TARGET,
   MaxPlayersTarget,
 } from './change-max-players-dialog';
+import {
+  ConfirmRemovalDialog,
+  REMOVAL_TARGET,
+  REMOVAL_TITLE_ID,
+  RemovalTarget,
+} from './confirm-removal-dialog';
 import { GameDetailsView, myStarsOf } from './game-details-view';
 import { GameDetailsStore } from './game-details.store';
 import { RENAME_TARGET, RENAME_TITLE_ID, RenameDialog, RenameTarget } from './rename-dialog';
@@ -68,6 +74,9 @@ import { RENAME_TARGET, RENAME_TITLE_ID, RenameDialog, RenameTarget } from './re
             (renameGame)="openRenameGame(game)"
             (renameMode)="openRenameMode($event)"
             (changeMaxPlayers)="openChangeMaxPlayers($event)"
+            [isAdmin]="isAdmin()"
+            (deleteGame)="openDeleteGame(game)"
+            (removeMode)="openRemoveMode($event)"
           >
             <app-add-game-mode-form
               [fieldError]="modeFieldError()"
@@ -84,6 +93,7 @@ export class GameDetails {
   private readonly store = inject(GameDetailsStore);
   private readonly modal = inject(NgbModal);
   private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
   private readonly currentUser = inject(CurrentUserService);
   private readonly gameId = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((params) => params.get('id') ?? '')),
@@ -100,6 +110,8 @@ export class GameDetails {
   protected readonly modeFieldError = signal<FieldError | null>(null);
   /** Eigene Id aus `/me`. Die Shell zeigt Features nur bei `ready`, `null` kommt hier nicht vor. */
   protected readonly myUserId = computed(() => this.currentUser.user()?.id ?? null);
+  /** Ob der Gamer Admin ist (`/me`). Blendet nur Knöpfe ein, das Backend prüft selbst (A20). */
+  protected readonly isAdmin = computed(() => this.currentUser.user()?.isAdmin ?? false);
 
   constructor() {
     // Lädt beim Öffnen und bei jedem Wechsel der Id (`katalog/a` → `katalog/b`).
@@ -164,6 +176,32 @@ export class GameDetails {
       ariaLabelledBy: CHANGE_MAX_PLAYERS_TITLE_ID,
       beforeDismiss: () => !(ref.componentInstance as ChangeMaxPlayersDialog).sending(),
     });
+  }
+
+  /** Öffnet „Spiel löschen“. Nach Erfolg geht es zum Katalog, das Spiel gibt es dann nicht mehr. */
+  protected openDeleteGame(game: GameDto): void {
+    this.openRemoval({ kind: 'game', name: game.name }).result.then(
+      () => void this.router.navigate(['/katalog']),
+      () => undefined,
+    );
+  }
+
+  /** Öffnet „Modus entfernen“. Die Tabelle aktualisiert sich über `CatalogChanged` (F27). */
+  protected openRemoveMode(mode: GameModeDto): void {
+    this.openRemoval({ kind: 'mode', gameModeId: mode.id, name: mode.name });
+  }
+
+  /** Öffnet die Bestätigung. Injector und Sperre beim Senden wie bei {@link openRename}. */
+  private openRemoval(target: RemovalTarget): NgbModalRef {
+    const ref: NgbModalRef = this.modal.open(ConfirmRemovalDialog, {
+      injector: Injector.create({
+        parent: this.injector,
+        providers: [{ provide: REMOVAL_TARGET, useValue: target }],
+      }),
+      ariaLabelledBy: REMOVAL_TITLE_ID,
+      beforeDismiss: () => !(ref.componentInstance as ConfirmRemovalDialog).sending(),
+    });
+    return ref;
   }
 
   /**

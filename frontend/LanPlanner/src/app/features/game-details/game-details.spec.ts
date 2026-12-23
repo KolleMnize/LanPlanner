@@ -1,8 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NgbConfig, NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { GameDto, UserDto } from '../../api/models';
@@ -24,20 +24,29 @@ function game(id: string, name: string): GameDto {
   };
 }
 
+/** Platzhalter für das Ziel nach dem Löschen. */
+@Component({ template: 'Katalogseite' })
+class CatalogStub {}
+
 describe('GameDetails', () => {
   let http: HttpTestingController;
   let live: FakeLiveService;
   let harness: RouterTestingHarness;
+  const user = signal<UserDto>(me);
 
   beforeEach(async () => {
     live = new FakeLiveService();
+    user.set(me);
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([{ path: 'katalog/:id', component: GameDetails }]),
+        provideRouter([
+          { path: 'katalog', component: CatalogStub },
+          { path: 'katalog/:id', component: GameDetails },
+        ]),
         { provide: LiveService, useValue: live },
-        { provide: CurrentUserService, useValue: { user: signal(me) } },
+        { provide: CurrentUserService, useValue: { user } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -390,6 +399,98 @@ describe('GameDetails', () => {
       http.expectOne({ method: 'PUT', url }).flush(null, { status: 204, statusText: 'No Content' });
       await settle();
       expect(modal.hasOpenModals()).toBe(false);
+    });
+
+    describe('as admin', () => {
+      const gameUrl = '/api/games/g1';
+      const modeUrl = '/api/games/g1/modes/mode-team';
+
+      beforeEach(() => {
+        user.set({ ...me, isAdmin: true });
+        harness.detectChanges();
+      });
+
+      async function confirm(dialog: HTMLElement): Promise<void> {
+        dialog.querySelector<HTMLButtonElement>('.btn-danger')!.click();
+        await settle();
+      }
+
+      async function answerDelete(url: string, status = 204, body: object | null = null) {
+        http
+          .expectOne({ method: 'DELETE', url })
+          .flush(body, { status, statusText: status === 204 ? 'No Content' : 'Fehler' });
+        await settle();
+      }
+
+      it('render_UserLosesAdmin_HidesButtons', () => {
+        expect(compiled.querySelector('[data-testid="delete-game"]')).not.toBeNull();
+
+        user.set(me);
+        harness.detectChanges();
+
+        expect(compiled.querySelector('[data-testid="delete-game"]')).toBeNull();
+        expect(compiled.querySelector('[data-testid="remove-mode"]')).toBeNull();
+      });
+
+      it('removeMode_Confirm_DeletesClickedModeAndStaysOnPage', async () => {
+        const dialog = await open('remove-mode');
+        expect(dialog.textContent).toContain('„Team“');
+
+        await confirm(dialog);
+        await answerDelete(modeUrl);
+
+        expect(TestBed.inject(NgbModal).hasOpenModals()).toBe(false);
+        expect(TestBed.inject(Router).url).toBe('/katalog/g1');
+      });
+
+      it('deleteGame_Success_NavigatesToCatalog', async () => {
+        const dialog = await open('delete-game');
+        expect(dialog.textContent).toContain('„Catan“');
+
+        await confirm(dialog);
+        await answerDelete(gameUrl);
+
+        expect(TestBed.inject(NgbModal).hasOpenModals()).toBe(false);
+        expect(TestBed.inject(Router).url).toBe('/katalog');
+      });
+
+      it('deleteGame_Fails_StaysOnPage', async () => {
+        await confirm(await open('delete-game'));
+        await answerDelete(gameUrl, 500, { title: 'Game.Unexpected', detail: 'Kaputt.' });
+        await answer('g1', { game: catan() });
+
+        expect(TestBed.inject(NgbModal).hasOpenModals()).toBe(false);
+        expect(TestBed.inject(Router).url).toBe('/katalog/g1');
+      });
+
+      it('deleteGame_CatalogChangedBeforeResponse_DoesNotShowNotFound', async () => {
+        await confirm(await open('delete-game'));
+
+        live.emitCatalogChanged('g1');
+        await settle();
+
+        // Kein Neuladen, also auch kein 404: Die Seite zeigt weiter das Spiel.
+        http.expectNone({ method: 'GET', url: gameUrl });
+        expect(compiled.querySelector('[data-testid="not-found"]')).toBeNull();
+        expect(compiled.querySelector('h1')?.textContent).toContain('Catan');
+        await answerDelete(gameUrl);
+      });
+
+      it.each([
+        { testId: 'delete-game', url: gameUrl },
+        { testId: 'remove-mode', url: modeUrl },
+      ])('dismiss_WhileSending_KeepsDialogOpen ($testId)', async ({ testId, url }) => {
+        const modal = TestBed.inject(NgbModal);
+        await confirm(await open(testId));
+
+        // Esc und Klick auf den Hintergrund laufen über denselben Weg (`beforeDismiss`).
+        modal.dismissAll();
+        await settle();
+        expect(modal.hasOpenModals()).toBe(true);
+
+        await answerDelete(url);
+        expect(modal.hasOpenModals()).toBe(false);
+      });
     });
   });
 });

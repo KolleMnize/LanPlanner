@@ -81,6 +81,17 @@ export function starsValueText(current: number, max: number): string {
                         >: Modus {{ mode.name }}</span
                       >
                     </button>
+                    <!-- Der Standardmodus lässt sich nicht entfernen (Game.DefaultModeCannotBeRemoved). -->
+                    @if (isAdmin() && !mode.isDefault) {
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-danger"
+                        data-testid="remove-mode"
+                        (click)="removeMode.emit(mode)"
+                      >
+                        Entfernen<span class="visually-hidden">: Modus {{ mode.name }}</span>
+                      </button>
+                    }
                   </div>
                 </td>
               </tr>
@@ -131,7 +142,7 @@ export function starsValueText(current: number, max: number): string {
       </dl>
     </section>
 
-    <section aria-labelledby="owners-heading">
+    <section class="mb-4" aria-labelledby="owners-heading">
       <h2 id="owners-heading" class="h5">Besitzer</h2>
       <dl class="row mb-0">
         <dt class="col-sm-4">Anzahl</dt>
@@ -161,6 +172,20 @@ export function starsValueText(current: number, max: number): string {
         </dd>
       </dl>
     </section>
+
+    @if (isAdmin()) {
+      <section aria-labelledby="admin-heading">
+        <h2 id="admin-heading" class="h5">Verwaltung</h2>
+        <button
+          type="button"
+          class="btn btn-outline-danger"
+          data-testid="delete-game"
+          (click)="deleteGame.emit()"
+        >
+          Spiel löschen
+        </button>
+      </section>
+    }
   `,
 })
 export class GameDetailsView {
@@ -185,6 +210,13 @@ export class GameDetailsView {
   readonly renameMode = output<GameModeDto>();
   /** Gamer will die Spieleranzahl dieses Modus ändern. */
   readonly changeMaxPlayers = output<GameModeDto>();
+
+  /** Zeigt „Spiel löschen“ und „Entfernen“ bei den Modi (A20). Das Backend prüft weiter selbst. */
+  readonly isAdmin = input(false);
+  /** Admin will das Spiel löschen. */
+  readonly deleteGame = output<void>();
+  /** Admin will diesen Modus entfernen. Kommt nie für den Standardmodus. */
+  readonly removeMode = output<GameModeDto>();
 
   protected readonly formatStars = formatStars;
   protected readonly starsValueText = starsValueText;
