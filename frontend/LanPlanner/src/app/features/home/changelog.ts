@@ -13,6 +13,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-12-23',
     items: [
       'Spieldetails: Du kannst Spiele und Spielmodi umbenennen und die Spieleranzahl eines Modus ändern.',
+      'Spieldetails: Admins können Spiele löschen und Spielmodi entfernen.',
     ],
   },
   {
