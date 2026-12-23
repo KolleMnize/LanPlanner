@@ -46,10 +46,10 @@ podman compose up -d migrate   # compose.override.yaml is loaded automatically
 # frontend: run inside frontend/LanPlanner/
 yarn install && yarn build && yarn test   # Vitest, single run, no browser
 yarn generate:api                         # API client from backend/src/LanPlanner.Api/openapi.json
-yarn lint && yarn format:check           # local only, not yet in CI
+yarn lint && yarn format:check
 ```
 
-Setup, ports and tokens: `docs/umgebung-einrichten.md`. Debugging and manual tests: `docs/debuggen-und-manuelle-tests.md`. CI (`.github/workflows/ci.yml`) runs the same build and test commands on every PR.
+Setup, ports and tokens: `docs/umgebung-einrichten.md`. Debugging and manual tests: `docs/debuggen-und-manuelle-tests.md`. CI (`.github/workflows/ci.yml`) runs the same build, test, lint and format commands on every PR. It also regenerates `openapi.json` and `src/app/api/` and fails if they differ from the commit.
 
 ## 2. Architecture
 

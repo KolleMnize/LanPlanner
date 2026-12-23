@@ -100,7 +100,7 @@ Im Ordner `frontend/LanPlanner/`:
 1. **Pakete holen:** `yarn install`
 2. **Bauen:** `yarn build`
 3. **Tests:** `yarn test`
-4. **Lint und Format (nur lokal, noch nicht in der CI):** `yarn lint` und `yarn format:check`. `yarn format` formatiert alle Dateien.
+4. **Lint und Format (laufen auch in der CI):** `yarn lint` und `yarn format:check`. `yarn format` formatiert alle Dateien.
 
 Die Tests laufen mit Vitest in Node (jsdom simuliert den Browser), ein Chrome ist nicht nötig. `yarn test` läuft einmal durch, genauso wie in der CI (`.github/workflows/ci.yml`). Was lokal grün ist, sollte im PR auch grün sein. Zum Weiterlaufen bei jeder Änderung: `yarn ng test`.
 

@@ -1,6 +1,6 @@
 # Claude Code lokal einrichten (Linux)
 
-Stand: 2026-12-06 · Für Admins und Contributors
+Stand: 2026-12-23 · Für Admins und Contributors
 
 ## 1. Claude Code installieren
 
@@ -59,7 +59,9 @@ Würde ich vorerst **nicht** einrichten:
 
 Wenn ihr es später wollt: Admin-Rechte am Repo nötig, Ablauf über `/install-github-app`, Token über `claude setup-token`.
 
-## 4. Caveman-Skill
+## 4. Plugins und MCP-Server
+
+### Caveman
 
 Caveman lässt Claude extrem knapp antworten („Fehler da. Fix: Zeile 12.") und spart so Tokens. Installation als Plugin:
 
@@ -81,6 +83,36 @@ Test: `/caveman` eingeben, die Antwort sollte in kurzen Fragmenten kommen.
 
 - Caveman ist ein Community-Plugin, nicht von Anthropic. Es bringt Hooks mit, also Code, der bei bestimmten Ereignissen automatisch läuft. Vor der Installation kurz das Repo `github.com/JuliusBrussee/caveman` ansehen.
 - Laut Anleitung aktiviert es sich in Claude Code **automatisch**. Für Lern-Pakete (Modus „Selbst") willst du aber ausführliche Erklärungen. Schalte Caveman für `/weiter` und Lern-Sessions aus und nur für Agent-Umsetzungen ein. Wie das Plugin sich abschalten lässt, steht in seiner Hilfe (`/caveman-help`). Wenn das nicht sauber geht: `/plugin` → Caveman deaktivieren.
+
+### `frontend-design`
+
+Das Plugin von Anthropic hilft Claude beim Gestalten von Oberflächen. Du brauchst es nur, wenn du am Frontend arbeitest. Jeder installiert es selbst:
+
+```bash
+claude plugin install frontend-design@claude-plugins-official
+```
+
+Falls der Marketplace `claude-plugins-official` nicht gefunden wird, vorher hinzufügen:
+
+```bash
+claude plugin marketplace add anthropics/claude-plugins-official
+```
+
+Prüfen: `claude plugin list` zeigt `frontend-design@claude-plugins-official` als „enabled“.
+
+Farben, Schriften und Bausteine stehen in `docs/design.md`. Widerspricht ein Vorschlag des Plugins dieser Datei, gilt `docs/design.md`.
+
+### MCP-Server `angular-cli`
+
+Über MCP (Model Context Protocol) bekommt Claude Code zusätzliche Werkzeuge von einem anderen Programm. Der Server `angular-cli` gehört zur Angular CLI. Mit ihm durchsucht Claude die Angular-Dokumentation und liest die Regeln für unsere Angular-Version.
+
+Der Server steht in `.mcp.json` im Repo, du musst ihn nicht installieren:
+
+1. Node.js muss installiert sein (siehe `docs/umgebung-einrichten.md`), denn der Server startet über `npx`.
+2. Beim ersten Start im Repo fragt Claude Code, ob du dem Server aus `.mcp.json` vertraust. Bestätige `angular-cli`.
+3. Prüfen: `/mcp` in Claude Code zeigt `angular-cli` als verbunden.
+
+Der Server läuft mit `--read-only` und bietet nur Werkzeuge an, die nichts am Projekt ändern.
 
 ## 5. Persönliche Einstellungen
 
