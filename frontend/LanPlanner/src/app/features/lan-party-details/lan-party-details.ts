@@ -3,8 +3,15 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { map } from 'rxjs';
+import { LanPartyDto } from '../../api/models';
 import { CurrentUserService } from '../../core/current-user/current-user.service';
 import { LiveService } from '../../core/live/live.service';
+import {
+  EDIT_LAN_PARTY_TARGET,
+  EDIT_LAN_PARTY_TITLE_ID,
+  EditLanPartyDialog,
+  EditLanPartyTarget,
+} from './edit-lan-party-dialog';
 import { LanPartyDetailsView } from './lan-party-details-view';
 import { isModerator, LanPartyDetailsStore, VotingDirection } from './lan-party-details.store';
 import { LanPartyProposalList, VoteRequest } from './lan-party-proposal-list';
@@ -58,6 +65,7 @@ import { ProposeGameModeDialog } from './propose-game-mode-dialog';
             [currentUserId]="me"
             [votingSending]="votingSending()"
             (toggleVoting)="toggleVoting($event)"
+            (edit)="openEdit(lanParty)"
           />
           <section class="mt-4" aria-labelledby="proposals-heading">
             <div class="d-flex justify-content-between align-items-center mb-2">
@@ -193,6 +201,27 @@ export class LanPartyDetails {
       },
       () => undefined,
     );
+  }
+
+  /**
+   * Öffnet „Veranstaltung bearbeiten“. Der eigene Injector gibt dem Dialog die Werte beim Öffnen mit,
+   * sein Eltern-Injector den Store der Seite. Während gesendet wird, lässt sich der Dialog nicht per Esc
+   * oder Hintergrund schließen. Die neuen Werte bringt `LanPartyChanged` (A7).
+   */
+  protected openEdit(lanParty: LanPartyDto): void {
+    const target: EditLanPartyTarget = {
+      name: lanParty.name,
+      start: lanParty.start,
+      end: lanParty.end,
+    };
+    const ref: NgbModalRef = this.modal.open(EditLanPartyDialog, {
+      injector: Injector.create({
+        parent: this.injector,
+        providers: [{ provide: EDIT_LAN_PARTY_TARGET, useValue: target }],
+      }),
+      ariaLabelledBy: EDIT_LAN_PARTY_TITLE_ID,
+      beforeDismiss: () => !(ref.componentInstance as EditLanPartyDialog).sending(),
+    });
   }
 
   protected retryProposals(): void {

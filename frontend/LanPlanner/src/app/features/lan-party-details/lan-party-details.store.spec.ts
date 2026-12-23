@@ -3,10 +3,13 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { LanPartyDto } from '../../api/models';
-import { ErrorService } from '../../core/errors/error.service';
+import { CONCURRENTLY_MODIFIED_TEXT, ErrorService } from '../../core/errors/error.service';
 import { FakeLiveService } from '../../core/live/fake-live.service';
+import { Problem } from '../../core/errors/problem-details';
 import { LiveService } from '../../core/live/live.service';
 import {
+  EDIT_ENDED_TEXT,
+  EDIT_NOT_A_MODERATOR_TEXT,
   ENDED_TEXT,
   LAST_MODERATOR_TEXT,
   LanPartyDetailsStore,
@@ -441,5 +444,71 @@ describe('LanPartyDetailsStore', () => {
     await answerVoting(closed, 'lp1', 'close', { title: 'X', detail: 'Kaputt.' }, 500, 'Error');
     expect(store.votingSending()).toBe(false);
     expectReload('lp1');
+  });
+
+  /** Ruft `changeDetails` für die geladene `lp1` auf und beantwortet den PUT. */
+  async function changeDetails(
+    body: object | null,
+    status: number,
+    statusText: string,
+  ): Promise<Problem | null> {
+    await answer(store.load('lp1'), 'lp1', { lanParty: lanParty('lp1', 'Winter-LAN') });
+    const done = store.changeDetails('Neu', '2026-12-27', '2026-12-29');
+    const request = http.expectOne({ method: 'PUT', url: lanPartyUrl('lp1') });
+    expect(request.request.body).toEqual({ name: 'Neu', start: '2026-12-27', end: '2026-12-29' });
+    request.flush(body, { status, statusText });
+    return done;
+  }
+
+  it('changeDetails_Ok_PutsAllValuesWithoutReload', async () => {
+    expect(await changeDetails(null, 204, 'No Content')).toBeNull();
+
+    expect(errors.messages()).toEqual([]);
+    http.expectNone(lanPartyUrl('lp1'));
+  });
+
+  it.each(['LanParty.NameTooLong', 'LanParty.EndBeforeStart'])(
+    'changeDetails_FieldError_ReturnsProblemWithoutToastOrReload (%s)',
+    async (code) => {
+      const problem = await changeDetails({ title: code, detail: 'Geht nicht.' }, 400, 'Bad');
+
+      expect(problem).toEqual({ status: 400, code, message: 'Geht nicht.' });
+      expect(errors.messages()).toEqual([]);
+      http.expectNone(lanPartyUrl('lp1'));
+    },
+  );
+
+  it.each([
+    { code: 'LanParty.Ended', status: 409, text: EDIT_ENDED_TEXT },
+    { code: 'LanParty.NotAModerator', status: 403, text: EDIT_NOT_A_MODERATOR_TEXT },
+    { code: 'LanParty.NotFound', status: 404, text: 'Vom Backend.' },
+  ])('changeDetails_EditingOver_ShowsToastAndLoadsAgain ($code)', async (expected) => {
+    const { code, status, text } = expected;
+    const problem = await changeDetails({ title: code, detail: 'Vom Backend.' }, status, 'Error');
+
+    expect(problem?.code).toBe(code);
+    expect(errors.messages().map((m) => m.text)).toEqual([text]);
+    expectReload('lp1');
+  });
+
+  it('changeDetails_ConcurrentlyModified_ShowsToastAndLoadsAgain', async () => {
+    const code = 'LanParty.ConcurrentlyModified';
+    const problem = await changeDetails({ title: code, detail: 'Geändert.' }, 409, 'Conflict');
+
+    expect(problem?.code).toBe(code);
+    expect(errors.messages().map((m) => m.text)).toEqual([CONCURRENTLY_MODIFIED_TEXT]);
+    expectReload('lp1');
+  });
+
+  it('changeDetails_ServerError_ShowsToastWithoutReload', async () => {
+    const problem = await changeDetails(
+      { title: 'LanParty.Unexpected', detail: 'Kaputt.' },
+      500,
+      'Error',
+    );
+
+    expect(problem?.status).toBe(500);
+    expect(errors.messages().map((m) => m.text)).toEqual(['Kaputt.']);
+    http.expectNone(lanPartyUrl('lp1'));
   });
 });

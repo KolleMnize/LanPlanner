@@ -1,6 +1,7 @@
 import { DestroyRef, inject, Service, signal } from '@angular/core';
 import { Api } from '../../api/api';
 import {
+  changeLanPartyDetails,
   closeLanPartyVoting,
   getLanParty,
   leaveLanParty,
@@ -10,6 +11,7 @@ import { LanPartyDto } from '../../api/models';
 import { ErrorService } from '../../core/errors/error.service';
 import { Problem, readProblem } from '../../core/errors/problem-details';
 import { LiveService } from '../../core/live/live.service';
+import { lanPartyFieldErrorFor } from '../lan-parties/lan-parties.store';
 
 /** Zustand der Detailseite einer Veranstaltung. `participants` in der Reihenfolge des Backends. */
 export type LanPartyDetailsState =
@@ -48,6 +50,24 @@ export const VOTING_ENDED_TEXT =
 
 /** Toast, wenn der Aufrufer kein Moderator ist (`LanParty.NotAModerator`, Annahme 2 in #158). */
 export const NOT_A_MODERATOR_TEXT = 'Nur Moderatoren können die Abstimmung öffnen oder schließen.';
+
+/** Toast, wenn die Veranstaltung beim Bearbeiten schon beendet ist (`LanParty.Ended`, Annahme 5 in #181). */
+export const EDIT_ENDED_TEXT = 'Die Veranstaltung ist beendet. Ändern geht nicht mehr.';
+
+/** Toast, wenn der Aufrufer beim Bearbeiten kein Moderator ist (`LanParty.NotAModerator`, Annahme 5 in #181). */
+export const EDIT_NOT_A_MODERATOR_TEXT = 'Nur Moderatoren können die Veranstaltung bearbeiten.';
+
+/**
+ * `true`, wenn nach diesem Problem kein Bearbeiten mehr möglich ist: Veranstaltung beendet oder weg,
+ * oder der Aufrufer ist kein Moderator mehr (Annahme 4 in #181).
+ */
+export function isEditingOver(problem: Problem): boolean {
+  return (
+    problem.status === 404 ||
+    problem.code === 'LanParty.Ended' ||
+    problem.code === 'LanParty.NotAModerator'
+  );
+}
 
 /**
  * Store der Detailseite einer Veranstaltung (F26). Wird in `providers` der Seite bereitgestellt und lebt so lange wie sie.
@@ -146,6 +166,35 @@ export class LanPartyDetailsStore {
   }
 
   /**
+   * Ändert Name, Start und Ende der geladenen Veranstaltung. Das Backend schreibt immer alle drei Werte.
+   * Bei Erfolg lädt der Store nicht selbst neu, das macht `LanPartyChanged` (A7).
+   * Feldfehler (siehe `lanPartyFieldErrorFor`) erzeugen keinen Toast, alle anderen schon. Ist die Anzeige
+   * nach dem Fehler veraltet, lädt der Store neu.
+   * @param start Erster Tag, `yyyy-MM-dd`.
+   * @param end Letzter Tag, `yyyy-MM-dd`.
+   * @returns `null` bei Erfolg, sonst das Problem.
+   */
+  async changeDetails(name: string, start: string, end: string): Promise<Problem | null> {
+    const lanPartyId = this.lanPartyId;
+    if (lanPartyId === null) {
+      throw new Error('changeDetails vor load aufgerufen.');
+    }
+    try {
+      await this.api.invoke(changeLanPartyDetails, { id: lanPartyId, body: { name, start, end } });
+      return null;
+    } catch (error) {
+      const problem = readProblem(error);
+      if (lanPartyFieldErrorFor(problem) === null) {
+        this.errors.show(withEditText(problem));
+      }
+      if (isEditingOver(problem) || problem.code?.endsWith('ConcurrentlyModified')) {
+        void this.load(lanPartyId);
+      }
+      return problem;
+    }
+  }
+
+  /**
    * Öffnet die Abstimmung der geladenen Veranstaltung. Bei Erfolg lädt der Store nicht selbst neu,
    * das Signal `LanPartyChanged` kommt über den Hub (A7).
    * @returns `true` bei Erfolg. Fehler erscheinen als Toast, danach lädt der Store neu.
@@ -189,6 +238,17 @@ function withLeaveText(problem: Problem): Problem {
   }
   if (problem.code === 'LanParty.Ended') {
     return { ...problem, message: ENDED_TEXT };
+  }
+  return problem;
+}
+
+/** Eigene Texte für die fachlichen Fehler beim Bearbeiten (Annahme 5 in #181). */
+function withEditText(problem: Problem): Problem {
+  if (problem.code === 'LanParty.Ended') {
+    return { ...problem, message: EDIT_ENDED_TEXT };
+  }
+  if (problem.code === 'LanParty.NotAModerator') {
+    return { ...problem, message: EDIT_NOT_A_MODERATOR_TEXT };
   }
   return problem;
 }

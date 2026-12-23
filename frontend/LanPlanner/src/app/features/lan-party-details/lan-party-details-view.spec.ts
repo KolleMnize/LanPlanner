@@ -176,4 +176,40 @@ describe('LanPartyDetailsView', () => {
 
     expect(emitted).toEqual(['open', 'close']);
   });
+
+  function editButton(): HTMLButtonElement | null {
+    return element.querySelector<HTMLButtonElement>('[data-testid="edit"]');
+  }
+
+  it.each([true, false])('edit_Moderator_ShowsButton (votingIsOpen: %s)', async (votingIsOpen) => {
+    await render(lanParty({ votingIsOpen, participants: [moderator] }));
+
+    expect(editButton()?.textContent).toContain('Bearbeiten');
+  });
+
+  it('edit_NotModerator_HidesButton', async () => {
+    await render(
+      lanParty({
+        participants: [participant('user-me', 'Alice'), participant('u2', 'Bob', true)],
+      }),
+    );
+
+    expect(editButton()).toBeNull();
+  });
+
+  it('edit_Ended_HidesButton', async () => {
+    await render(lanParty({ isEnded: true, votingIsOpen: false, participants: [moderator] }));
+
+    expect(editButton()).toBeNull();
+  });
+
+  it('edit_Click_Emits', async () => {
+    let emitted = 0;
+    await render(lanParty({ participants: [moderator] }));
+    fixture.componentInstance.edit.subscribe(() => emitted++);
+
+    editButton()!.click();
+
+    expect(emitted).toBe(1);
+  });
 });
